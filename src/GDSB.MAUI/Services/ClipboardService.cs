@@ -48,8 +48,10 @@ namespace GDSB.MAUI.Services
                 // Na thread de tela: no Windows a área de transferência só atende a partir dela, e fora
                 // dela a chamada falhava em silêncio e a senha copiada nunca era apagada.
                 // Outro programa pode estar com a área de transferência aberta no instante: insiste um pouco.
-                for (var attempt = 1; !token.IsCancellationRequested; attempt++)
+                var attempt = 0;
+                while (!token.IsCancellationRequested)
                 {
+                    attempt++;
                     try
                     {
                         await MainThread.InvokeOnMainThreadAsync(() => ClearIfUnchangedAsync(copiedText));
