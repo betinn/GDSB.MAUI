@@ -8,10 +8,16 @@
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:views="clr-namespace:GDSB.MAUI.Views"
+             xmlns:controls="clr-namespace:GDSB.MAUI.Controls"
+             xmlns:converters="clr-namespace:GDSB.MAUI.Converters"
              xmlns:loc="clr-namespace:GDSB.MAUI.Localization"
              xmlns:vm="clr-namespace:GDSB.MAUI.ViewModels;assembly=GDSB.MAUI.ViewModels"
              x:Class="GDSB.MAUI.Views.ItemEditorView"
              x:DataType="vm:VaultViewModel">
+
+    <ContentView.Resources>
+        <converters:InvertedBoolConverter x:Key="InvertedBoolConverter" />
+    </ContentView.Resources>
 
     <VerticalStackLayout Spacing="16">
 
@@ -30,7 +36,7 @@
             <Button Grid.Column="2" Text="{loc:Tr ItemEditor_EditButton}" Style="{StaticResource BlockActionButtonStyle}"
                     Command="{Binding EditItemCommand}" CommandParameter="{Binding SelectedItem}"
                     IsVisible="{Binding IsViewingItem}" />
-            <Button Grid.Column="3" Text="&#10005;" Command="{Binding CloseEditorCommand}"
+            <Button Grid.Column="3" Text="&#10005;" Command="{Binding RequestCloseEditorCommand}"
                     BackgroundColor="Transparent" TextColor="{StaticResource TextSecondaryDark}"
                     WidthRequest="44" HeightRequest="44" Padding="0" FontSize="14" VerticalOptions="Center"
                     SemanticProperties.Description="{loc:Tr Common_Close}" />
@@ -132,13 +138,14 @@
         </VerticalStackLayout>
 
         <!-- Modo edição (item existente ou novo item, quando SelectedItem ainda é nulo) -->
-        <VerticalStackLayout Spacing="16" IsVisible="{Binding IsEditingItem}">
+        <!-- Travado durante a gravação: o que fosse digitado nesse intervalo não iria para o arquivo. -->
+        <VerticalStackLayout Spacing="16" IsVisible="{Binding IsEditingItem}" IsEnabled="{Binding CanInteract}">
 
             <VerticalStackLayout Spacing="8">
                 <views:FieldLabelView Text="{loc:Tr ItemEditor_NameFieldLabel}" IsRequired="True" />
                 <Border BackgroundColor="{StaticResource SurfaceDark}" Stroke="{StaticResource BorderDarkBrush}"
                         StrokeShape="RoundRectangle 12" Padding="14,0" HeightRequest="46">
-                    <Entry Text="{Binding EditBoxName}" Placeholder="{loc:Tr ItemEditor_NamePlaceholder}"
+                    <Entry Text="{Binding Editor.Name}" Placeholder="{loc:Tr ItemEditor_NamePlaceholder}"
                            TextColor="{StaticResource TextPrimaryDark}" PlaceholderColor="{StaticResource TextMutedDark}"
                            BackgroundColor="Transparent" VerticalOptions="Center" />
                 </Border>
@@ -148,7 +155,7 @@
                 <views:FieldLabelView Text="{loc:Tr ItemEditor_UrlFieldLabel}" HelpTopicId="secret.url" />
                 <Border BackgroundColor="{StaticResource SurfaceDark}" Stroke="{StaticResource BorderDarkBrush}"
                         StrokeShape="RoundRectangle 12" Padding="14,0" HeightRequest="46">
-                    <Entry Text="{Binding EditUrl}" Placeholder="{loc:Tr ItemEditor_UrlPlaceholder}" Keyboard="Url"
+                    <Entry Text="{Binding Editor.Url}" Placeholder="{loc:Tr ItemEditor_UrlPlaceholder}" Keyboard="Url"
                            TextColor="{StaticResource TextPrimaryDark}" PlaceholderColor="{StaticResource TextMutedDark}"
                            BackgroundColor="Transparent" VerticalOptions="Center" />
                 </Border>
@@ -158,7 +165,7 @@
                 <views:FieldLabelView Text="{loc:Tr ItemEditor_UserLabel}" />
                 <Border BackgroundColor="{StaticResource SurfaceDark}" Stroke="{StaticResource BorderDarkBrush}"
                         StrokeShape="RoundRectangle 12" Padding="14,0" HeightRequest="46">
-                    <Entry Text="{Binding EditUser}"
+                    <Entry Text="{Binding Editor.User}"
                            TextColor="{StaticResource TextPrimaryDark}" PlaceholderColor="{StaticResource TextMutedDark}"
                            BackgroundColor="Transparent" VerticalOptions="Center" />
                 </Border>
@@ -166,26 +173,62 @@
 
             <VerticalStackLayout Spacing="8">
                 <views:FieldLabelView Text="{loc:Tr ItemEditor_PasswordLabel}" IsRequired="True" HelpTopicId="secret.storedValue" />
-                <Border BackgroundColor="{StaticResource SurfaceDark}" Stroke="{StaticResource BorderDarkBrush}"
-                        StrokeShape="RoundRectangle 12" Padding="14,0" HeightRequest="46">
-                    <Entry Text="{Binding EditPassword}" IsPassword="True"
-                           TextColor="{StaticResource TextPrimaryDark}" PlaceholderColor="{StaticResource TextMutedDark}"
-                           BackgroundColor="Transparent" VerticalOptions="Center" />
-                </Border>
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                    <Border Grid.Column="0" BackgroundColor="{StaticResource SurfaceDark}" Stroke="{StaticResource BorderDarkBrush}"
+                            StrokeShape="RoundRectangle 12" Padding="14,0,2,0" HeightRequest="46">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <Entry x:Name="PasswordEntry" Grid.Column="0" Text="{Binding Editor.Password}"
+                                   IsPassword="{Binding Editor.IsPasswordHidden}"
+                                   IsSpellCheckEnabled="False" IsTextPredictionEnabled="False"
+                                   TextColor="{StaticResource TextPrimaryDark}" PlaceholderColor="{StaticResource TextMutedDark}"
+                                   BackgroundColor="Transparent" VerticalOptions="Center" />
+                            <!-- A descrição alterna no code-behind, junto com o IsPassword. -->
+                            <Button x:Name="EyeButton" Grid.Column="1" Text="{Binding Editor.EyeGlyph}"
+                                    Command="{Binding Editor.TogglePasswordVisibilityCommand}"
+                                    BackgroundColor="Transparent" TextColor="{StaticResource PrimaryDark}"
+                                    WidthRequest="44" HeightRequest="44" Padding="0" FontSize="16"
+                                    VerticalOptions="Center" />
+                        </Grid>
+                    </Border>
+                    <!-- Botão comum que abre a prévia, e não uma opção que se escolhe: por isso não é SelectableChip. -->
+                    <Button Grid.Column="1" Text="{loc:Tr ItemEditor_GenerateButton}"
+                            Style="{StaticResource SecondaryActionButtonStyle}" TextColor="{StaticResource TextPrimaryDark}"
+                            Command="{Binding Editor.ToggleGeneratorCommand}" Clicked="OnGenerateClicked">
+                        <Button.Triggers>
+                            <DataTrigger TargetType="Button" Binding="{Binding Editor.Generator.IsOpen}" Value="True">
+                                <Setter Property="BorderColor" Value="{StaticResource Primary}" />
+                                <Setter Property="BackgroundColor" Value="{StaticResource SurfaceElevatedDark}" />
+                            </DataTrigger>
+                        </Button.Triggers>
+                    </Button>
+                </Grid>
+
+                <controls:StrengthMeter Level="{Binding Editor.StrengthLevel}" Text="{Binding Editor.StrengthText}"
+                                        IsVisible="{Binding Editor.HasStrength}" />
+
+                <Button Text="{loc:Tr Generator_UndoButton}" BackgroundColor="Transparent"
+                        TextColor="{StaticResource PrimaryDark}" Padding="0" HorizontalOptions="Start"
+                        Command="{Binding Editor.UndoSuggestionCommand}"
+                        IsVisible="{Binding Editor.CanUndoSuggestion}" />
+
+                <!-- O IsVisible fica no contêiner: dentro da prévia o BindingContext já é o Editor. -->
+                <ContentView x:Name="SuggestionHost" IsVisible="{Binding Editor.Generator.IsOpen}">
+                    <views:PasswordSuggestionView BindingContext="{Binding Editor}" />
+                </ContentView>
             </VerticalStackLayout>
 
             <VerticalStackLayout Spacing="8">
                 <views:FieldLabelView Text="{loc:Tr ItemEditor_ObsLabel}" />
                 <Border BackgroundColor="{StaticResource SurfaceDark}" Stroke="{StaticResource BorderDarkBrush}"
                         StrokeShape="RoundRectangle 12" Padding="14,10">
-                    <Editor Text="{Binding EditObs}" AutoSize="TextChanges" MinimumHeightRequest="72"
+                    <Editor Text="{Binding Editor.Obs}" AutoSize="TextChanges" MinimumHeightRequest="72"
                             TextColor="{StaticResource TextPrimaryDark}" PlaceholderColor="{StaticResource TextMutedDark}"
                             BackgroundColor="Transparent" />
                 </Border>
             </VerticalStackLayout>
 
             <HorizontalStackLayout Spacing="10">
-                <CheckBox IsChecked="{Binding EditFavorito}" Color="{StaticResource FavoriteGold}" />
+                <CheckBox IsChecked="{Binding Editor.Favorito}" Color="{StaticResource FavoriteGold}" />
                 <Label Text="{loc:Tr ItemEditor_FavoriteCheckboxLabel}" TextColor="{StaticResource TextPrimaryDark}" FontSize="14" VerticalOptions="Center" />
                 <views:HelpButton TopicId="secret.favorite" Style="{StaticResource HelpButtonStyle}"
                                   VerticalOptions="Center" />
@@ -193,15 +236,23 @@
 
             <Label Text="{loc:Tr Common_RequiredFieldsLegend}" Style="{StaticResource RequiredFieldsLegendStyle}" />
 
-            <Label Text="{Binding ValidationError}" TextColor="{StaticResource Danger}" FontSize="13"
-                   IsVisible="{Binding HasValidationError}" />
+            <Label x:Name="ValidationLabel" Text="{Binding Editor.ValidationError}"
+                   TextColor="{StaticResource Danger}" FontSize="13"
+                   IsVisible="{Binding Editor.HasValidationError}" />
 
-            <HorizontalStackLayout Spacing="10">
+            <!-- Empilhados: em 360dp "Salvar e copiar senha" não cabe ao lado do Cancelar. Com a
+                 prévia aberta a ação principal é "Usar esta senha", e o Salvar vira secundário. -->
+            <VerticalStackLayout Spacing="10">
+                <Button Text="{Binding Editor.SaveButtonText}" Style="{StaticResource PrimaryActionButtonStyle}"
+                        Command="{Binding SaveItemCommand}" IsEnabled="{Binding CanInteract}"
+                        IsVisible="{Binding Editor.IsSavePrimary}" />
+                <Button Text="{Binding Editor.SaveButtonText}" Style="{StaticResource SecondaryActionButtonStyle}"
+                        TextColor="{StaticResource TextPrimaryDark}"
+                        Command="{Binding SaveItemCommand}" IsEnabled="{Binding CanInteract}"
+                        IsVisible="{Binding Editor.IsSavePrimary, Converter={StaticResource InvertedBoolConverter}}" />
                 <Button Text="{loc:Tr Common_Cancel}" Style="{StaticResource SecondaryActionButtonStyle}"
-                        Command="{Binding CancelEditItemCommand}" />
-                <Button Text="{loc:Tr ItemEditor_SaveButton}" Style="{StaticResource PrimaryActionButtonStyle}"
-                        Command="{Binding SaveItemCommand}" IsEnabled="{Binding CanInteract}" HeightRequest="46" />
-            </HorizontalStackLayout>
+                        Command="{Binding RequestCloseEditorCommand}" />
+            </VerticalStackLayout>
 
         </VerticalStackLayout>
 

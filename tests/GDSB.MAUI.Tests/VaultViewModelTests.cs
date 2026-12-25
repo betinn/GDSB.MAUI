@@ -1,4 +1,5 @@
 using GDSB.Domain.Entities;
+using GDSB.MAUI.Services;
 using GDSB.MAUI.Tests.Fakes;
 using GDSB.MAUI.ViewModels;
 using Xunit;
@@ -23,7 +24,15 @@ namespace GDSB.MAUI.Tests
 
             public Sut()
             {
-                ViewModel = new VaultViewModel(ClipboardService, AlertService, ProfileFileService, NavigationService, AppLauncherService, VaultSessionService, LocalizationService);
+                var generator = new PasswordGeneratorViewModel(new FakePreferencesService(), LocalizationService);
+
+                ViewModel = new VaultViewModel(
+                    new VaultInteractions(ClipboardService, AlertService, AppLauncherService),
+                    ProfileFileService,
+                    NavigationService,
+                    VaultSessionService,
+                    LocalizationService,
+                    new ItemEditorViewModel(generator, LocalizationService));
             }
 
             public void LoadProfile(Profile profile)
@@ -111,7 +120,7 @@ namespace GDSB.MAUI.Tests
             Assert.True(sut.ViewModel.IsEditingItem);
             Assert.True(sut.ViewModel.IsEditorOpen);
             Assert.Null(sut.ViewModel.SelectedItem);
-            Assert.Equal(string.Empty, sut.ViewModel.EditBoxName);
+            Assert.Equal(string.Empty, sut.ViewModel.Editor.Name);
         }
 
         [Fact]
@@ -120,12 +129,12 @@ namespace GDSB.MAUI.Tests
             var sut = new Sut();
             sut.LoadProfile(ProfileWithBoxes());
             sut.ViewModel.AddNewItemCommand.Execute(null);
-            sut.ViewModel.EditBoxName = string.Empty;
-            sut.ViewModel.EditPassword = "pass";
+            sut.ViewModel.Editor.Name = string.Empty;
+            sut.ViewModel.Editor.Password = "pass";
 
             await sut.ViewModel.SaveItemCommand.ExecuteAsync(null);
 
-            Assert.Equal("Vault_NameValidationMessage", sut.ViewModel.ValidationError);
+            Assert.Equal("Vault_NameValidationMessage", sut.ViewModel.Editor.ValidationError);
             Assert.Empty(sut.ProfileFileService.SaveCalls);
         }
 
@@ -136,8 +145,8 @@ namespace GDSB.MAUI.Tests
             var profile = ProfileWithBoxes();
             sut.LoadProfile(profile);
             sut.ViewModel.AddNewItemCommand.Execute(null);
-            sut.ViewModel.EditBoxName = "Netflix";
-            sut.ViewModel.EditPassword = "segredo";
+            sut.ViewModel.Editor.Name = "Netflix";
+            sut.ViewModel.Editor.Password = "segredo";
 
             await sut.ViewModel.SaveItemCommand.ExecuteAsync(null);
 
@@ -157,8 +166,8 @@ namespace GDSB.MAUI.Tests
             sut.ViewModel.EditItemCommand.Execute(item);
 
             Assert.True(sut.ViewModel.IsEditingItem);
-            Assert.Equal("Netflix", sut.ViewModel.EditBoxName);
-            Assert.Equal("pass", sut.ViewModel.EditPassword);
+            Assert.Equal("Netflix", sut.ViewModel.Editor.Name);
+            Assert.Equal("pass", sut.ViewModel.Editor.Password);
         }
 
         [Fact]
@@ -237,12 +246,12 @@ namespace GDSB.MAUI.Tests
         }
 
         [Fact]
-        public async Task GoHomeAsync_ClearsVaultSession()
+        public async Task GoBackAsync_FromTheList_ClearsVaultSessionAndGoesHome()
         {
             var sut = new Sut();
             sut.LoadProfile(ProfileWithBoxes());
 
-            await sut.ViewModel.GoHomeCommand.ExecuteAsync(null);
+            await sut.ViewModel.GoBackCommand.ExecuteAsync(null);
 
             Assert.Equal(1, sut.VaultSessionService.ClearCallCount);
             Assert.Equal(1, sut.NavigationService.GoHomeCallCount);
@@ -260,8 +269,11 @@ namespace GDSB.MAUI.Tests
             var navigation = Assert.Single(sut.NavigationService.NavigateToCalls);
             Assert.Equal("VaultSettingsPage", navigation.Route);
             Assert.Same(profile, navigation.Parameters!["Profile"]);
-            Assert.Equal(Location, navigation.Parameters!["Location"]);
-            Assert.Equal(Password, navigation.Parameters!["Password"]);
+            var vault = Assert.IsType<OpenVault>(navigation.Parameters![OpenVault.NavigationKey]);
+            Assert.Equal(Location, vault.Location);
+            string? used = null;
+            vault.Write(secret => used = secret);
+            Assert.Equal(Password, used);
         }
 
         [Fact]

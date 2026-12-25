@@ -29,8 +29,13 @@ namespace GDSB.MAUI.Tests.Fakes
 
         public void Delete(VaultBackupInfo info) => Items.Remove(info);
 
+        public Exception? DeleteAllForException { get; set; }
+
         public void DeleteAllFor(string originLocation)
         {
+            if (DeleteAllForException is not null)
+                throw DeleteAllForException;
+
             DeleteAllForCalls.Add(originLocation);
             Items.RemoveAll(i => i.OriginLocation == originLocation);
         }

@@ -17,9 +17,15 @@ namespace GDSB.MAUI.Tests.Fakes
                 ? throw PickFileNameException
                 : Task.FromResult(PickFileNameResult);
 
-        public Task<string> PickSaveLocationAsync(string suggestedName) =>
-            PickSaveLocationException is not null
+        public int PickSaveLocationCallCount { get; private set; }
+
+        public Task<string> PickSaveLocationAsync(string suggestedName)
+        {
+            PickSaveLocationCallCount++;
+
+            return PickSaveLocationException is not null
                 ? throw PickSaveLocationException
                 : Task.FromResult(PickSaveLocationResult!);
+        }
     }
 }

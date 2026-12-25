@@ -35,12 +35,13 @@
       Sobrescreve o botão de voltar padrão do Shell (a seta no canto superior esquerdo): o pop
       relativo padrão ("..") não é confiável aqui - depois de criar/abrir um cofre com
       NavigateToRootAsync (que reseta a pilha até o Unlock), a seta do Shell ainda conseguia cair
-      de volta numa tela intermediária já concluída (ex.: criar cofre). Forçar sempre GoHomeAsync
-      (volta pro Unlock do zero) cobre tanto a seta quanto o botão físico/gesto de voltar do
-      Android, então os dois se comportam igual.
+      de volta numa tela intermediária já concluída (ex.: criar cofre). O GoBackCommand sai da
+      edição ou fecha o painel primeiro (perguntando se há algo não salvo) e, sem nada aberto,
+      volta pro Unlock do zero. No Android isto cobre só a seta: o botão e o gesto de voltar do
+      aparelho não consultam o BackButtonBehavior e chegam por OnBackButtonPressed, no code-behind.
     -->
     <Shell.BackButtonBehavior>
-        <BackButtonBehavior x:DataType="vm:VaultViewModel" Command="{Binding GoHomeCommand}" />
+        <BackButtonBehavior x:DataType="vm:VaultViewModel" Command="{Binding GoBackCommand}" />
     </Shell.BackButtonBehavior>
 
     <ContentPage.Resources>
@@ -240,9 +241,13 @@
              aparece no painel lateral; sem o IsCompactLayout aqui, isso vazava por cima do painel
              lateral esticado até o fim da janela quando IsEditorOpen ficava true no modo tablet). -->
         <Grid x:Name="EditorSheetOverlay" IsVisible="{Binding IsCompactEditorOpen}" BackgroundColor="#99000000">
-            <Grid.GestureRecognizers>
-                <TapGestureRecognizer Command="{Binding CloseEditorCommand}" />
-            </Grid.GestureRecognizers>
+            <!-- O toque fora fica num irmão da folha: no contêiner, o gesto também receberia o toque
+                 dado num vão dentro dela. -->
+            <Grid BackgroundColor="Transparent">
+                <Grid.GestureRecognizers>
+                    <TapGestureRecognizer Command="{Binding RequestCloseEditorCommand}" />
+                </Grid.GestureRecognizers>
+            </Grid>
             <Border x:Name="EditorSheet" VerticalOptions="End" BackgroundColor="{StaticResource SurfaceCardDark}"
                     StrokeShape="RoundRectangle 22,22,0,0" StrokeThickness="0" Padding="20,6,20,20" MaximumHeightRequest="620">
                 <Grid RowDefinitions="Auto,*">
@@ -329,7 +334,8 @@
 
             <Grid Grid.Column="1" Padding="44">
                 <ScrollView IsVisible="{Binding ShowItemEditor}">
-                    <views:ItemEditorView MaximumWidthRequest="560" HorizontalOptions="Start" />
+                    <!-- Fill, e não Start: com Start o formulário era medido pelo conteúdo e saía espremido. -->
+                    <views:ItemEditorView MaximumWidthRequest="560" HorizontalOptions="Fill" />
                 </ScrollView>
                 <Label Text="{loc:Tr Vault_EmptyEditorState}" IsVisible="{Binding ShowEmptyState}"
                        TextColor="{StaticResource TextSecondaryDark}" FontSize="14"
@@ -337,6 +343,9 @@
             </Grid>
 
         </Grid>
+
+        <!-- Depois dos dois layouts: cobre também a lista e a engrenagem do layout largo. -->
+        <views:UnsavedChangesView IsVisible="{Binding IsConfirmingClose}" />
 
         <!-- Toast de feedback (copiar usuário/senha etc.) - controlado via ToastRequested no code-behind. -->
         <Border x:Name="ToastBorder" BackgroundColor="{StaticResource SurfaceCardDark}"

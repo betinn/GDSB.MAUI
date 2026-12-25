@@ -406,6 +406,114 @@
   <data name="ItemEditor_SaveButton" xml:space="preserve">
     <value>Save</value>
   </data>
+  <data name="ItemEditor_SaveAndCopyButton" xml:space="preserve">
+    <value>Save and copy password</value>
+  </data>
+  <data name="ItemEditor_GenerateButton" xml:space="preserve">
+    <value>Generate</value>
+  </data>
+  <data name="ItemEditor_ShowPassword" xml:space="preserve">
+    <value>Show password</value>
+  </data>
+  <data name="ItemEditor_HidePassword" xml:space="preserve">
+    <value>Hide password</value>
+  </data>
+  <data name="Generator_Title" xml:space="preserve">
+    <value>Suggested password</value>
+  </data>
+  <data name="Generator_RegenerateButton" xml:space="preserve">
+    <value>Generate another</value>
+  </data>
+  <data name="Generator_LengthLabel" xml:space="preserve">
+    <value>Length {0}</value>
+  </data>
+  <data name="Generator_DecreaseLength" xml:space="preserve">
+    <value>Decrease length</value>
+  </data>
+  <data name="Generator_IncreaseLength" xml:space="preserve">
+    <value>Increase length</value>
+  </data>
+  <data name="Generator_LettersChip" xml:space="preserve">
+    <value>Letters</value>
+  </data>
+  <data name="Generator_DigitsChip" xml:space="preserve">
+    <value>Numbers</value>
+  </data>
+  <data name="Generator_SymbolsChip" xml:space="preserve">
+    <value>Symbols</value>
+  </data>
+  <data name="Generator_AvoidLookalikesChip" xml:space="preserve">
+    <value>Avoid look-alikes (0/O, l/1)</value>
+  </data>
+  <data name="Generator_LowercaseOnlyChip" xml:space="preserve">
+    <value>Lowercase only</value>
+  </data>
+  <data name="Generator_BankShortcut" xml:space="preserve">
+    <value>Bank password: numbers only</value>
+  </data>
+  <data name="Generator_BankNote" xml:space="preserve">
+    <value>Numbers only is weak: use it only where the bank won't accept anything else.</value>
+  </data>
+  <data name="Generator_UseButton" xml:space="preserve">
+    <value>Use this password</value>
+  </data>
+  <data name="Generator_UseHint" xml:space="preserve">
+    <value>Replaces the password in the field above. You can undo it until you save.</value>
+  </data>
+  <data name="Generator_UndoButton" xml:space="preserve">
+    <value>Undo: go back to the previous password</value>
+  </data>
+  <data name="Strength_WeakShortPredictable" xml:space="preserve">
+    <value>Weak · short and predictable</value>
+  </data>
+  <data name="Strength_WeakShort" xml:space="preserve">
+    <value>Weak · short</value>
+  </data>
+  <data name="Strength_WeakPredictable" xml:space="preserve">
+    <value>Weak · predictable</value>
+  </data>
+  <data name="Strength_WeakSimple" xml:space="preserve">
+    <value>Weak · not varied enough</value>
+  </data>
+  <data name="Strength_FairLonger" xml:space="preserve">
+    <value>Fair · better if longer</value>
+  </data>
+  <data name="Strength_FairVaried" xml:space="preserve">
+    <value>Fair · better if more varied</value>
+  </data>
+  <data name="Strength_StrongLongVaried" xml:space="preserve">
+    <value>Strong · long and varied</value>
+  </data>
+  <data name="Strength_StrongLong" xml:space="preserve">
+    <value>Strong · long</value>
+  </data>
+  <data name="UnsavedChanges_Title" xml:space="preserve">
+    <value>Save before leaving?</value>
+  </data>
+  <data name="UnsavedChanges_Message" xml:space="preserve">
+    <value>You've typed things that haven't been saved yet.</value>
+  </data>
+  <data name="UnsavedChanges_SaveButton" xml:space="preserve">
+    <value>Save and leave</value>
+  </data>
+  <data name="UnsavedChanges_KeepButton" xml:space="preserve">
+    <value>Keep editing</value>
+  </data>
+  <data name="UnsavedChanges_DiscardButton" xml:space="preserve">
+    <value>Discard</value>
+  </data>
+  <data name="WeakMaster_Title" xml:space="preserve">
+    <value>Weak master password</value>
+  </data>
+  <data name="WeakMaster_Message" xml:space="preserve">
+    <value>Anyone trying to guess this password has a good chance of getting it, and it opens all your other passwords. A phrase of four or more words is enough to fix that.</value>
+  </data>
+  <data name="WeakMaster_UseAnywayButton" xml:space="preserve">
+    <value>Use it anyway</value>
+  </data>
+  <data name="WeakMaster_ChooseAnotherButton" xml:space="preserve">
+    <value>Choose another</value>
+  </data>
   <data name="Onboarding_Slide1SampleFileName" xml:space="preserve">
     <value>my-vault.GDSBX</value>
   </data>
@@ -574,6 +682,9 @@
   <data name="VaultSettings_MinNewPasswordLengthMessage" xml:space="preserve">
     <value>The new password needs at least {0} characters.</value>
   </data>
+  <data name="VaultSettings_PasswordChangedFollowUpFailedMessage" xml:space="preserve">
+    <value>Your master password has changed: use the new one from now on. A later step failed: check your old backups and biometric unlock.</value>
+  </data>
   <data name="CreateVault_MinPasswordLengthMessage" xml:space="preserve">
     <value>The master password needs at least {0} characters.</value>
   </data>
@@ -737,7 +848,7 @@
     <value>The stored password</value>
   </data>
   <data name="Help_SecretStoredValue_Text1" xml:space="preserve">
-    <value>It's the password for that site or app - the one you'd use to log in. On the item it always stays hidden behind dots; to read it, you open the large view.</value>
+    <value>It's the password for that site or app - the one you'd use to log in. On the item it shows up hidden behind dots; to read it, you open the large view. In the form, the eye icon next to the field shows what's written, and the password is hidden again when you leave the app.</value>
   </data>
   <data name="Help_SecretStoredValue_Text2" xml:space="preserve">
     <value>After saving, tap the item in the list. The eye icon shows the password large, in blocks of 4 characters, so you can read it aloud or type it on another device, and it closes by itself when you leave the screen. "Copy" sends the password straight to your phone's clipboard, without showing it to anyone. If the clipboard protection is on, the app clears the copied value on its own after a few seconds.</value>

@@ -61,8 +61,10 @@ namespace GDSB.MAUI.ViewModels
             OnPropertyChanged(nameof(FavoriteDescription));
         }
 
-        public string Initial => string.IsNullOrEmpty(Box.BoxName)
+        public string Initial => InitialOf(Box);
+
+        internal static string InitialOf(SecretBox box) => string.IsNullOrEmpty(box.BoxName)
             ? "?"
-            : Box.BoxName[..1].ToUpperInvariant();
+            : box.BoxName[..1].ToUpperInvariant();
     }
 }

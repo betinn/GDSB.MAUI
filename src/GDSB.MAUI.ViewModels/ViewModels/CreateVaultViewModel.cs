@@ -19,22 +19,24 @@ namespace GDSB.MAUI.ViewModels
         private readonly INavigationService _navigationService;
         private readonly IBiometricUnlockService _biometricUnlockService;
         private readonly IVaultSessionService _vaultSessionService;
+        private readonly IAlertService _alertService;
 
         public CreateVaultViewModel(
-            IProfileFileService profileFileService,
+            VaultAccess vaultAccess,
             IFilePickerService filePickerService,
             INavigationService navigationService,
             IBiometricUnlockService biometricUnlockService,
-            IVaultSessionService vaultSessionService,
+            IAlertService alertService,
             ILocalizationService localizationService,
             BiometricOptInCoordinator biometricOptIn)
             : base(localizationService)
         {
-            _profileFileService = profileFileService;
+            _profileFileService = vaultAccess.ProfileFileService;
             _filePickerService = filePickerService;
             _navigationService = navigationService;
             _biometricUnlockService = biometricUnlockService;
-            _vaultSessionService = vaultSessionService;
+            _vaultSessionService = vaultAccess.VaultSessionService;
+            _alertService = alertService;
             BiometricOptIn = biometricOptIn;
             VaultName = Localization.Get("CreateVault_DefaultVaultName");
         }
@@ -71,6 +73,8 @@ namespace GDSB.MAUI.ViewModels
         public string CreateButtonText => IsBusy ? Localization.Get("CreateVault_ButtonBusyText") : Localization.Get("CreateVault_ButtonIdleText");
 #pragma warning restore S2325
 
+        protected override string MasterCandidate => Password;
+
         [RelayCommand]
         private Task GoBackAsync() => _navigationService.GoBackAsync();
 
@@ -96,6 +100,11 @@ namespace GDSB.MAUI.ViewModels
                 ErrorMessage = Localization.Get("Vault_PasswordsDoNotMatchMessage");
                 return;
             }
+
+            // Guardada aqui: a senha conferida e confirmada é a que vai para o arquivo.
+            var enteredPassword = Password;
+            if (!await ConfirmWeakMasterAsync(_alertService, enteredPassword))
+                return;
 
             string? location;
             try
@@ -128,7 +137,6 @@ namespace GDSB.MAUI.ViewModels
                         BackupRetentionDays = BackupRetentionDays,
                     },
                 };
-                var enteredPassword = Password;
 
                 await Task.Run(() => _profileFileService.Save(location, profile, enteredPassword));
                 _vaultSessionService.Start(profile.Settings);
@@ -181,6 +189,8 @@ namespace GDSB.MAUI.ViewModels
             OnPropertyChanged(nameof(CanInteract));
             OnPropertyChanged(nameof(CreateButtonText));
         }
+
+        partial void OnPasswordChanged(string value) => NotifyMasterStrengthChanged();
 
         partial void OnErrorMessageChanged(string? value) => OnPropertyChanged(nameof(HasErrorMessage));
     }

@@ -57,7 +57,43 @@ namespace GDSB.MAUI.ViewModels
         public bool IsBackupRetentionByCount => BackupRetentionMode == BackupRetentionMode.Count;
 
         public bool IsBackupRetentionByDays => BackupRetentionMode == BackupRetentionMode.Days;
+
+        public PasswordStrengthLevel MasterStrengthLevel => PasswordStrength.Evaluate(MasterCandidate).Level;
+
+        public string MasterStrengthText
+        {
+            get
+            {
+                var key = PasswordStrength.Evaluate(MasterCandidate).TextKey;
+                return key.Length == 0 ? string.Empty : Localization.Get(key);
+            }
+        }
+
+        public bool HasMasterStrength => MasterStrengthLevel != PasswordStrengthLevel.None;
 #pragma warning restore S2325
+
+        // A senha mestra que está sendo digitada: a do cofre novo ou a nova, na troca.
+        protected abstract string MasterCandidate { get; }
+
+        protected void NotifyMasterStrengthChanged()
+        {
+            OnPropertyChanged(nameof(MasterStrengthLevel));
+            OnPropertyChanged(nameof(MasterStrengthText));
+            OnPropertyChanged(nameof(HasMasterStrength));
+        }
+
+        // Senha mestra fraca não é proibida, mas só entra com um "sim" explícito.
+        protected async Task<bool> ConfirmWeakMasterAsync(IAlertService alertService, string candidate)
+        {
+            if (PasswordStrength.Evaluate(candidate).Level != PasswordStrengthLevel.Weak)
+                return true;
+
+            return await alertService.ConfirmAsync(
+                Localization.Get("WeakMaster_Title"),
+                Localization.Get("WeakMaster_Message"),
+                Localization.Get("WeakMaster_UseAnywayButton"),
+                Localization.Get("WeakMaster_ChooseAnotherButton"));
+        }
 
         // Recebe string, não int: o CommandParameter do XAML sempre chega como string (o binding
         // não converte pro tipo do parâmetro do RelayCommand), e RelayCommand<int> lança
