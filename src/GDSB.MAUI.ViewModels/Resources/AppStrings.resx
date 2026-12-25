@@ -457,7 +457,7 @@
     <value>Automático</value>
   </data>
   <data name="Unlock_GenericErrorMessage" xml:space="preserve">
-    <value>Senha incorreta ou arquivo corrompido.</value>
+    <value>Senha incorreta ou arquivo corrompido. Confira a senha. Se ela estiver certa, o arquivo pode ter chegado incompleto: sincronize ou baixe de novo.</value>
   </data>
   <data name="Unlock_EmptyPasswordMessage" xml:space="preserve">
     <value>Digite a senha mestra do cofre.</value>
@@ -470,6 +470,39 @@
   </data>
   <data name="Unlock_BackupFileAlertMessage" xml:space="preserve">
     <value>Este arquivo parece ser um backup gerado automaticamente pelo GDSB. Você ainda pode abri-lo normalmente com a senha mestra do cofre.</value>
+  </data>
+  <data name="Unlock_FileNotAVaultMessage" xml:space="preserve">
+    <value>"{0}" não é um cofre do GDSB. O arquivo não foi alterado. Escolha o arquivo .GDSBX do seu cofre.</value>
+  </data>
+  <data name="Unlock_FileTruncatedMessage" xml:space="preserve">
+    <value>"{0}" está incompleto: só uma parte do cofre chegou a este aparelho. O arquivo não foi alterado. Espere a nuvem terminar de sincronizar, ou baixe o arquivo de novo, e tente outra vez.</value>
+  </data>
+  <data name="Unlock_FileEmptyMessage" xml:space="preserve">
+    <value>"{0}" está vazio. O arquivo não foi alterado. Se ele vem da nuvem, espere terminar de sincronizar; se continuar vazio, use "Recuperar de um backup".</value>
+  </data>
+  <data name="Unlock_FileNewerVersionMessage" xml:space="preserve">
+    <value>"{0}" foi gravado por uma versão mais nova do GDSB. O arquivo não foi alterado. Atualize o app e tente de novo.</value>
+  </data>
+  <data name="Unlock_FileReadErrorMessage" xml:space="preserve">
+    <value>Não deu para ler "{0}". Confira a conexão e se o arquivo ainda está no mesmo lugar, e tente de novo. Nada foi alterado.</value>
+  </data>
+  <data name="Unlock_BiometricOpenFailedMessage" xml:space="preserve">
+    <value>A senha guardada na biometria não abriu este cofre. Ela pode ter sido trocada. Toque em "Trocar cofre", escolha o arquivo e digite a senha mestra.</value>
+  </data>
+  <data name="Unlock_MigrationFailedMessage" xml:space="preserve">
+    <value>O cofre abriu, mas não deu para atualizá-lo ao formato novo. Se ele não abrir da próxima vez, use "Recuperar de um backup" na tela inicial.</value>
+  </data>
+  <data name="Unlock_ReadOnlyFileTitle" xml:space="preserve">
+    <value>Aberto só para leitura</value>
+  </data>
+  <data name="Unlock_ReadOnlyFileMessage" xml:space="preserve">
+    <value>O app que enviou "{0}" não deixou o GDSB gravar nele. Você pode consultar as senhas, mas o que mudar não será salvo nesse arquivo. Para editar, abra o cofre pela tela inicial do GDSB, e não por outro app.</value>
+  </data>
+  <data name="Unlock_IncomingWhileOpenTitle" xml:space="preserve">
+    <value>Arquivo recebido</value>
+  </data>
+  <data name="Unlock_IncomingWhileOpenMessage" xml:space="preserve">
+    <value>Para abrir "{0}", volte à tela inicial. Ele já vai estar escolhido.</value>
   </data>
   <data name="Unlock_ButtonIdleText" xml:space="preserve">
     <value>Abrir cofre</value>
@@ -542,6 +575,9 @@
   </data>
   <data name="BackupRecovery_EmptyPasswordMessage" xml:space="preserve">
     <value>Digite a senha mestra deste backup.</value>
+  </data>
+  <data name="BackupRecovery_GenericErrorMessage" xml:space="preserve">
+    <value>Senha incorreta ou backup corrompido. Se este backup for anterior a uma troca de senha, use a senha antiga.</value>
   </data>
   <data name="BiometricOptIn_UnavailableMessage" xml:space="preserve">
     <value>Não foi possível usar a biometria. Digite a senha mestra.</value>

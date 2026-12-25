@@ -31,6 +31,21 @@ namespace GDSB.MAUI.Tests
             Assert.Equal("Meu Cofre", sut.PreferencesService.GetString(BiometricOptInCoordinator.LastVaultNamePreferenceKey, null));
         }
 
+        [Theory]
+        [InlineData(true, "content://other", true)]
+        [InlineData(false, "content://other", false)]
+        [InlineData(true, "content://vault", false)]
+        public async Task TheShortcutOnlyBelongsToAnotherVaultWhenEnabledAndAimedElsewhere(bool enabled, string openVault, bool expected)
+        {
+            var sut = new Sut();
+            sut.BiometricUnlockService.IsEnabled = enabled;
+            sut.Coordinator.RememberVault("content://vault", "Meu Cofre");
+
+            var usedByAnother = await sut.Coordinator.IsUsedByAnotherVaultAsync(openVault);
+
+            Assert.Equal(expected, usedByAnother);
+        }
+
         [Fact]
         public void ForgetVault_RemovesEverything()
         {

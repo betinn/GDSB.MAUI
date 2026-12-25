@@ -1,18 +1,11 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 	<application android:allowBackup="false" android:usesCleartextTraffic="false" android:icon="@mipmap/appicon" android:supportsRtl="true" android:label="GDSB">
-		<activity android:name=".MainActivity" android:exported="true">
-			<intent-filter>
-				<action android:name="android.intent.action.VIEW" />
-				<category android:name="android.intent.category.DEFAULT" />
-				<category android:name="android.intent.category.OPENABLE" />
-				<data android:scheme="file" />
-				<data android:scheme="content" />
-				<data android:mimeType="application/octet-stream" />
-				<data android:host="*" />
-				<data android:pathPattern=".*\\.GDSBX" />
-			</intent-filter>
-		</activity>
+		<!--
+		  As Activities não são declaradas aqui: o .NET Android gera o nome Java de cada classe (crc64...),
+		  e um nó escrito à mão com ".MainActivity" apontaria para uma classe que não existe. Os atributos
+		  e os intent-filters de "Abrir com" ficam em MainActivity.cs.
+		-->
 	</application>
 	<!--
 	  Só o que o app realmente usa. Toda permissão a mais aqui vira uma pergunta a responder na

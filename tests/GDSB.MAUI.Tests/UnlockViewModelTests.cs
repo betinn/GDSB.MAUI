@@ -28,6 +28,7 @@ namespace GDSB.MAUI.Tests
             public FakeAlertService AlertService { get; } = new();
             public FakeVaultSessionService VaultSessionService { get; } = new();
             public FakeLocalizationService LocalizationService { get; } = new();
+            public IncomingVaultFileService IncomingVaultFileService { get; } = new();
             public OnboardingViewModel Onboarding { get; }
             public LanguageSelectorViewModel Language { get; }
             public UnlockViewModel ViewModel { get; }
@@ -38,7 +39,7 @@ namespace GDSB.MAUI.Tests
                 Onboarding = new OnboardingViewModel(PreferencesService, LocalizationService);
                 Language = new LanguageSelectorViewModel(LocalizationService);
                 ViewModel = new UnlockViewModel(
-                    new VaultAccess(ProfileFileService, VaultSessionService),
+                    new VaultAccess(ProfileFileService, VaultSessionService, IncomingVaultFileService),
                     FilePickerService,
                     NavigationService,
                     BiometricUnlockService,
@@ -340,7 +341,7 @@ namespace GDSB.MAUI.Tests
             var onboarding = new OnboardingViewModel(preferencesService, localizationService);
             var language = new LanguageSelectorViewModel(localizationService);
             var viewModel = new UnlockViewModel(
-                new VaultAccess(new FakeProfileFileService(), new FakeVaultSessionService()),
+                new VaultAccess(new FakeProfileFileService(), new FakeVaultSessionService(), new IncomingVaultFileService()),
                 new FakeFilePickerService(),
                 new FakeNavigationService(),
                 biometricUnlockService,

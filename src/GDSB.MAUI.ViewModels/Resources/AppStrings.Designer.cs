@@ -280,6 +280,28 @@ namespace GDSB.MAUI.ViewModels.Resources
 
         public static string Unlock_BackupFileAlertMessage => ResourceManager.GetString("Unlock_BackupFileAlertMessage", resourceCulture);
 
+        public static string Unlock_FileNotAVaultMessage => ResourceManager.GetString("Unlock_FileNotAVaultMessage", resourceCulture);
+
+        public static string Unlock_FileTruncatedMessage => ResourceManager.GetString("Unlock_FileTruncatedMessage", resourceCulture);
+
+        public static string Unlock_FileEmptyMessage => ResourceManager.GetString("Unlock_FileEmptyMessage", resourceCulture);
+
+        public static string Unlock_FileNewerVersionMessage => ResourceManager.GetString("Unlock_FileNewerVersionMessage", resourceCulture);
+
+        public static string Unlock_FileReadErrorMessage => ResourceManager.GetString("Unlock_FileReadErrorMessage", resourceCulture);
+
+        public static string Unlock_BiometricOpenFailedMessage => ResourceManager.GetString("Unlock_BiometricOpenFailedMessage", resourceCulture);
+
+        public static string Unlock_MigrationFailedMessage => ResourceManager.GetString("Unlock_MigrationFailedMessage", resourceCulture);
+
+        public static string Unlock_ReadOnlyFileTitle => ResourceManager.GetString("Unlock_ReadOnlyFileTitle", resourceCulture);
+
+        public static string Unlock_ReadOnlyFileMessage => ResourceManager.GetString("Unlock_ReadOnlyFileMessage", resourceCulture);
+
+        public static string Unlock_IncomingWhileOpenTitle => ResourceManager.GetString("Unlock_IncomingWhileOpenTitle", resourceCulture);
+
+        public static string Unlock_IncomingWhileOpenMessage => ResourceManager.GetString("Unlock_IncomingWhileOpenMessage", resourceCulture);
+
         public static string Unlock_ButtonIdleText => ResourceManager.GetString("Unlock_ButtonIdleText", resourceCulture);
 
         public static string Unlock_ButtonBusyText => ResourceManager.GetString("Unlock_ButtonBusyText", resourceCulture);
@@ -327,6 +349,8 @@ namespace GDSB.MAUI.ViewModels.Resources
         public static string CreateVault_DefaultVaultName => ResourceManager.GetString("CreateVault_DefaultVaultName", resourceCulture);
 
         public static string BackupRecovery_EmptyPasswordMessage => ResourceManager.GetString("BackupRecovery_EmptyPasswordMessage", resourceCulture);
+
+        public static string BackupRecovery_GenericErrorMessage => ResourceManager.GetString("BackupRecovery_GenericErrorMessage", resourceCulture);
 
         public static string BiometricOptIn_UnavailableMessage => ResourceManager.GetString("BiometricOptIn_UnavailableMessage", resourceCulture);
 

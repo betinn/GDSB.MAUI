@@ -22,7 +22,14 @@ namespace GDSB.MAUI.Tests.Fakes
 
         public string Get(string key) => key;
 
-        public string Format(string key, params object[] args) => string.Format(key, args);
+        // A chave devolvida não tem marcadores, então os argumentos só aparecem aqui.
+        public List<(string Key, object[] Args)> FormatCalls { get; } = new();
+
+        public string Format(string key, params object[] args)
+        {
+            FormatCalls.Add((key, args));
+            return string.Format(key, args);
+        }
 
         public void SetLanguage(AppLanguage language)
         {

@@ -45,6 +45,9 @@ A política de egress bloqueia `dl.google.com` e `builds.dotnet.microsoft.com` (
 `XA5300`). O workload MAUI restaura normalmente e os projetos `net10.0` compilam e testam — mas **a
 compilação do XAML só é validada pelo job `build-android` do CI**. Não tente contornar o bloqueio.
 
+Isso vale para o ambiente web/remoto. Na máquina Windows do dono o alvo Android **compila**; o que
+falta lá é o emulador (sem driver de hipervisor), então runtime de Android continua sendo teste manual.
+
 `sonarcloud.io` também é bloqueado (por `WebFetch`, `curl` e API, mesmo com token). O que chega até
 aqui é o comentário que o `sonarqubecloud[bot]` posta no PR — esse é um comentário normal, acessível
 pelas ferramentas de GitHub.

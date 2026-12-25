@@ -163,7 +163,10 @@ namespace GDSB.MAUI.ViewModels
                 _profile.Nome = newName;
                 await Task.Run(() => _profileFileService.Save(_location, _profile, _password));
 
-                BiometricOptIn.RememberVault(_location, newName);
+                // Renomear um cofre não pode levar para ele o atalho que abre outro.
+                if (!await BiometricOptIn.IsUsedByAnotherVaultAsync(_location))
+                    BiometricOptIn.RememberVault(_location, newName);
+
                 SettingsSaved?.Invoke(this, EventArgs.Empty);
                 ShowSaveAsNewFileOffer = true;
             }
@@ -252,7 +255,9 @@ namespace GDSB.MAUI.ViewModels
                 if (DeleteOldBackups)
                     _backupStore.DeleteAllFor(_location);
 
-                if (await _biometricUnlockService.IsEnabledAsync())
+                // Só o cofre-alvo tem segredo selado a renovar: resselar com a senha de outro
+                // quebraria o atalho dele.
+                if (BiometricOptIn.IsTarget(_location) && await _biometricUnlockService.IsEnabledAsync())
                 {
                     await _biometricUnlockService.DisableAsync();
 
@@ -290,7 +295,7 @@ namespace GDSB.MAUI.ViewModels
         [RelayCommand]
         private async Task AcceptSaveAsNewFileAsync()
         {
-            if (_profile is null || _password is null)
+            if (_profile is null || _location is null || _password is null)
                 return;
 
             string? location;
@@ -318,19 +323,11 @@ namespace GDSB.MAUI.ViewModels
                 // toda mudança seguinte ainda ia pro "arquivo A"). Em vez de adivinhar qual dos
                 // dois o usuário quer usar, encerra a sessão - a biometria mira um único arquivo
                 // por vez, então também não faz sentido mantê-la selada aqui - e volta pra home:
-                // o próximo desbloqueio escolhe o arquivo (A ou B) de forma explícita.
-                try
-                {
-                    await _biometricUnlockService.DisableAsync();
-                }
-                catch (Exception)
-                {
-                    // Sem ação a tomar aqui: a sessão vai ser encerrada de qualquer jeito logo
-                    // abaixo (ForgetVault + GoHomeAsync), então o atalho de biometria some do
-                    // Preferences mesmo que DisableAsync falhe em limpar o lado da plataforma.
-                }
+                // o próximo desbloqueio escolhe o arquivo (A ou B) de forma explícita. Um atalho
+                // que abre um terceiro cofre não tem nada com isso e fica como está.
+                if (!await BiometricOptIn.IsUsedByAnotherVaultAsync(_location))
+                    await DropBiometricShortcutAsync();
 
-                BiometricOptIn.ForgetVault();
                 _vaultSessionService.Clear();
                 ShowSaveAsNewFileOffer = false;
 
@@ -344,6 +341,21 @@ namespace GDSB.MAUI.ViewModels
             {
                 IsBusy = false;
             }
+        }
+
+        private async Task DropBiometricShortcutAsync()
+        {
+            try
+            {
+                await _biometricUnlockService.DisableAsync();
+            }
+            catch (Exception)
+            {
+                // Sem ação a tomar aqui: ForgetVault abaixo tira o atalho de biometria do
+                // Preferences mesmo que DisableAsync falhe em limpar o lado da plataforma.
+            }
+
+            BiometricOptIn.ForgetVault();
         }
 
         [RelayCommand]

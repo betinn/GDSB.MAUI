@@ -198,7 +198,7 @@
                                  está mirando e as duas únicas opções nesse estado: usá-la (opção
                                  principal - também serve de retry manual se o usuário cancelar o prompt
                                  do sistema sem querer) ou trocar de cofre. -->
-                            <VerticalStackLayout Spacing="10" IsVisible="{Binding CanUseBiometric}">
+                            <VerticalStackLayout Spacing="10" IsVisible="{Binding ShowBiometricUnlock}">
                                 <Border BackgroundColor="{StaticResource SurfaceDark}" Stroke="{StaticResource BorderDarkBrush}"
                                         StrokeShape="RoundRectangle 12" Padding="14,10">
                                     <VerticalStackLayout Spacing="2">
