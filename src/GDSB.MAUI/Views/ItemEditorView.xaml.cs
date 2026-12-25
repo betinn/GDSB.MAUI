@@ -38,10 +38,13 @@ public partial class ItemEditorView : ContentView
     // aviso de validação.
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(VaultViewModel.IsConfirmingClose) && _viewModel?.IsConfirmingClose == false)
+        if (e.PropertyName == nameof(VaultViewModel.IsConfirmingClose) && _viewModel is { IsConfirmingClose: false })
             Reveal(ValidationLabel);
     }
 
+    // S2325 ("make static") é falso positivo nos membros abaixo: eles tocam elementos nomeados do
+    // XAML (campos gerados por InitializeComponent), que o Sonar não resolve.
+#pragma warning disable S2325
     private void OnGenerateClicked(object? sender, EventArgs e)
     {
 #if ANDROID
@@ -51,9 +54,6 @@ public partial class ItemEditorView : ContentView
         Reveal(SuggestionHost);
     }
 
-    // S2325 ("make static") é falso positivo nos membros abaixo: eles tocam elementos nomeados do
-    // XAML (campos gerados por InitializeComponent), que o Sonar não resolve.
-#pragma warning disable S2325
     private void Reveal(VisualElement element) =>
         Dispatcher.DispatchDelayed(RevealDelay, async () =>
         {

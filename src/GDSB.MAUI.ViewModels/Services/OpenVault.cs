@@ -10,7 +10,7 @@ namespace GDSB.MAUI.Services
         /// <summary>Nome do parâmetro de navegação que leva esta instância.</summary>
         public const string NavigationKey = "Vault";
 
-        private readonly object _gate = new();
+        private readonly Lock _gate = new();
         private string _secret;
 
         public OpenVault(string location, string secret)

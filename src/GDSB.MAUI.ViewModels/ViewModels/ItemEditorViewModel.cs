@@ -122,7 +122,11 @@ namespace GDSB.MAUI.ViewModels
             OnPropertyChanged(nameof(IsDirty));
         }
 
+        // S2325: o Sonar não reconhece a escrita e a leitura das propriedades geradas por
+        // [ObservableProperty] como estado de instância.
+#pragma warning disable S2325
         public void HideSecrets() => IsPasswordHidden = true;
+#pragma warning restore S2325
 
         internal bool Validate()
         {
@@ -136,6 +140,7 @@ namespace GDSB.MAUI.ViewModels
             return ValidationError is null;
         }
 
+#pragma warning disable S2325 // mesmo motivo de HideSecrets
         internal void ApplyTo(SecretBox box)
         {
             box.BoxName = Trimmed(Name);
@@ -145,6 +150,7 @@ namespace GDSB.MAUI.ViewModels
             box.Obs = Trimmed(Obs);
             box.Favorito = Favorito;
         }
+#pragma warning restore S2325
 
         // A estrela da lista já gravou: o editor não pode desfazer isso ao salvar.
         internal void SyncFavorite(bool value)

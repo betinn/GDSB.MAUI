@@ -8,7 +8,7 @@ namespace GDSB.MAUI.Platforms.Windows
         private readonly AppWindow _appWindow;
         private readonly Func<bool> _canClose;
 
-        private WindowCloseGuard(AppWindow appWindow, Func<bool> canClose)
+        public WindowCloseGuard(AppWindow appWindow, Func<bool> canClose)
         {
             _appWindow = appWindow;
             _canClose = canClose;

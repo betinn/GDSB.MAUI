@@ -346,12 +346,16 @@ namespace GDSB.MAUI.ViewModels
             }
         }
 
+        // S2325: o Sonar não reconhece a escrita e a leitura das propriedades geradas por
+        // [ObservableProperty] como estado de instância.
+#pragma warning disable S2325
         private void ClearPasswordFields()
         {
             CurrentPassword = string.Empty;
             NewPassword = string.Empty;
             ConfirmNewPassword = string.Empty;
         }
+#pragma warning restore S2325
 
         [RelayCommand(CanExecute = nameof(CanInteract))]
         private async Task AcceptSaveAsNewFileAsync()
