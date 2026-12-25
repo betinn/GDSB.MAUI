@@ -171,6 +171,9 @@
   <data name="Common_Delete" xml:space="preserve">
     <value>Excluir</value>
   </data>
+  <data name="Common_Close" xml:space="preserve">
+    <value>Fechar</value>
+  </data>
   <data name="Common_RequiredFieldsLegend" xml:space="preserve">
     <value>* campos obrigatórios</value>
   </data>
@@ -184,13 +187,34 @@
     <value>Mínimo de 8 caracteres</value>
   </data>
   <data name="Vault_CopyUserButton" xml:space="preserve">
-    <value>Usuário</value>
+    <value>Copiar usuário</value>
   </data>
   <data name="Vault_CopyPasswordButton" xml:space="preserve">
-    <value>Senha</value>
+    <value>Copiar senha</value>
   </data>
   <data name="Vault_SearchPlaceholder" xml:space="preserve">
-    <value>Buscar por nome...</value>
+    <value>Buscar nome, usuário, site...</value>
+  </data>
+  <data name="Vault_ClearSearchDescription" xml:space="preserve">
+    <value>Limpar busca</value>
+  </data>
+  <data name="Vault_FavoriteDescription" xml:space="preserve">
+    <value>Marcar como favorito</value>
+  </data>
+  <data name="Vault_UnfavoriteDescription" xml:space="preserve">
+    <value>Tirar dos favoritos</value>
+  </data>
+  <data name="Vault_NoUserLine" xml:space="preserve">
+    <value>sem usuário</value>
+  </data>
+  <data name="Vault_FoundInNotesBadge" xml:space="preserve">
+    <value>encontrado na observação</value>
+  </data>
+  <data name="Vault_SearchResultCountOne" xml:space="preserve">
+    <value>1 resultado</value>
+  </data>
+  <data name="Vault_SearchResultCountMany" xml:space="preserve">
+    <value>{0} resultados</value>
   </data>
   <data name="Vault_FilterAllChip" xml:space="preserve">
     <value>Todos</value>
@@ -200,6 +224,27 @@
   </data>
   <data name="Vault_EmptyEditorState" xml:space="preserve">
     <value>Selecione um item na lista ao lado ou crie um novo</value>
+  </data>
+  <data name="Vault_EmptyVaultTitle" xml:space="preserve">
+    <value>Seu cofre está vazio</value>
+  </data>
+  <data name="Vault_EmptyVaultMessage" xml:space="preserve">
+    <value>Toque em + para guardar a primeira senha.</value>
+  </data>
+  <data name="Vault_EmptySearchTitle" xml:space="preserve">
+    <value>Nada encontrado para "{0}"</value>
+  </data>
+  <data name="Vault_EmptySearchMessage" xml:space="preserve">
+    <value>A busca olha nome, usuário, site e observação. Confira a grafia ou tente só um pedaço.</value>
+  </data>
+  <data name="Vault_EmptySearchInFavoritesMessage" xml:space="preserve">
+    <value>A busca olhou só os favoritos. Toque em Todos para procurar no cofre inteiro.</value>
+  </data>
+  <data name="Vault_EmptyFavoritesTitle" xml:space="preserve">
+    <value>Nenhum favorito ainda</value>
+  </data>
+  <data name="Vault_EmptyFavoritesMessage" xml:space="preserve">
+    <value>Toque na estrela de um item para ele aparecer aqui.</value>
   </data>
   <data name="SaveAsNewFile_Title" xml:space="preserve">
     <value>Salvar também num arquivo novo?</value>
@@ -372,8 +417,32 @@
   <data name="ItemEditor_PasswordLabel" xml:space="preserve">
     <value>SENHA</value>
   </data>
+  <data name="ItemEditor_NoPassword" xml:space="preserve">
+    <value>sem senha</value>
+  </data>
   <data name="ItemEditor_ObsLabel" xml:space="preserve">
     <value>OBSERVAÇÕES</value>
+  </data>
+  <data name="ItemEditor_SiteLabel" xml:space="preserve">
+    <value>SITE</value>
+  </data>
+  <data name="ItemEditor_OpenSiteButton" xml:space="preserve">
+    <value>Abrir</value>
+  </data>
+  <data name="ItemEditor_ShowLargeTitle" xml:space="preserve">
+    <value>Mostrar grande: para ditar ou digitar em outro aparelho</value>
+  </data>
+  <data name="ItemEditor_ShowLargeButton" xml:space="preserve">
+    <value>Mostrar grande</value>
+  </data>
+  <data name="ItemEditor_ShowLargeLegend" xml:space="preserve">
+    <value>Números em rosa, símbolos em amarelo. Fecha sozinha ao sair da tela.</value>
+  </data>
+  <data name="ItemEditor_ShowLargeSpaceLegend" xml:space="preserve">
+    <value>␣ é um espaço.</value>
+  </data>
+  <data name="ItemEditor_ReadingHint" xml:space="preserve">
+    <value>Aqui nada é editado por engano. Para mudar, toque em Editar.</value>
   </data>
   <data name="ItemEditor_EditButton" xml:space="preserve">
     <value>Editar</value>
@@ -437,6 +506,9 @@
   </data>
   <data name="HelpVisual_SampleItemUrl" xml:space="preserve">
     <value>netflix.com</value>
+  </data>
+  <data name="HelpVisual_SampleItemUser" xml:space="preserve">
+    <value>maria@exemplo.com</value>
   </data>
   <data name="HelpVisual_SampleItemInitial" xml:space="preserve">
     <value>N</value>
@@ -535,10 +607,13 @@
     <value>Novo item</value>
   </data>
   <data name="Vault_UserCopiedToast" xml:space="preserve">
-    <value>Usuário copiado</value>
+    <value>Usuário de {0} copiado</value>
   </data>
   <data name="Vault_PasswordCopiedToast" xml:space="preserve">
-    <value>Senha copiada</value>
+    <value>Senha de {0} copiada</value>
+  </data>
+  <data name="Vault_CopiedClearSuffix" xml:space="preserve">
+    <value>{0} · sai da área de transferência em {1} s</value>
   </data>
   <data name="Vault_NameValidationMessage" xml:space="preserve">
     <value>Informe um nome para o item.</value>
@@ -709,25 +784,25 @@
     <value>O endereço do site</value>
   </data>
   <data name="Help_SecretUrl_Text1" xml:space="preserve">
-    <value>É opcional, mas ajuda bastante: quando você preenche, o endereço vira um atalho no cartão do item. Um toque e o site abre no navegador, sem você precisar digitar.</value>
+    <value>É opcional, mas ajuda bastante: quando você preenche, o endereço fica guardado junto do item. Depois é só tocar no item na lista e em "Abrir": o site abre no navegador, sem você precisar digitar.</value>
   </data>
   <data name="Help_SecretUrl_Text2" xml:space="preserve">
     <value>Pode escrever do jeito simples, como "netflix.com" - não precisa colocar o "https://" na frente.</value>
   </data>
   <data name="Help_SecretUrl_VisualCaption" xml:space="preserve">
-    <value>Fica logo abaixo do nome do item, em rosa. Tocar nele abre o site.</value>
+    <value>Toque no item na lista: o endereço fica na parte SITE, com o botão "Abrir" ao lado.</value>
   </data>
   <data name="Help_SecretStoredValue_Title" xml:space="preserve">
     <value>A senha guardada</value>
   </data>
   <data name="Help_SecretStoredValue_Text1" xml:space="preserve">
-    <value>É a senha daquele site ou aplicativo - a que você usaria para entrar. Ela fica escondida atrás de pontinhos e só aparece quando você pede.</value>
+    <value>É a senha daquele site ou aplicativo - a que você usaria para entrar. No item, ela fica sempre escondida atrás de pontinhos; para ler, você abre a exibição grande.</value>
   </data>
   <data name="Help_SecretStoredValue_Text2" xml:space="preserve">
-    <value>Na hora de usar, você tem duas opções: o olhinho mostra a senha na tela, e "Copiar" manda ela direto para o "colar" do celular, sem precisar mostrar para ninguém. Se a proteção de área de transferência estiver ligada, o app apaga o valor copiado sozinho depois de alguns segundos.</value>
+    <value>Depois de salvar, toque no item na lista. O olhinho mostra a senha grande, em blocos de 4 caracteres, para você ditar ou digitar em outro aparelho, e ela fecha sozinha quando você sai da tela. "Copiar" manda a senha direto para o "colar" do celular, sem precisar mostrar para ninguém. Se a proteção de área de transferência estiver ligada, o app apaga o valor copiado sozinho depois de alguns segundos.</value>
   </data>
   <data name="Help_SecretStoredValue_VisualCaption" xml:space="preserve">
-    <value>São estes dois botões, no cartão da senha: o olhinho mostra, o "Copiar" copia.</value>
+    <value>São estes dois botões, no cartão da senha: o olhinho mostra grande, o "Copiar" copia.</value>
   </data>
   <data name="Help_SecretFavorite_Title" xml:space="preserve">
     <value>Marcar como favorito</value>

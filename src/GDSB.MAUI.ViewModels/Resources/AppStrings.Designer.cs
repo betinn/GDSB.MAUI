@@ -80,6 +80,8 @@ namespace GDSB.MAUI.ViewModels.Resources
 
         public static string Common_Delete => ResourceManager.GetString("Common_Delete", resourceCulture);
 
+        public static string Common_Close => ResourceManager.GetString("Common_Close", resourceCulture);
+
         public static string Common_RequiredFieldsLegend => ResourceManager.GetString("Common_RequiredFieldsLegend", resourceCulture);
 
         public static string Vault_NameFieldLabel => ResourceManager.GetString("Vault_NameFieldLabel", resourceCulture);
@@ -94,11 +96,39 @@ namespace GDSB.MAUI.ViewModels.Resources
 
         public static string Vault_SearchPlaceholder => ResourceManager.GetString("Vault_SearchPlaceholder", resourceCulture);
 
+        public static string Vault_ClearSearchDescription => ResourceManager.GetString("Vault_ClearSearchDescription", resourceCulture);
+
+        public static string Vault_FavoriteDescription => ResourceManager.GetString("Vault_FavoriteDescription", resourceCulture);
+
+        public static string Vault_UnfavoriteDescription => ResourceManager.GetString("Vault_UnfavoriteDescription", resourceCulture);
+
+        public static string Vault_NoUserLine => ResourceManager.GetString("Vault_NoUserLine", resourceCulture);
+
+        public static string Vault_FoundInNotesBadge => ResourceManager.GetString("Vault_FoundInNotesBadge", resourceCulture);
+
+        public static string Vault_SearchResultCountOne => ResourceManager.GetString("Vault_SearchResultCountOne", resourceCulture);
+
+        public static string Vault_SearchResultCountMany => ResourceManager.GetString("Vault_SearchResultCountMany", resourceCulture);
+
         public static string Vault_FilterAllChip => ResourceManager.GetString("Vault_FilterAllChip", resourceCulture);
 
         public static string Vault_FilterFavoritesChip => ResourceManager.GetString("Vault_FilterFavoritesChip", resourceCulture);
 
         public static string Vault_EmptyEditorState => ResourceManager.GetString("Vault_EmptyEditorState", resourceCulture);
+
+        public static string Vault_EmptyVaultTitle => ResourceManager.GetString("Vault_EmptyVaultTitle", resourceCulture);
+
+        public static string Vault_EmptyVaultMessage => ResourceManager.GetString("Vault_EmptyVaultMessage", resourceCulture);
+
+        public static string Vault_EmptySearchTitle => ResourceManager.GetString("Vault_EmptySearchTitle", resourceCulture);
+
+        public static string Vault_EmptySearchMessage => ResourceManager.GetString("Vault_EmptySearchMessage", resourceCulture);
+
+        public static string Vault_EmptySearchInFavoritesMessage => ResourceManager.GetString("Vault_EmptySearchInFavoritesMessage", resourceCulture);
+
+        public static string Vault_EmptyFavoritesTitle => ResourceManager.GetString("Vault_EmptyFavoritesTitle", resourceCulture);
+
+        public static string Vault_EmptyFavoritesMessage => ResourceManager.GetString("Vault_EmptyFavoritesMessage", resourceCulture);
 
         public static string SaveAsNewFile_Title => ResourceManager.GetString("SaveAsNewFile_Title", resourceCulture);
 
@@ -214,7 +244,23 @@ namespace GDSB.MAUI.ViewModels.Resources
 
         public static string ItemEditor_PasswordLabel => ResourceManager.GetString("ItemEditor_PasswordLabel", resourceCulture);
 
+        public static string ItemEditor_NoPassword => ResourceManager.GetString("ItemEditor_NoPassword", resourceCulture);
+
         public static string ItemEditor_ObsLabel => ResourceManager.GetString("ItemEditor_ObsLabel", resourceCulture);
+
+        public static string ItemEditor_SiteLabel => ResourceManager.GetString("ItemEditor_SiteLabel", resourceCulture);
+
+        public static string ItemEditor_OpenSiteButton => ResourceManager.GetString("ItemEditor_OpenSiteButton", resourceCulture);
+
+        public static string ItemEditor_ShowLargeTitle => ResourceManager.GetString("ItemEditor_ShowLargeTitle", resourceCulture);
+
+        public static string ItemEditor_ShowLargeButton => ResourceManager.GetString("ItemEditor_ShowLargeButton", resourceCulture);
+
+        public static string ItemEditor_ShowLargeLegend => ResourceManager.GetString("ItemEditor_ShowLargeLegend", resourceCulture);
+
+        public static string ItemEditor_ShowLargeSpaceLegend => ResourceManager.GetString("ItemEditor_ShowLargeSpaceLegend", resourceCulture);
+
+        public static string ItemEditor_ReadingHint => ResourceManager.GetString("ItemEditor_ReadingHint", resourceCulture);
 
         public static string ItemEditor_EditButton => ResourceManager.GetString("ItemEditor_EditButton", resourceCulture);
 
@@ -257,6 +303,8 @@ namespace GDSB.MAUI.ViewModels.Resources
         public static string HelpVisual_SampleItemName => ResourceManager.GetString("HelpVisual_SampleItemName", resourceCulture);
 
         public static string HelpVisual_SampleItemUrl => ResourceManager.GetString("HelpVisual_SampleItemUrl", resourceCulture);
+
+        public static string HelpVisual_SampleItemUser => ResourceManager.GetString("HelpVisual_SampleItemUser", resourceCulture);
 
         public static string HelpVisual_SampleItemInitial => ResourceManager.GetString("HelpVisual_SampleItemInitial", resourceCulture);
 
@@ -325,6 +373,8 @@ namespace GDSB.MAUI.ViewModels.Resources
         public static string Vault_UserCopiedToast => ResourceManager.GetString("Vault_UserCopiedToast", resourceCulture);
 
         public static string Vault_PasswordCopiedToast => ResourceManager.GetString("Vault_PasswordCopiedToast", resourceCulture);
+
+        public static string Vault_CopiedClearSuffix => ResourceManager.GetString("Vault_CopiedClearSuffix", resourceCulture);
 
         public static string Vault_NameValidationMessage => ResourceManager.GetString("Vault_NameValidationMessage", resourceCulture);
 

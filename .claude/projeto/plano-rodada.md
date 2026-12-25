@@ -27,8 +27,8 @@ para PR cuja base é `seis-propostas/**`.
 
 | # | Fase | Proposta | Status | PR |
 |---|------|----------|--------|-----|
-| 1 | Abrir cofre com qualquer MIME, por seletor e por "Abrir com" | correção | 🔨 | — |
-| 2 | Lista que abre, mostra e acha | M1 | — | — |
+| 1 | Abrir cofre com qualquer MIME, por seletor e por "Abrir com" | correção | ✅ aberto | [betinn/GDSB.MAUI#39](https://github.com/betinn/GDSB.MAUI/pull/39) |
+| 2 | Lista que abre, mostra e acha | M1 | 🔨 | — |
 | 3 | Editor que ajuda e não perde trabalho | M2 | — | — |
 | 4 | Bloqueio de verdade | M4 | — | — |
 | 5 | Cópia que sobrevive ao aparelho | M5 | — | — |
@@ -75,6 +75,20 @@ antigo. **Nunca abrir, mover ou gravar um cofre real do dono**: teste usa cofre 
 - Arquivo recebido durante o prompt de digital impede abrir o cofre do atalho. No MAUI o
   `Window.Resumed` pode disparar antes do `onNewIntent`, então a ordem não protege.
 
+**Fase 2 — lista e leitura**
+- O link do site no card deixou de ser tocável; o site abre dentro do item. O destaque do termo no
+  nome só existe no protótipo e ficou de fora.
+- Toque no card é uma camada irmã **atrás** do conteúdo `InputTransparent`. Gesto no contêiner
+  receberia também o toque da estrela e dos botões.
+- A busca nunca olha a senha. "Mostrar grande" fecha em `Window.Stopped`, não em `Deactivated`: no
+  Windows, desativar é justamente clicar na janela onde se vai digitar a senha.
+- Defeitos da 1.1.0 corrigidos aqui: a limpeza da área de transferência nunca rodava no Windows
+  (chamada fora da thread de tela, erro engolido) e desistia no Android em segundo plano.
+
+**Fase 3 — editor**
+- Defeito da 1.1.0 corrigido aqui: depois de trocar a senha mestra e voltar ao cofre, a próxima
+  gravação usava a senha **antiga**.
+
 **Fase 4 — bloqueio**
 - "Impedir capturas", intervalo da senha mestra e estado da biometria ficam em `Preferences`, não no
   `.GDSBX`: só a fase 7 muda o que é gravado no arquivo.
@@ -97,6 +111,10 @@ antigo. **Nunca abrir, mover ou gravar um cofre real do dono**: teste usa cofre 
 
 ### Armadilhas desta rodada
 
+- No Windows, filho `InputTransparent="True"` de contêiner com `CascadeInputTransparent="False"` não
+  deixa o clique passar: a área fica morta. Build e teste não acusam; ponha o gesto no próprio filho.
+- `Clipboard` só funciona na thread de tela no Windows. Fora dela falha, e em tarefa sem espera o
+  erro some.
 - Nesta máquina (Windows do dono) `net10.0-android` **compila**; o emulador não sobe (falta driver de
   hipervisor). Tudo que é runtime de Android vai para o roteiro manual, dito como não testado.
 - `[RelayCommand]` com parâmetro vindo do XAML recebe `string`.
