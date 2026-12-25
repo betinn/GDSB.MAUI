@@ -41,5 +41,34 @@ namespace GDSB.MAUI.Tests
 
             Assert.Equal(expected, vm.HasObs);
         }
+
+        [Fact]
+        public void TheCardShowsTheUserName()
+        {
+            var vm = new SecretBoxItemViewModel(new SecretBox { User = "maria" }, CreateOwner());
+
+            Assert.Equal("maria", vm.UserLine);
+        }
+
+        [Theory]
+        [InlineData("")]
+        [InlineData("   ")]
+        [InlineData(null)]
+        public void TheCardSaysThereIsNoUserWhenThereIsNone(string? user)
+        {
+            var vm = new SecretBoxItemViewModel(new SecretBox { User = user! }, CreateOwner());
+
+            Assert.Equal("Vault_NoUserLine", vm.UserLine);
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void TheCardKnowsWhetherItWasFoundInTheNotes(bool foundInNotes)
+        {
+            var vm = new SecretBoxItemViewModel(new SecretBox(), CreateOwner(), foundInNotes);
+
+            Assert.Equal(foundInNotes, vm.IsFoundInNotes);
+        }
     }
 }

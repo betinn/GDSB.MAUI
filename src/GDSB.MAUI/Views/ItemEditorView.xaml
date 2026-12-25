@@ -7,7 +7,6 @@
 -->
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             xmlns:behaviors="clr-namespace:GDSB.MAUI.Behaviors"
              xmlns:views="clr-namespace:GDSB.MAUI.Views"
              xmlns:loc="clr-namespace:GDSB.MAUI.Localization"
              xmlns:vm="clr-namespace:GDSB.MAUI.ViewModels;assembly=GDSB.MAUI.ViewModels"
@@ -16,60 +15,88 @@
 
     <VerticalStackLayout Spacing="16">
 
-        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+        <!-- Na leitura o cabeçalho é nome, Editar e fechar; o avatar fica só no formulário. -->
+        <Grid ColumnDefinitions="Auto,*,Auto,Auto">
             <Border Grid.Column="0" WidthRequest="56" HeightRequest="56" StrokeShape="RoundRectangle 16"
-                    BackgroundColor="{StaticResource Tertiary}" StrokeThickness="0">
+                    BackgroundColor="{StaticResource Tertiary}" StrokeThickness="0" Margin="0,0,14,0"
+                    IsVisible="{Binding IsEditingItem}">
                 <Label Text="{Binding EditorHeaderInitial}" TextColor="{StaticResource White}"
                        FontSize="22" FontFamily="OpenSansSemibold"
                        HorizontalOptions="Center" VerticalOptions="Center" />
             </Border>
-            <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="2">
-                <Label Text="{Binding EditorHeaderTitle}" FontSize="20" FontFamily="OpenSansSemibold"
-                       TextColor="{StaticResource TextPrimaryDark}" LineBreakMode="TailTruncation" />
-                <Label Text="{Binding SelectedItem.Url}" FontSize="13"
-                       TextColor="{StaticResource PrimaryDark}"
-                       IsVisible="{Binding IsViewingItem}"
-                       LineBreakMode="TailTruncation" behaviors:HoverCursor.IsHand="True">
-                    <Label.GestureRecognizers>
-                        <TapGestureRecognizer Command="{Binding OpenUrlCommand}" CommandParameter="{Binding SelectedItem}" />
-                    </Label.GestureRecognizers>
-                </Label>
-            </VerticalStackLayout>
-            <Button Grid.Column="2" Text="&#10005;" Command="{Binding CloseEditorCommand}"
+            <Label Grid.Column="1" Text="{Binding EditorHeaderTitle}" FontSize="20" FontFamily="OpenSansSemibold"
+                   TextColor="{StaticResource TextPrimaryDark}" LineBreakMode="TailTruncation"
+                   VerticalOptions="Center" Margin="0,0,8,0" />
+            <Button Grid.Column="2" Text="{loc:Tr ItemEditor_EditButton}" Style="{StaticResource BlockActionButtonStyle}"
+                    Command="{Binding EditItemCommand}" CommandParameter="{Binding SelectedItem}"
+                    IsVisible="{Binding IsViewingItem}" />
+            <Button Grid.Column="3" Text="&#10005;" Command="{Binding CloseEditorCommand}"
                     BackgroundColor="Transparent" TextColor="{StaticResource TextSecondaryDark}"
-                    WidthRequest="36" HeightRequest="36" Padding="0" FontSize="14" />
+                    WidthRequest="44" HeightRequest="44" Padding="0" FontSize="14" VerticalOptions="Center"
+                    SemanticProperties.Description="{loc:Tr Common_Close}" />
         </Grid>
 
         <!-- Modo visualização -->
-        <VerticalStackLayout Spacing="16" IsVisible="{Binding IsViewingItem}">
+        <VerticalStackLayout Spacing="10" IsVisible="{Binding IsViewingItem}">
 
             <Border Style="{StaticResource CardBorderStyle}" IsVisible="{Binding SelectedItem.HasUser}">
-                <Grid ColumnDefinitions="*,Auto">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                     <VerticalStackLayout Grid.Column="0" Spacing="4" VerticalOptions="Center">
                         <Label Text="{loc:Tr ItemEditor_UserLabel}" Style="{StaticResource FieldLabelStyle}" />
                         <Label Text="{Binding SelectedItem.User}" TextColor="{StaticResource TextPrimaryDark}" FontSize="15" />
                     </VerticalStackLayout>
-                    <Button Grid.Column="1" Text="{loc:Tr Common_Copy}"
-                            Command="{Binding CopyUserCommand}" CommandParameter="{Binding SelectedItem}"
-                            BackgroundColor="{StaticResource SurfaceDark}" TextColor="{StaticResource TextPrimaryDark}"
-                            FontSize="12" HeightRequest="36" VerticalOptions="Center" />
+                    <Button Grid.Column="1" Text="{loc:Tr Common_Copy}" Style="{StaticResource BlockActionButtonStyle}"
+                            Command="{Binding CopyUserCommand}" CommandParameter="{Binding SelectedItem}" />
                 </Grid>
             </Border>
 
             <Border Style="{StaticResource CardBorderStyle}">
-                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                <VerticalStackLayout Spacing="10">
+                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                        <VerticalStackLayout Grid.Column="0" Spacing="4" VerticalOptions="Center">
+                            <Label Text="{loc:Tr ItemEditor_PasswordLabel}" Style="{StaticResource FieldLabelStyle}" />
+                            <Label Text="{Binding PasswordDisplay}" TextColor="{StaticResource TextPrimaryDark}" FontSize="15" />
+                        </VerticalStackLayout>
+                        <Button Grid.Column="1" Text="&#128065;" Command="{Binding ToggleLargePasswordCommand}"
+                                IsVisible="{Binding SelectedItem.HasPass}"
+                                BackgroundColor="Transparent" TextColor="{StaticResource Secondary}"
+                                WidthRequest="44" HeightRequest="44" Padding="0" FontSize="16" VerticalOptions="Center"
+                                SemanticProperties.Description="{loc:Tr ItemEditor_ShowLargeButton}" />
+                        <Button Grid.Column="2" Text="{loc:Tr Common_Copy}" Style="{StaticResource BlockActionButtonStyle}"
+                                IsVisible="{Binding SelectedItem.HasPass}"
+                                Command="{Binding CopyPasswordCommand}" CommandParameter="{Binding SelectedItem}" />
+                    </Grid>
+
+                    <!-- "Mostrar grande": o campo acima continua mascarado. -->
+                    <Border IsVisible="{Binding IsPasswordLarge}" BackgroundColor="{StaticResource SurfaceDark}"
+                            StrokeShape="RoundRectangle 12" StrokeThickness="0" Padding="12">
+                        <VerticalStackLayout Spacing="8">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                <Label Grid.Column="0" Text="{loc:Tr ItemEditor_ShowLargeTitle}" FontSize="12.5"
+                                       FontFamily="OpenSansSemibold" TextColor="{StaticResource Secondary}"
+                                       VerticalOptions="Center" />
+                                <Button Grid.Column="1" Text="{loc:Tr Common_Close}" Style="{StaticResource BlockActionButtonStyle}"
+                                        Command="{Binding HideLargePasswordCommand}" />
+                            </Grid>
+                            <views:PasswordLargeView Blocks="{Binding PasswordLargeBlocks}" />
+                            <Label Text="{loc:Tr ItemEditor_ShowLargeLegend}" FontSize="12.5"
+                                   TextColor="{StaticResource Secondary}" />
+                            <Label Text="{loc:Tr ItemEditor_ShowLargeSpaceLegend}" FontSize="12.5"
+                                   TextColor="{StaticResource Secondary}"
+                                   IsVisible="{Binding HasSpaceInLargePassword}" />
+                        </VerticalStackLayout>
+                    </Border>
+                </VerticalStackLayout>
+            </Border>
+
+            <Border Style="{StaticResource CardBorderStyle}" IsVisible="{Binding SelectedItem.HasUrl}">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                     <VerticalStackLayout Grid.Column="0" Spacing="4" VerticalOptions="Center">
-                        <Label Text="{loc:Tr ItemEditor_PasswordLabel}" Style="{StaticResource FieldLabelStyle}" />
-                        <Label Text="{Binding PasswordDisplay}" TextColor="{StaticResource TextPrimaryDark}" FontSize="15" />
+                        <Label Text="{loc:Tr ItemEditor_SiteLabel}" Style="{StaticResource FieldLabelStyle}" />
+                        <Label Text="{Binding SelectedItem.Url}" TextColor="{StaticResource PrimaryDark}" FontSize="15" />
                     </VerticalStackLayout>
-                    <Button Grid.Column="1" Text="{Binding RevealPasswordGlyph}"
-                            Command="{Binding ToggleRevealPasswordCommand}"
-                            BackgroundColor="{StaticResource SurfaceDark}" WidthRequest="36" HeightRequest="36"
-                            Padding="0" FontSize="14" VerticalOptions="Center" />
-                    <Button Grid.Column="2" Text="{loc:Tr Common_Copy}"
-                            Command="{Binding CopyPasswordCommand}" CommandParameter="{Binding SelectedItem}"
-                            BackgroundColor="{StaticResource SurfaceDark}" TextColor="{StaticResource TextPrimaryDark}"
-                            FontSize="12" HeightRequest="36" VerticalOptions="Center" />
+                    <Button Grid.Column="1" Text="{loc:Tr ItemEditor_OpenSiteButton}" Style="{StaticResource BlockActionButtonStyle}"
+                            Command="{Binding OpenUrlCommand}" CommandParameter="{Binding SelectedItem}" />
                 </Grid>
             </Border>
 
@@ -79,6 +106,9 @@
                     <Label Text="{Binding SelectedItem.Obs}" TextColor="{StaticResource TextPrimaryDark}" FontSize="14" />
                 </VerticalStackLayout>
             </Border>
+
+            <Label Text="{loc:Tr ItemEditor_ReadingHint}" FontSize="12.5"
+                   TextColor="{StaticResource TextSecondaryDark}" Padding="4,4,4,0" />
 
             <Border IsVisible="{Binding IsConfirmingDelete}" BackgroundColor="#26E5484D"
                     Stroke="{StaticResource DangerBrush}" StrokeThickness="1" StrokeShape="RoundRectangle 14" Padding="16">
@@ -94,12 +124,10 @@
                 </VerticalStackLayout>
             </Border>
 
-            <HorizontalStackLayout Spacing="12" IsVisible="{Binding ShowItemActions}">
-                <Button Text="{loc:Tr ItemEditor_EditButton}" Style="{StaticResource SecondaryActionButtonStyle}"
-                        Command="{Binding EditItemCommand}" CommandParameter="{Binding SelectedItem}" />
-                <Button Text="{loc:Tr Common_Delete}" Style="{StaticResource SecondaryActionButtonStyle}" TextColor="{StaticResource Danger}"
-                        BorderColor="{StaticResource Danger}" Command="{Binding PromptDeleteCommand}" />
-            </HorizontalStackLayout>
+            <Button Text="{loc:Tr Common_Delete}" Style="{StaticResource SecondaryActionButtonStyle}"
+                    TextColor="{StaticResource Danger}" BorderColor="{StaticResource Danger}"
+                    Command="{Binding PromptDeleteCommand}" IsVisible="{Binding ShowItemActions}"
+                    HorizontalOptions="Start" Margin="0,6,0,0" />
 
         </VerticalStackLayout>
 

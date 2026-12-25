@@ -2,6 +2,10 @@ namespace GDSB.MAUI.Services
 {
     public class ClipboardService : IClipboardService
     {
+        private const int ClearAttempts = 5;
+
+        private static readonly TimeSpan ClearRetryDelay = TimeSpan.FromSeconds(1);
+
         private readonly IVaultSessionService _vaultSessionService;
 
         private CancellationTokenSource? _pendingClear;
@@ -27,9 +31,8 @@ namespace GDSB.MAUI.Services
             ScheduleClear(text, TimeSpan.FromSeconds(settings.ClipboardClearSeconds), cts.Token);
         }
 
-        // Dispara sem esperar - SetTextAsync não deve ficar pendurada pra retornar. Só limpa se o
-        // clipboard ainda tiver exatamente o valor copiado aqui: se o usuário copiou outra coisa
-        // (dentro ou fora do app) nesse meio-tempo, limpar destruiria esse valor novo.
+        // Dispara sem esperar - SetTextAsync não deve ficar pendurada pra retornar. Outra coisa copiada
+        // nesse meio-tempo não é apagada, sempre que der para ler o que está lá.
         private static void ScheduleClear(string copiedText, TimeSpan clearAfter, CancellationToken token) =>
             _ = Task.Run(async () =>
             {
@@ -42,12 +45,39 @@ namespace GDSB.MAUI.Services
                     return;
                 }
 
-                if (token.IsCancellationRequested)
-                    return;
-
-                var current = await Clipboard.GetTextAsync();
-                if (current == copiedText)
-                    await Clipboard.SetTextAsync(string.Empty);
+                // Na thread de tela: no Windows a área de transferência só atende a partir dela, e fora
+                // dela a chamada falhava em silêncio e a senha copiada nunca era apagada.
+                // Outro programa pode estar com a área de transferência aberta no instante: insiste um pouco.
+                var attempt = 0;
+                while (!token.IsCancellationRequested)
+                {
+                    attempt++;
+                    try
+                    {
+                        await MainThread.InvokeOnMainThreadAsync(() => ClearIfUnchangedAsync(copiedText));
+                        return;
+                    }
+                    catch (Exception) when (attempt < ClearAttempts)
+                    {
+                        await Task.Delay(ClearRetryDelay, CancellationToken.None);
+                    }
+                }
             }, CancellationToken.None);
+
+        // No Android 10+ um app em segundo plano não consegue ler a área de transferência, só
+        // escrever nela - e colar em outro app é o uso normal. O aviso prometeu a limpeza, então
+        // sem conseguir ler ela acontece mesmo assim, ainda que leve algo copiado depois da senha.
+        private static async Task ClearIfUnchangedAsync(string copiedText)
+        {
+            var current = await Clipboard.GetTextAsync();
+            if (current == copiedText || (current is null && !CanReadClipboard))
+                await Clipboard.SetTextAsync(string.Empty);
+        }
+
+#if ANDROID
+        private static bool CanReadClipboard => Platform.CurrentActivity?.HasWindowFocus == true;
+#else
+        private static bool CanReadClipboard => true;
+#endif
     }
 }

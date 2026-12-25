@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel;
+using System.Runtime.CompilerServices;
 using GDSB.MAUI.Services;
 using GDSB.MAUI.ViewModels;
 using GDSB.MAUI.Views;
@@ -12,11 +13,20 @@ public partial class VaultPage : ContentPage
     // pixels e fecharia com quase nenhum arrasto.
     private const double SheetDismissFractionThreshold = 0.28;
     private const double SheetDismissMinThreshold = 80;
+    // O aviso de cópia traz o nome do item e o prazo da área de transferência: precisa de tempo
+    // para ser lido.
+    private static readonly TimeSpan ToastDuration = TimeSpan.FromSeconds(3.5);
     private static readonly Color EditorScrimColor = Color.FromRgba(0, 0, 0, 0.6);
 
     private readonly VaultViewModel _viewModel;
     private readonly ILocalizationService _localization;
     private CancellationTokenSource? _toastCts;
+
+    // Janela em que Stopped foi assinado: guardada porque a propriedade Window já pode estar nula
+    // quando a página sai, e a janela vive mais que a página.
+    private Window? _subscribedWindow;
+
+    private bool _isShowing;
 
     // TranslationY da folha quando o arrasto começou, e o último TotalY visto no Running - ver
     // comentário em OnEditorSheetPanUpdated sobre por que o Completed do Android não serve.
@@ -34,6 +44,7 @@ public partial class VaultPage : ContentPage
         _viewModel.SecretUpdated += OnSecretUpdated;
         _viewModel.SecretDeleted += OnSecretDeleted;
         _viewModel.PropertyChanged += OnViewModelPropertyChanged;
+        _viewModel.FocusSearchRequested += OnFocusSearchRequested;
     }
 
     protected override void OnSizeAllocated(double width, double height)
@@ -51,6 +62,9 @@ public partial class VaultPage : ContentPage
         // outra também.
         HelpSheet.StartListening();
 
+        _isShowing = true;
+        SubscribeWindow();
+
 #if ANDROID
         // O teclado virtual pode continuar aberto do Entry de senha da tela anterior
         // (Unlock/CreateVault) - fecha explicitamente ao entrar no cofre.
@@ -62,7 +76,85 @@ public partial class VaultPage : ContentPage
     {
         base.OnDisappearing();
         HelpSheet.StopListening();
+        _isShowing = false;
+        UnsubscribeWindow();
+        _viewModel.HideSecrets();
     }
+
+    // Na primeira vez que o Shell mostra a página, OnAppearing roda antes de Window ser preenchida:
+    // assinar só ali não assinava nada, e a senha mostrada grande continuava aberta na volta ao app.
+    protected override void OnPropertyChanged([CallerMemberName] string? propertyName = null)
+    {
+        base.OnPropertyChanged(propertyName);
+
+        if (_isShowing && propertyName == nameof(Window))
+            SubscribeWindow();
+    }
+
+    // Stopped, e não Deactivated: no Windows, Deactivated dispara só de clicar em outra janela, que é
+    // justamente o que se faz para digitar lá a senha mostrada grande.
+    private void SubscribeWindow()
+    {
+        UnsubscribeWindow();
+        _subscribedWindow = Window;
+        if (_subscribedWindow is not null)
+            _subscribedWindow.Stopped += OnWindowStopped;
+    }
+
+    private void UnsubscribeWindow()
+    {
+        if (_subscribedWindow is null)
+            return;
+
+        _subscribedWindow.Stopped -= OnWindowStopped;
+        _subscribedWindow = null;
+    }
+
+    private void OnWindowStopped(object? sender, EventArgs e) => _viewModel.HideSecrets();
+
+    private void OnFocusSearchRequested(object? sender, EventArgs e)
+    {
+        // Os dois layouts existem ao mesmo tempo na árvore - só o visível recebe o foco.
+        var entry = _viewModel.IsWideLayout ? WideSearchEntry : CompactSearchEntry;
+        entry.Focus();
+
+#if WINDOWS
+        (entry.Handler?.PlatformView as Microsoft.UI.Xaml.Controls.TextBox)?.SelectAll();
+#endif
+    }
+
+#if WINDOWS
+    protected override void OnHandlerChanged()
+    {
+        base.OnHandlerChanged();
+
+        if (Handler?.PlatformView is not Microsoft.UI.Xaml.UIElement element)
+            return;
+
+        var accelerator = new Microsoft.UI.Xaml.Input.KeyboardAccelerator
+        {
+            Key = global::Windows.System.VirtualKey.F,
+            Modifiers = global::Windows.System.VirtualKeyModifiers.Control,
+        };
+        accelerator.Invoked += OnSearchAcceleratorInvoked;
+        element.KeyboardAccelerators.Add(accelerator);
+
+        // Sem isto o WinUI mostra um tooltip "Ctrl+F" ao pousar o mouse em qualquer ponto da página.
+        element.KeyboardAcceleratorPlacementMode = Microsoft.UI.Xaml.Input.KeyboardAcceleratorPlacementMode.Hidden;
+    }
+
+    private void OnSearchAcceleratorInvoked(
+        Microsoft.UI.Xaml.Input.KeyboardAccelerator sender,
+        Microsoft.UI.Xaml.Input.KeyboardAcceleratorInvokedEventArgs args)
+    {
+        // Com outra página por cima na pilha do Shell, o atalho não é desta.
+        if (Shell.Current?.CurrentPage != this)
+            return;
+
+        args.Handled = true;
+        _viewModel.FocusSearchCommand.Execute(null);
+    }
+#endif
 
     private async void OnToastRequested(object? sender, string message)
     {
@@ -76,7 +168,7 @@ public partial class VaultPage : ContentPage
 
         try
         {
-            await Task.Delay(1600, cts.Token);
+            await Task.Delay(ToastDuration, cts.Token);
             await ToastBorder.FadeToAsync(0, 220);
         }
         catch (TaskCanceledException)

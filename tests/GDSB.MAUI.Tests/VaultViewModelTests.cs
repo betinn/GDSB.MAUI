@@ -188,7 +188,9 @@ namespace GDSB.MAUI.Tests
             await sut.ViewModel.CopyUserCommand.ExecuteAsync(item);
 
             Assert.Equal(new[] { "user" }, sut.ClipboardService.Calls);
-            Assert.Equal("Vault_UserCopiedToast", toastMessage);
+            Assert.Equal("Vault_CopiedClearSuffix", toastMessage);
+            Assert.Equal("Vault_UserCopiedToast", sut.LocalizationService.FormatCalls[0].Key);
+            Assert.Equal(new object[] { "Netflix" }, sut.LocalizationService.FormatCalls[0].Args);
         }
 
         [Fact]
@@ -203,7 +205,9 @@ namespace GDSB.MAUI.Tests
             await sut.ViewModel.CopyPasswordCommand.ExecuteAsync(item);
 
             Assert.Equal(new[] { "pass" }, sut.ClipboardService.Calls);
-            Assert.Equal("Vault_PasswordCopiedToast", toastMessage);
+            Assert.Equal("Vault_CopiedClearSuffix", toastMessage);
+            Assert.Equal("Vault_PasswordCopiedToast", sut.LocalizationService.FormatCalls[0].Key);
+            Assert.Equal(new object[] { "Netflix" }, sut.LocalizationService.FormatCalls[0].Args);
         }
 
         [Fact]

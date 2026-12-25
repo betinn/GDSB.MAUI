@@ -112,6 +112,9 @@
   <data name="Common_Delete" xml:space="preserve">
     <value>Delete</value>
   </data>
+  <data name="Common_Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
   <data name="Common_RequiredFieldsLegend" xml:space="preserve">
     <value>* required fields</value>
   </data>
@@ -125,13 +128,34 @@
     <value>At least 8 characters</value>
   </data>
   <data name="Vault_CopyUserButton" xml:space="preserve">
-    <value>Username</value>
+    <value>Copy username</value>
   </data>
   <data name="Vault_CopyPasswordButton" xml:space="preserve">
-    <value>Password</value>
+    <value>Copy password</value>
   </data>
   <data name="Vault_SearchPlaceholder" xml:space="preserve">
-    <value>Search by name...</value>
+    <value>Search name, username, website...</value>
+  </data>
+  <data name="Vault_ClearSearchDescription" xml:space="preserve">
+    <value>Clear search</value>
+  </data>
+  <data name="Vault_FavoriteDescription" xml:space="preserve">
+    <value>Add to favorites</value>
+  </data>
+  <data name="Vault_UnfavoriteDescription" xml:space="preserve">
+    <value>Remove from favorites</value>
+  </data>
+  <data name="Vault_NoUserLine" xml:space="preserve">
+    <value>no username</value>
+  </data>
+  <data name="Vault_FoundInNotesBadge" xml:space="preserve">
+    <value>found in notes</value>
+  </data>
+  <data name="Vault_SearchResultCountOne" xml:space="preserve">
+    <value>1 result</value>
+  </data>
+  <data name="Vault_SearchResultCountMany" xml:space="preserve">
+    <value>{0} results</value>
   </data>
   <data name="Vault_FilterAllChip" xml:space="preserve">
     <value>All</value>
@@ -141,6 +165,27 @@
   </data>
   <data name="Vault_EmptyEditorState" xml:space="preserve">
     <value>Select an item from the list or create a new one</value>
+  </data>
+  <data name="Vault_EmptyVaultTitle" xml:space="preserve">
+    <value>Your vault is empty</value>
+  </data>
+  <data name="Vault_EmptyVaultMessage" xml:space="preserve">
+    <value>Tap + to save your first password.</value>
+  </data>
+  <data name="Vault_EmptySearchTitle" xml:space="preserve">
+    <value>Nothing found for "{0}"</value>
+  </data>
+  <data name="Vault_EmptySearchMessage" xml:space="preserve">
+    <value>Search looks at name, username, website and notes. Check the spelling or try just part of the word.</value>
+  </data>
+  <data name="Vault_EmptySearchInFavoritesMessage" xml:space="preserve">
+    <value>Only your favorites were searched. Tap All to search the whole vault.</value>
+  </data>
+  <data name="Vault_EmptyFavoritesTitle" xml:space="preserve">
+    <value>No favorites yet</value>
+  </data>
+  <data name="Vault_EmptyFavoritesMessage" xml:space="preserve">
+    <value>Tap the star on an item and it will show up here.</value>
   </data>
   <data name="SaveAsNewFile_Title" xml:space="preserve">
     <value>Also save to a new file?</value>
@@ -313,8 +358,32 @@
   <data name="ItemEditor_PasswordLabel" xml:space="preserve">
     <value>PASSWORD</value>
   </data>
+  <data name="ItemEditor_NoPassword" xml:space="preserve">
+    <value>no password</value>
+  </data>
   <data name="ItemEditor_ObsLabel" xml:space="preserve">
     <value>NOTES</value>
+  </data>
+  <data name="ItemEditor_SiteLabel" xml:space="preserve">
+    <value>WEBSITE</value>
+  </data>
+  <data name="ItemEditor_OpenSiteButton" xml:space="preserve">
+    <value>Open</value>
+  </data>
+  <data name="ItemEditor_ShowLargeTitle" xml:space="preserve">
+    <value>Large view: to read aloud or type on another device</value>
+  </data>
+  <data name="ItemEditor_ShowLargeButton" xml:space="preserve">
+    <value>Show large</value>
+  </data>
+  <data name="ItemEditor_ShowLargeLegend" xml:space="preserve">
+    <value>Numbers in pink, symbols in yellow. Closes by itself when you leave the screen.</value>
+  </data>
+  <data name="ItemEditor_ShowLargeSpaceLegend" xml:space="preserve">
+    <value>␣ is a space.</value>
+  </data>
+  <data name="ItemEditor_ReadingHint" xml:space="preserve">
+    <value>Nothing gets changed by accident here. To make changes, tap Edit.</value>
   </data>
   <data name="ItemEditor_EditButton" xml:space="preserve">
     <value>Edit</value>
@@ -378,6 +447,9 @@
   </data>
   <data name="HelpVisual_SampleItemUrl" xml:space="preserve">
     <value>netflix.com</value>
+  </data>
+  <data name="HelpVisual_SampleItemUser" xml:space="preserve">
+    <value>maria@example.com</value>
   </data>
   <data name="HelpVisual_SampleItemInitial" xml:space="preserve">
     <value>N</value>
@@ -476,10 +548,13 @@
     <value>New item</value>
   </data>
   <data name="Vault_UserCopiedToast" xml:space="preserve">
-    <value>Username copied</value>
+    <value>Username for {0} copied</value>
   </data>
   <data name="Vault_PasswordCopiedToast" xml:space="preserve">
-    <value>Password copied</value>
+    <value>Password for {0} copied</value>
+  </data>
+  <data name="Vault_CopiedClearSuffix" xml:space="preserve">
+    <value>{0} · clears from clipboard in {1} s</value>
   </data>
   <data name="Vault_NameValidationMessage" xml:space="preserve">
     <value>Enter a name for the item.</value>
@@ -650,25 +725,25 @@
     <value>The site's address</value>
   </data>
   <data name="Help_SecretUrl_Text1" xml:space="preserve">
-    <value>It's optional, but it helps a lot: once you fill it in, the address becomes a shortcut on the item's card. One tap and the site opens in the browser, no typing needed.</value>
+    <value>It's optional, but it helps a lot: once you fill it in, the address is saved with the item. Later, just tap the item in the list and then "Open": the site opens in the browser, no typing needed.</value>
   </data>
   <data name="Help_SecretUrl_Text2" xml:space="preserve">
     <value>You can write it plainly, like "netflix.com" - no need to add "https://" in front.</value>
   </data>
   <data name="Help_SecretUrl_VisualCaption" xml:space="preserve">
-    <value>It sits right below the item's name, in pink. Tapping it opens the site.</value>
+    <value>Tap the item in the list: the address is under WEBSITE, next to the "Open" button.</value>
   </data>
   <data name="Help_SecretStoredValue_Title" xml:space="preserve">
     <value>The stored password</value>
   </data>
   <data name="Help_SecretStoredValue_Text1" xml:space="preserve">
-    <value>It's the password for that site or app - the one you'd use to log in. It stays hidden behind dots and only shows up when you ask.</value>
+    <value>It's the password for that site or app - the one you'd use to log in. On the item it always stays hidden behind dots; to read it, you open the large view.</value>
   </data>
   <data name="Help_SecretStoredValue_Text2" xml:space="preserve">
-    <value>When you need it, you have two options: the eye icon shows the password on screen, and "Copy" sends it straight to your phone's clipboard, without showing it to anyone. If the clipboard protection is on, the app clears the copied value on its own after a few seconds.</value>
+    <value>After saving, tap the item in the list. The eye icon shows the password large, in blocks of 4 characters, so you can read it aloud or type it on another device, and it closes by itself when you leave the screen. "Copy" sends the password straight to your phone's clipboard, without showing it to anyone. If the clipboard protection is on, the app clears the copied value on its own after a few seconds.</value>
   </data>
   <data name="Help_SecretStoredValue_VisualCaption" xml:space="preserve">
-    <value>These are the two buttons, on the password's card: the eye shows it, "Copy" copies it.</value>
+    <value>These are the two buttons, on the password's card: the eye shows it large, "Copy" copies it.</value>
   </data>
   <data name="Help_SecretFavorite_Title" xml:space="preserve">
     <value>Mark as favorite</value>

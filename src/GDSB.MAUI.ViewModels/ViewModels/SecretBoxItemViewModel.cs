@@ -20,12 +20,13 @@ namespace GDSB.MAUI.ViewModels
         public IAsyncRelayCommand CopyPasswordCommand { get; }
         public IRelayCommand OpenEditorCommand { get; }
 
-        public SecretBoxItemViewModel(SecretBox box, VaultViewModel owner)
+        public SecretBoxItemViewModel(SecretBox box, VaultViewModel owner, bool isFoundInNotes = false)
         {
             ArgumentNullException.ThrowIfNull(owner);
 
             Box = box;
             _owner = owner;
+            IsFoundInNotes = isFoundInNotes;
 
             OpenUrlCommand = new AsyncRelayCommand(() => _owner.OpenUrlCommand.ExecuteAsync(this));
             ToggleFavoriteCommand = new AsyncRelayCommand(() => _owner.ToggleFavoriteCommand.ExecuteAsync(this));
@@ -42,7 +43,23 @@ namespace GDSB.MAUI.ViewModels
         public bool HasObs => !string.IsNullOrWhiteSpace(Box.Obs);
         public bool HasUrl => !string.IsNullOrWhiteSpace(Box.Url);
         public bool HasUser => !string.IsNullOrWhiteSpace(Box.User);
+        public bool HasPass => !string.IsNullOrEmpty(Box.Pass);
         public bool Favorito => Box.Favorito;
+
+        /// <summary>O que tocar na estrela faz agora: o estado só pela cor não chega ao leitor de tela.</summary>
+        public string FavoriteDescription => _owner.FavoriteDescriptionFor(Favorito);
+
+        /// <summary>Segunda linha do card: o usuário ou, sem ele, o aviso de que não há.</summary>
+        public string UserLine => HasUser ? Box.User : _owner.NoUserLine;
+
+        /// <summary>A busca achou este item só pela observação; o card avisa sem mostrar o trecho.</summary>
+        public bool IsFoundInNotes { get; }
+
+        internal void RefreshLocalizedText()
+        {
+            OnPropertyChanged(nameof(UserLine));
+            OnPropertyChanged(nameof(FavoriteDescription));
+        }
 
         public string Initial => string.IsNullOrEmpty(Box.BoxName)
             ? "?"

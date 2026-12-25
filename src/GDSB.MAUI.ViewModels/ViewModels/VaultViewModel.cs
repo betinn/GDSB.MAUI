@@ -6,6 +6,7 @@ using GDSB.MAUI.Constants;
 using GDSB.MAUI.Localization;
 using GDSB.MAUI.Services;
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 
 namespace GDSB.MAUI.ViewModels
 {
@@ -63,6 +64,9 @@ namespace GDSB.MAUI.ViewModels
         /// </summary>
         public event EventHandler? SecretDeleted;
 
+        /// <summary>Pedido para a View levar o foco ao campo de busca (Ctrl+F).</summary>
+        public event EventHandler? FocusSearchRequested;
+
         public ObservableCollection<SecretBoxItemViewModel> Items { get; } = new();
 
         [ObservableProperty]
@@ -84,7 +88,7 @@ namespace GDSB.MAUI.ViewModels
         private bool isEditingItem;
 
         [ObservableProperty]
-        private bool isPasswordVisible;
+        private bool isPasswordLarge;
 
         [ObservableProperty]
         private bool isWideLayout;
@@ -121,13 +125,81 @@ namespace GDSB.MAUI.ViewModels
         // instância" e sugere static (S2325); tornar qualquer uma delas estática quebraria o
         // binding de XAML que as consome.
 #pragma warning disable S2325
+        // No campo a senha segue sempre mascarada; quem a mostra é o "Mostrar grande".
+        // Item sem senha só vem de arquivo antigo: mascarar o vazio faria parecer que há uma.
         public string PasswordDisplay => SelectedItem switch
         {
             null => string.Empty,
-            _ => IsPasswordVisible ? SelectedItem.Pass : "••••••••••",
+            { HasPass: true } => "••••••••••",
+            _ => Localization.Get("ItemEditor_NoPassword"),
         };
 
-        public string RevealPasswordGlyph => IsPasswordVisible ? "🙈" : "👁";
+        // Calculada a cada leitura, sem campo de apoio: com o painel fechado nada aqui retém a senha.
+        public IReadOnlyList<IReadOnlyList<PasswordRun>> PasswordLargeBlocks =>
+            IsPasswordLarge && SelectedItem is not null ? PasswordBlocks.Split(SelectedItem.Pass) : [];
+
+        public bool HasSpaceInLargePassword =>
+            IsPasswordLarge && PasswordBlocks.HasWhiteSpace(SelectedItem?.Pass);
+
+        public bool HasSearchResultCount => _profile is not null && IsSearching;
+
+        public string SearchResultCountText
+        {
+            get
+            {
+                if (!HasSearchResultCount)
+                    return string.Empty;
+
+                return Items.Count == 1
+                    ? Localization.Get("Vault_SearchResultCountOne")
+                    : Localization.Format("Vault_SearchResultCountMany", Items.Count);
+            }
+        }
+
+        public bool IsListEmpty => _profile is not null && Items.Count == 0;
+
+        public string EmptyListTitle => EmptyReason switch
+        {
+            EmptyListReason.EmptyVault => Localization.Get("Vault_EmptyVaultTitle"),
+            EmptyListReason.NoSearchResult => Localization.Format("Vault_EmptySearchTitle", SearchText.Trim()),
+            EmptyListReason.NoFavorites => Localization.Get("Vault_EmptyFavoritesTitle"),
+            _ => string.Empty,
+        };
+
+        public string EmptyListMessage => EmptyReason switch
+        {
+            EmptyListReason.EmptyVault => Localization.Get("Vault_EmptyVaultMessage"),
+            EmptyListReason.NoSearchResult => Localization.Get(FilterFavoritesOnly
+                ? "Vault_EmptySearchInFavoritesMessage"
+                : "Vault_EmptySearchMessage"),
+            EmptyListReason.NoFavorites => Localization.Get("Vault_EmptyFavoritesMessage"),
+            _ => string.Empty,
+        };
+
+        internal string NoUserLine => Localization.Get("Vault_NoUserLine");
+
+        internal string FavoriteDescriptionFor(bool isFavorite) =>
+            Localization.Get(isFavorite ? "Vault_UnfavoriteDescription" : "Vault_FavoriteDescription");
+
+        private bool IsSearching => !string.IsNullOrWhiteSpace(SearchText);
+
+        // A ordem importa: cofre sem item vale mais que busca ou filtro - não há onde procurar.
+        private EmptyListReason EmptyReason
+        {
+            get
+            {
+                if (!IsListEmpty)
+                    return EmptyListReason.None;
+
+                if (_profile!.Boxes.Count == 0)
+                    return EmptyListReason.EmptyVault;
+
+                if (IsSearching)
+                    return EmptyListReason.NoSearchResult;
+
+                return FilterFavoritesOnly ? EmptyListReason.NoFavorites : EmptyListReason.None;
+            }
+        }
 
         public bool ShowItemActions => !IsConfirmingDelete && IsViewingItem;
 
@@ -186,7 +258,25 @@ namespace GDSB.MAUI.ViewModels
         // Idem justificativa de S2325 acima - escreve em IsWideLayout ([ObservableProperty]).
 #pragma warning disable S2325
         public void OnSizeChanged(double width) => IsWideLayout = width >= ResponsiveBreakpoints.TabletMinWidth;
+
+        /// <summary>A View chama quando a página some ou o app sai do primeiro plano.</summary>
+        public void HideSecrets() => IsPasswordLarge = false;
 #pragma warning restore S2325
+
+        // Os itens são objetos à parte e não ouvem a troca de idioma: o "tudo mudou" que o
+        // LocalizedObject emite aqui precisa ser repassado a eles.
+        protected override void OnPropertyChanged(PropertyChangedEventArgs e)
+        {
+            base.OnPropertyChanged(e);
+
+            if (!string.IsNullOrEmpty(e.PropertyName))
+                return;
+
+            foreach (var item in Items)
+                item.RefreshLocalizedText();
+
+            OnPropertyChanged(nameof(PasswordDisplay));
+        }
 
         partial void OnSearchTextChanged(string value)
         {
@@ -213,15 +303,25 @@ namespace GDSB.MAUI.ViewModels
 
         partial void OnIsEditingItemChanged(bool value)
         {
+            if (value)
+                HideSecrets();
+
             OnPropertyChanged(nameof(IsViewingItem));
             OnPropertyChanged(nameof(ShowItemActions));
             OnPropertyChanged(nameof(ShowItemEditor));
             OnPropertyChanged(nameof(ShowEmptyState));
         }
 
-        partial void OnSelectedItemChanged(SecretBoxItemViewModel? value)
+        partial void OnSelectedItemChanged(SecretBoxItemViewModel? oldValue, SecretBoxItemViewModel? newValue)
         {
+            // Compara o SecretBox, não o VM: o RefreshItems recria os itens e reaponta a seleção
+            // para o mesmo segredo, e isso não deve fechar o "Mostrar grande".
+            if (oldValue?.Box != newValue?.Box)
+                HideSecrets();
+
             OnPropertyChanged(nameof(PasswordDisplay));
+            OnPropertyChanged(nameof(PasswordLargeBlocks));
+            OnPropertyChanged(nameof(HasSpaceInLargePassword));
             OnPropertyChanged(nameof(ConfirmDeleteMessage));
             OnPropertyChanged(nameof(HasSelectedItem));
             OnPropertyChanged(nameof(HasNoSelection));
@@ -231,10 +331,10 @@ namespace GDSB.MAUI.ViewModels
             OnPropertyChanged(nameof(EditorHeaderInitial));
         }
 
-        partial void OnIsPasswordVisibleChanged(bool value)
+        partial void OnIsPasswordLargeChanged(bool value)
         {
-            OnPropertyChanged(nameof(PasswordDisplay));
-            OnPropertyChanged(nameof(RevealPasswordGlyph));
+            OnPropertyChanged(nameof(PasswordLargeBlocks));
+            OnPropertyChanged(nameof(HasSpaceInLargePassword));
         }
 
         partial void OnIsConfirmingDeleteChanged(bool value) => OnPropertyChanged(nameof(ShowItemActions));
@@ -255,16 +355,26 @@ namespace GDSB.MAUI.ViewModels
             if (_profile is null)
                 return;
 
+            // Sem busca, cada item conta como achado no que o card mostra.
+            var term = IsSearching ? SearchText : null;
+
             IEnumerable<SecretBox> boxes = _profile.Boxes;
 
             if (FilterFavoritesOnly)
                 boxes = boxes.Where(b => b.Favorito);
 
-            if (!string.IsNullOrWhiteSpace(SearchText))
-                boxes = boxes.Where(b => b.BoxName.Contains(SearchText, StringComparison.OrdinalIgnoreCase));
-
             foreach (var box in boxes.OrderByDescending(b => b.Favorito).ThenBy(b => b.BoxName))
-                Items.Add(new SecretBoxItemViewModel(box, this));
+            {
+                var hit = term is null ? VaultSearchHit.Visible : VaultSearch.Match(box, term);
+                if (hit != VaultSearchHit.None)
+                    Items.Add(new SecretBoxItemViewModel(box, this, hit == VaultSearchHit.NotesOnly));
+            }
+
+            OnPropertyChanged(nameof(HasSearchResultCount));
+            OnPropertyChanged(nameof(SearchResultCountText));
+            OnPropertyChanged(nameof(IsListEmpty));
+            OnPropertyChanged(nameof(EmptyListTitle));
+            OnPropertyChanged(nameof(EmptyListMessage));
 
             // Reaponta a seleção para o VM novo que embrulha o mesmo SecretBox. Se o item saiu da
             // lista (filtro/busca), não há o que mostrar no editor - fecha em vez de deixar vazio.
@@ -342,7 +452,7 @@ namespace GDSB.MAUI.ViewModels
         {
             SelectedItem = item;
             IsEditingItem = false;
-            IsPasswordVisible = false;
+            HideSecrets();
             IsConfirmingDelete = false;
             IsEditorOpen = true;
         }
@@ -374,7 +484,6 @@ namespace GDSB.MAUI.ViewModels
             EditObs = item.Box.Obs;
             EditFavorito = item.Box.Favorito;
             ValidationError = null;
-            IsPasswordVisible = false;
             IsConfirmingDelete = false;
             IsEditingItem = true;
             IsEditorOpen = true;
@@ -461,7 +570,7 @@ namespace GDSB.MAUI.ViewModels
         {
             IsEditorOpen = false;
             IsEditingItem = false;
-            IsPasswordVisible = false;
+            HideSecrets();
             IsConfirmingDelete = false;
 
             // No layout largo (tablet) o painel lateral fica visível enquanto ShowItemEditor for
@@ -471,8 +580,22 @@ namespace GDSB.MAUI.ViewModels
             SelectedItem = null;
         }
 
+        // Só abre para um item em leitura que tenha senha.
         [RelayCommand]
-        private void ToggleRevealPassword() => IsPasswordVisible = !IsPasswordVisible;
+        private void ToggleLargePassword() =>
+            IsPasswordLarge = !IsPasswordLarge && !IsEditingItem && !string.IsNullOrEmpty(SelectedItem?.Pass);
+
+        [RelayCommand]
+        private void HideLargePassword() => HideSecrets();
+
+        // Com o editor compacto por cima da lista, o campo de busca está coberto. Durante a edição,
+        // buscar tiraria da lista o item que está sendo editado.
+        [RelayCommand]
+        private void FocusSearch()
+        {
+            if (!IsCompactEditorOpen && !IsEditingItem)
+                FocusSearchRequested?.Invoke(this, EventArgs.Empty);
+        }
 
         [RelayCommand]
         private void PromptDelete() => IsConfirmingDelete = true;
@@ -488,6 +611,7 @@ namespace GDSB.MAUI.ViewModels
             if (SelectedItem == item)
                 SelectedItem = null;
 
+            HideSecrets();
             IsConfirmingDelete = false;
             IsEditorOpen = false;
 
@@ -505,7 +629,7 @@ namespace GDSB.MAUI.ViewModels
                 return;
 
             await _clipboardService.SetTextAsync(item.User);
-            ToastRequested?.Invoke(this, Localization.Get("Vault_UserCopiedToast"));
+            ToastRequested?.Invoke(this, CopiedMessage("Vault_UserCopiedToast", item));
         }
 
         [RelayCommand]
@@ -515,8 +639,26 @@ namespace GDSB.MAUI.ViewModels
                 return;
 
             await _clipboardService.SetTextAsync(item.Pass);
-            ToastRequested?.Invoke(this, Localization.Get("Vault_PasswordCopiedToast"));
+            ToastRequested?.Invoke(this, CopiedMessage("Vault_PasswordCopiedToast", item));
         }
+
+        // Diz de qual item é o que foi copiado e, se o cofre limpa a área de transferência, em
+        // quanto tempo - a mesma configuração que o ClipboardService usa para limpar.
+        private string CopiedMessage(string key, SecretBoxItemViewModel item)
+        {
+            var message = Localization.Format(key, NameForMessage(item));
+
+            var settings = _vaultSessionService.Settings;
+            return settings.ClipboardClearEnabled
+                ? Localization.Format("Vault_CopiedClearSuffix", message, settings.ClipboardClearSeconds)
+                : message;
+        }
+
+        // Item sem nome só vem de arquivo antigo (a tela exige nome ao salvar): identifica pelo
+        // site ou usuário, e em último caso pelo mesmo "?" do avatar.
+        private static string NameForMessage(SecretBoxItemViewModel item) =>
+            new[] { item.BoxName, item.Url, item.User }.FirstOrDefault(v => !string.IsNullOrWhiteSpace(v))
+            ?? item.Initial;
 
         [RelayCommand]
         private async Task OpenUrlAsync(SecretBoxItemViewModel item)
@@ -533,6 +675,14 @@ namespace GDSB.MAUI.ViewModels
             {
                 await _alertService.DisplayAlertAsync(null, Localization.Format("Vault_OpenUrlErrorMessage", item.Url, ex.Message), Localization.Get("Common_Ok"));
             }
+        }
+
+        private enum EmptyListReason
+        {
+            None,
+            EmptyVault,
+            NoSearchResult,
+            NoFavorites,
         }
     }
 }
