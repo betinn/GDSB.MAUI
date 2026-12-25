@@ -256,11 +256,14 @@ namespace GDSB.MAUI.ViewModels
 
         // Sem arquivo escolhido não há o que manter em modo "recebido": a tela volta ao normal, e a
         // mensagem fica.
+        // Idem justificativa de S2325 acima - escreve em propriedades geradas por [ObservableProperty].
+#pragma warning disable S2325
         private void RejectFile(string message)
         {
             IsUsingIncomingFile = false;
             ErrorMessage = message;
         }
+#pragma warning restore S2325
 
         private string DescribeReadFailure(string fileName) =>
             Localization.Format("Unlock_FileReadErrorMessage", fileName);
