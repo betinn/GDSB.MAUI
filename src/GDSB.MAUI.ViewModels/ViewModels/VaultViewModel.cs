@@ -355,7 +355,7 @@ namespace GDSB.MAUI.ViewModels
             if (_profile is null)
                 return;
 
-            // Sem busca, todo item conta como achado no que o card mostra.
+            // Sem busca, cada item conta como achado no que o card mostra.
             var term = IsSearching ? SearchText : null;
 
             IEnumerable<SecretBox> boxes = _profile.Boxes;

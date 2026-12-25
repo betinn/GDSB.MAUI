@@ -85,6 +85,9 @@ public class PasswordLargeView : Layout
         private const double ColumnGap = 14;
         private const double RowGap = 4;
 
+        // S1172 e S2325: são os membros de ILayoutManager, que a varredura do Sonar não resolve sem o
+        // MAUI. A altura não entra na conta e a assinatura não pode mudar.
+#pragma warning disable S1172, S2325
         public Size Measure(double widthConstraint, double heightConstraint)
         {
             // Cada bloco é medido sem limite de largura: é o que impede a quebra dentro dele.
@@ -99,6 +102,7 @@ public class PasswordLargeView : Layout
             Flow(bounds.Width, bounds.Location);
             return bounds.Size;
         }
+#pragma warning restore S1172, S2325
 
         // Um percurso só para medir e posicionar, para os dois nunca discordarem sobre onde quebra.
         private Size Flow(double maxWidth, Point? origin)

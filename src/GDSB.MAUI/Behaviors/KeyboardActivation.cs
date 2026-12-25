@@ -14,7 +14,7 @@ namespace GDSB.MAUI.Behaviors
 #endif
                 );
 
-        public static ICommand? GetCommand(BindableObject view) => (ICommand?)view.GetValue(CommandProperty);
+        public static ICommand? GetCommand(BindableObject view) => view.GetValue(CommandProperty) as ICommand;
 
         public static void SetCommand(BindableObject view, ICommand? value) => view.SetValue(CommandProperty, value);
 
