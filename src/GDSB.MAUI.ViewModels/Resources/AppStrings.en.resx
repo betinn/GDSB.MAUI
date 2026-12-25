@@ -398,7 +398,7 @@
     <value>Automatic</value>
   </data>
   <data name="Unlock_GenericErrorMessage" xml:space="preserve">
-    <value>Incorrect password or corrupted file.</value>
+    <value>Incorrect password or corrupted file. Check the password. If it's right, the file may have arrived incomplete: sync it or download it again.</value>
   </data>
   <data name="Unlock_EmptyPasswordMessage" xml:space="preserve">
     <value>Enter the vault's master password.</value>
@@ -411,6 +411,39 @@
   </data>
   <data name="Unlock_BackupFileAlertMessage" xml:space="preserve">
     <value>This file looks like a backup created automatically by GDSB. You can still open it normally with the vault's master password.</value>
+  </data>
+  <data name="Unlock_FileNotAVaultMessage" xml:space="preserve">
+    <value>"{0}" isn't a GDSB vault. The file wasn't changed. Choose your vault's .GDSBX file.</value>
+  </data>
+  <data name="Unlock_FileTruncatedMessage" xml:space="preserve">
+    <value>"{0}" is incomplete: only part of the vault reached this device. The file wasn't changed. Wait for your cloud storage to finish syncing, or download the file again, then try once more.</value>
+  </data>
+  <data name="Unlock_FileEmptyMessage" xml:space="preserve">
+    <value>"{0}" is empty. The file wasn't changed. If it comes from cloud storage, wait for it to finish syncing; if it's still empty, use "Recover from a backup".</value>
+  </data>
+  <data name="Unlock_FileNewerVersionMessage" xml:space="preserve">
+    <value>"{0}" was saved by a newer version of GDSB. The file wasn't changed. Update the app and try again.</value>
+  </data>
+  <data name="Unlock_FileReadErrorMessage" xml:space="preserve">
+    <value>Couldn't read "{0}". Check your connection and that the file is still in the same place, then try again. Nothing was changed.</value>
+  </data>
+  <data name="Unlock_BiometricOpenFailedMessage" xml:space="preserve">
+    <value>The password saved for biometrics didn't open this vault. It may have been changed. Tap "Change vault", choose the file and enter the master password.</value>
+  </data>
+  <data name="Unlock_MigrationFailedMessage" xml:space="preserve">
+    <value>The vault opened, but it couldn't be updated to the new format. If it doesn't open next time, use "Recover from a backup" on the home screen.</value>
+  </data>
+  <data name="Unlock_ReadOnlyFileTitle" xml:space="preserve">
+    <value>Opened as read-only</value>
+  </data>
+  <data name="Unlock_ReadOnlyFileMessage" xml:space="preserve">
+    <value>The app that sent "{0}" didn't let GDSB write to it. You can view your passwords, but any changes won't be saved to this file. To edit, open the vault from the GDSB home screen, not from another app.</value>
+  </data>
+  <data name="Unlock_IncomingWhileOpenTitle" xml:space="preserve">
+    <value>File received</value>
+  </data>
+  <data name="Unlock_IncomingWhileOpenMessage" xml:space="preserve">
+    <value>To open "{0}", go back to the start screen. It will already be selected.</value>
   </data>
   <data name="Unlock_ButtonIdleText" xml:space="preserve">
     <value>Open vault</value>
@@ -483,6 +516,9 @@
   </data>
   <data name="BackupRecovery_EmptyPasswordMessage" xml:space="preserve">
     <value>Enter this backup's master password.</value>
+  </data>
+  <data name="BackupRecovery_GenericErrorMessage" xml:space="preserve">
+    <value>Incorrect password or corrupted backup. If this backup is older than a password change, use the old password.</value>
   </data>
   <data name="BiometricOptIn_UnavailableMessage" xml:space="preserve">
     <value>Couldn't use biometrics. Enter the master password.</value>

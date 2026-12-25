@@ -9,11 +9,23 @@ namespace GDSB.MAUI.Tests.Fakes
 
         public List<(string Location, Profile Profile, string Password)> SaveCalls { get; } = new();
 
+        public Exception? SaveException { get; set; }
+
+        // Por padrão qualquer arquivo é um cofre atual.
+        public Func<string, VaultFileKind> InspectHandler { get; set; } = _ => VaultFileKind.CurrentV2;
+
+        public VaultFileKind Inspect(string location) => InspectHandler(location);
+
         public ProfileOpenResult Open(string location, string password) =>
             OpenHandler?.Invoke(location, password)
                 ?? throw new InvalidOperationException("OpenHandler not configured.");
 
-        public void Save(string location, Profile profile, string password) =>
+        public void Save(string location, Profile profile, string password)
+        {
+            if (SaveException is not null)
+                throw SaveException;
+
             SaveCalls.Add((location, profile, password));
+        }
     }
 }

@@ -103,6 +103,8 @@ namespace GDSB.MAUI
             services.AddSingleton<ILocalizationService, LocalizationService>();
             services.AddSingleton<IAppLauncherService, AppLauncherService>();
             services.AddSingleton<IVaultSessionService, VaultSessionService>();
+            // Todas as plataformas: a UnlockPage depende dele, mas só o Android publica nele.
+            services.AddSingleton<IIncomingVaultFileService, IncomingVaultFileService>();
             services.AddSingleton<VaultAccess>();
         }
 

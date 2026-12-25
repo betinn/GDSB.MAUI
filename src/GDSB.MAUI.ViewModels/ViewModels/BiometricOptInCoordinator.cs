@@ -52,6 +52,17 @@ namespace GDSB.MAUI.ViewModels
             _preferencesService.SetString(LastVaultNamePreferenceKey, vaultName);
         }
 
+        // O atalho mira um cofre só: este é o arquivo lembrado como alvo?
+        public bool IsTarget(string location) =>
+            _preferencesService.GetString(LastLocationPreferenceKey, null) == location;
+
+        // Atalho ligado e mirando outro arquivo: quem está com este aberto não pode trocar o alvo,
+        // o segredo selado nem a preferência - eles pertencem ao outro cofre.
+        public async Task<bool> IsUsedByAnotherVaultAsync(string location) =>
+            !string.IsNullOrEmpty(_preferencesService.GetString(LastLocationPreferenceKey, null))
+            && !IsTarget(location)
+            && await _biometricUnlockService.IsEnabledAsync();
+
         // Esquece o cofre-alvo e a resposta já dada ao opt-in - usado ao trocar de cofre (manual
         // ou criando um novo), pra que o próximo Open/CreateVault bem-sucedido ofereça o opt-in de
         // novo, já mirando o cofre certo. Não mexe no segredo selado em si - quem chama isso é

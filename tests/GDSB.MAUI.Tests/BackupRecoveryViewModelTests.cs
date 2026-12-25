@@ -71,7 +71,7 @@ namespace GDSB.MAUI.Tests
             sut.ViewModel.RestorePassword = WrongVaultUnlockCode;
             await sut.ViewModel.ConfirmRestoreCommand.ExecuteAsync(null);
 
-            Assert.Equal("Unlock_GenericErrorMessage", sut.ViewModel.RestoreErrorMessage);
+            Assert.Equal("BackupRecovery_GenericErrorMessage", sut.ViewModel.RestoreErrorMessage);
             Assert.Empty(sut.ProfileFileService.SaveCalls);
             Assert.Empty(sut.NavigationService.NavigateToRootCalls);
             Assert.True(sut.ViewModel.IsRestoring);

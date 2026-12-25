@@ -1,5 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using GDSB.Domain.Entities;
+using GDSB.Domain.Exceptions;
 using GDSB.Domain.Interfaces;
 using GDSB.Infrastructure.Backup;
 using GDSB.MAUI.Interfaces;
@@ -22,6 +24,9 @@ namespace GDSB.MAUI.ViewModels
         // leitura.
         private string GenericErrorMessage => Localization.Get("Unlock_GenericErrorMessage");
 
+        // Pelo atalho ninguém digitou senha: falar em "senha incorreta" só desorienta.
+        private string BiometricOpenFailedMessage => Localization.Get("Unlock_BiometricOpenFailedMessage");
+
         private string EmptyUnlockCodeMessage => Localization.Get("Unlock_EmptyPasswordMessage");
 
         private string FilePickerErrorMessage => Localization.Get("Unlock_FilePickerErrorMessage");
@@ -39,6 +44,22 @@ namespace GDSB.MAUI.ViewModels
         private readonly IPreferencesService _preferencesService;
         private readonly IAlertService _alertService;
         private readonly IVaultSessionService _vaultSessionService;
+        private readonly IIncomingVaultFileService _incomingVaultFileService;
+
+        // Falso só para arquivo recebido com permissão que não sobrevive ao processo: ele não serve
+        // de alvo para o atalho de biometria.
+        private bool _isSelectedFilePersistent = true;
+
+        // Falso para arquivo recebido só para leitura: não há como regravá-lo, e ele também não
+        // serve de alvo para o atalho.
+        private bool _isSelectedFileWritable = true;
+
+        // Cofre aberto por esta tela, até ela voltar a ser mostrada.
+        private string? _openVaultLocation;
+
+        // Último arquivo já avisado com um cofre aberto. O aviso tem dois caminhos (a página, na
+        // chegada, e o fim da abertura) e cada arquivo recebido só pode ser avisado uma vez.
+        private PickedFile? _announcedIncomingFile;
 
         public UnlockViewModel(
             VaultAccess vaultAccess,
@@ -57,6 +78,7 @@ namespace GDSB.MAUI.ViewModels
             _preferencesService = preferencesService;
             _alertService = alertService;
             _vaultSessionService = vaultAccess.VaultSessionService;
+            _incomingVaultFileService = vaultAccess.IncomingVaultFileService;
             BiometricOptIn = overlays.BiometricOptIn;
             Onboarding = overlays.Onboarding;
             Language = overlays.Language;
@@ -103,6 +125,10 @@ namespace GDSB.MAUI.ViewModels
         [ObservableProperty]
         private string biometricVaultName = string.Empty;
 
+        // A tela está com um arquivo que chegou por "Abrir com": ele manda até ser trocado.
+        [ObservableProperty]
+        private bool isUsingIncomingFile;
+
         public bool HasErrorMessage => !string.IsNullOrEmpty(ErrorMessage);
 
         public bool CanInteract => !IsBusy;
@@ -111,10 +137,13 @@ namespace GDSB.MAUI.ViewModels
         // Com biometria ativa, o campo de senha some e a única forma de abrir um cofre é o mesmo
         // que ela mira (ou trocar de cofre, que a desativa) - ver ChangeVaultAsync: sem isso, dava
         // pra abrir manualmente um cofre B com uma biometria ainda selada com a senha do cofre A,
-        // e a próxima tentativa por biometria tentava abrir B com a senha de A.
+        // e a próxima tentativa por biometria tentava abrir B com a senha de A. A exceção é o
+        // arquivo recebido de fora: ele pede a própria senha, sem tocar no atalho do outro cofre.
         // Idem justificativa de S2325 acima.
 #pragma warning disable S2325
-        public bool ShowManualUnlock => !CanUseBiometric;
+        public bool ShowManualUnlock => !CanUseBiometric || IsUsingIncomingFile;
+
+        public bool ShowBiometricUnlock => CanUseBiometric && !IsUsingIncomingFile;
 
         public string UnlockButtonText => IsBusy ? Localization.Get("Unlock_ButtonBusyText") : Localization.Get("Unlock_ButtonIdleText");
 
@@ -145,6 +174,9 @@ namespace GDSB.MAUI.ViewModels
             IsPasswordHidden = true;
             SelectedVaultLocation = null;
             SelectedVaultFileName = null;
+            IsUsingIncomingFile = false;
+            _isSelectedFilePersistent = true;
+            _isSelectedFileWritable = true;
         }
 #pragma warning restore S2325
 
@@ -172,12 +204,147 @@ namespace GDSB.MAUI.ViewModels
             if (picked is null)
                 return;
 
-            SelectedVaultLocation = picked.Location;
-            SelectedVaultFileName = picked.DisplayName;
+            // A escolha feita à mão é a intenção mais recente, mesmo que um arquivo tenha chegado
+            // de fora enquanto o seletor estava aberto.
+            IsUsingIncomingFile = false;
+            await SelectVaultFileAsync(picked);
+            await ReceiveIncomingFileAsync();
+        }
+
+        // Caminho único do seletor e do arquivo recebido. Quem decide se o arquivo serve é o
+        // conteúdo: nome, extensão e MIME não são confiáveis (o Google Drive já rotulou um cofre
+        // válido como vídeo).
+        private async Task SelectVaultFileAsync(PickedFile file)
+        {
+            VaultFileKind kind;
+            IsBusy = true;
+            try
+            {
+                kind = await Task.Run(() => _profileFileService.Inspect(file.Location));
+            }
+            catch (Exception)
+            {
+                RejectFile(DescribeReadFailure(file.DisplayName));
+                return;
+            }
+            finally
+            {
+                IsBusy = false;
+            }
+
+            if (kind is not (VaultFileKind.CurrentV2 or VaultFileKind.LegacyV1))
+            {
+                RejectFile(DescribeIncompatibility(kind, file.DisplayName));
+                return;
+            }
+
+            _isSelectedFilePersistent = file.IsPersistent;
+            _isSelectedFileWritable = file.CanWrite;
+            SelectedVaultLocation = file.Location;
+            SelectedVaultFileName = file.DisplayName;
 
             // Um backup também é um cofre válido - o aviso é só informativo, nunca bloqueia.
-            if (VaultBackupNaming.IsBackupName(picked.DisplayName))
+            if (VaultBackupNaming.IsBackupName(file.DisplayName))
                 await _alertService.DisplayAlertAsync(BackupFileAlertTitle, BackupFileAlertMessage, BackupFileAlertCancel);
+
+            if (!file.CanWrite)
+                await _alertService.DisplayAlertAsync(
+                    Localization.Get("Unlock_ReadOnlyFileTitle"),
+                    Localization.Format("Unlock_ReadOnlyFileMessage", file.DisplayName),
+                    Localization.Get("Common_Ok"));
+        }
+
+        // Sem arquivo escolhido não há o que manter em modo "recebido": a tela volta ao normal, e a
+        // mensagem fica.
+        private void RejectFile(string message)
+        {
+            IsUsingIncomingFile = false;
+            ErrorMessage = message;
+        }
+
+        private string DescribeReadFailure(string fileName) =>
+            Localization.Format("Unlock_FileReadErrorMessage", fileName);
+
+        private string DescribeIncompatibility(VaultFileKind kind, string fileName)
+        {
+            var key = kind switch
+            {
+                VaultFileKind.NewerVersion => "Unlock_FileNewerVersionMessage",
+                VaultFileKind.Truncated => "Unlock_FileTruncatedMessage",
+                VaultFileKind.Empty => "Unlock_FileEmptyMessage",
+                _ => "Unlock_FileNotAVaultMessage",
+            };
+
+            return Localization.Format(key, fileName);
+        }
+
+        // Retira da caixa o arquivo recebido de fora, se houver. Verdadeiro quando é ele que a tela
+        // passa a tratar, e o fluxo normal (biometria automática, tutorial) não deve rodar.
+        private async Task<bool> ReceiveIncomingFileAsync()
+        {
+            if (_incomingVaultFileService.Pending is not { } pending)
+                return false;
+
+            // Uma abertura ou leitura em andamento é dona da tela: o arquivo espera na caixa e é
+            // retirado quando ela terminar.
+            if (IsBusy)
+                return true;
+
+            var isBiometricTarget = await IsBiometricTargetAsync(pending.Location);
+
+            // Durante a espera, outra chamada pode ter retirado este arquivo ou chegado um mais novo.
+            if (IsBusy || !ReferenceEquals(_incomingVaultFileService.Pending, pending))
+                return await ReceiveIncomingFileAsync();
+
+            _incomingVaultFileService.Take();
+
+            // É o próprio cofre do atalho: a biometria já sabe abri-lo, segue o fluxo de sempre.
+            if (isBiometricTarget)
+            {
+                if (IsUsingIncomingFile)
+                    ClearPassword();
+
+                return false;
+            }
+
+            ClearPassword();
+            IsUsingIncomingFile = true;
+            await SelectVaultFileAsync(pending);
+            await RefreshBiometricAvailabilityAsync();
+
+            // Outro arquivo pode ter chegado durante a leitura: o mais recente vence.
+            await ReceiveIncomingFileAsync();
+            return true;
+        }
+
+        private async Task<bool> IsBiometricTargetAsync(string location) =>
+            BiometricOptIn.IsTarget(location)
+            && await _biometricUnlockService.IsAvailableAsync()
+            && await _biometricUnlockService.IsEnabledAsync();
+
+        // Chamado pela página quando um arquivo chega com um cofre já aberto, e ao fim de uma
+        // abertura durante a qual ele chegou. O arquivo fica na caixa e aparece escolhido quando a
+        // tela inicial voltar, a não ser que seja o próprio cofre aberto: aí não há o que avisar.
+        public async Task NotifyIncomingWhileVaultOpenAsync()
+        {
+            if (_incomingVaultFileService.Pending is not { } pending)
+                return;
+
+            if (pending.Location == _openVaultLocation)
+            {
+                _incomingVaultFileService.Take();
+                return;
+            }
+
+            if (ReferenceEquals(pending, _announcedIncomingFile))
+                return;
+
+            _announcedIncomingFile = pending;
+
+            await _alertService.DisplayAlertAsync(
+                Localization.Get("Unlock_IncomingWhileOpenTitle"),
+                Localization.Format("Unlock_IncomingWhileOpenMessage", pending.DisplayName),
+                Localization.Get("Common_Ok"));
         }
 
         // Chamado sempre que a UnlockPage passa a ser a tela mostrada - no OnAppearing (abrir o
@@ -191,7 +358,20 @@ namespace GDSB.MAUI.ViewModels
         // Window.Resumed quase simultâneo na abertura do app).
         public async Task InitializeAsync()
         {
+            // A tela inicial voltou. Durante uma abertura, a chamada é só a chegada de um arquivo.
+            if (!IsBusy)
+                _openVaultLocation = null;
+
+            // Um arquivo recebido vem antes de tudo, e enquanto ele estiver na tela um novo
+            // Window.Resumed não pode disparar a biometria de outro cofre por cima.
+            if (await ReceiveIncomingFileAsync() || IsUsingIncomingFile)
+                return;
+
             await RefreshBiometricAvailabilityAsync();
+
+            // O arquivo pode ter chegado durante a consulta acima, tratado por outra chamada.
+            if (IsUsingIncomingFile)
+                return;
 
             // O tutorial não pode brigar com a biometria: com ela armada, este mesmo método já
             // dispara o prompt do sistema logo abaixo, e os dois por cima um do outro deixariam o
@@ -241,7 +421,9 @@ namespace GDSB.MAUI.ViewModels
             if (SelectedVaultLocation is not { } selectedLocation)
                 return;
 
-            await OpenAndNavigateAsync(selectedLocation, Password, offerBiometricOptIn: true);
+            await OpenAndNavigateAsync(
+                new OpenRequest(selectedLocation, SelectedVaultFileName ?? string.Empty, _isSelectedFilePersistent, _isSelectedFileWritable, FromShortcut: false),
+                Password);
         }
 
         [RelayCommand(CanExecute = nameof(CanUnlockWithBiometric))]
@@ -271,7 +453,23 @@ namespace GDSB.MAUI.ViewModels
                 // Cancelado pelo usuário, sensor indisponível ou chave invalidada (ex.: nova
                 // digital cadastrada) - cai de volta pro campo de senha sem alarde nenhum.
                 await RefreshBiometricAvailabilityAsync();
+                await ReceiveIncomingFileAsync();
                 return;
+            }
+
+            // Um arquivo que chegou com o prompt aberto é a intenção mais recente: abrir o cofre do
+            // atalho agora faria a pessoa achar que está vendo o arquivo que acabou de tocar.
+            if (_incomingVaultFileService.Pending is { } pending)
+            {
+                if (pending.Location != lastLocation)
+                {
+                    CryptographicOperations.ZeroMemory(secret);
+                    await ReceiveIncomingFileAsync();
+                    return;
+                }
+
+                // É o próprio cofre do atalho: a abertura abaixo já o atende.
+                _incomingVaultFileService.Take();
             }
 
             string recoveredPassword;
@@ -284,26 +482,44 @@ namespace GDSB.MAUI.ViewModels
                 CryptographicOperations.ZeroMemory(secret);
             }
 
-            await OpenAndNavigateAsync(lastLocation, recoveredPassword, offerBiometricOptIn: false);
+            var vaultName = _preferencesService.GetString(BiometricOptInCoordinator.LastVaultNamePreferenceKey, null) ?? string.Empty;
+
+            await OpenAndNavigateAsync(
+                new OpenRequest(lastLocation, vaultName, IsPersistent: true, CanWrite: true, FromShortcut: true),
+                recoveredPassword);
         }
 
-        private async Task OpenAndNavigateAsync(string location, string enteredPassword, bool offerBiometricOptIn)
+        // Name é o que as mensagens de erro mostram: o nome do arquivo escolhido ou, pela
+        // biometria, o do cofre lembrado.
+        private sealed record OpenRequest(string Location, string Name, bool IsPersistent, bool CanWrite, bool FromShortcut);
+
+        private async Task OpenAndNavigateAsync(OpenRequest request, string enteredPassword)
         {
+            var location = request.Location;
+            var opened = false;
             IsBusy = true;
             try
             {
                 var result = await Task.Run(() => _profileFileService.Open(location, enteredPassword));
 
-                if (result.WasLegacyFormat)
-                    await Task.Run(() => _profileFileService.Save(location, result.Profile, enteredPassword));
+                // Só para leitura nem tenta: a pessoa já foi avisada ao escolher o arquivo.
+                if (result.WasLegacyFormat && request.CanWrite)
+                    await MigrateAsync(location, result.Profile, enteredPassword);
 
                 _vaultSessionService.Start(result.Profile.Settings);
-                BiometricOptIn.RememberVault(location, result.Profile.Nome);
 
-                if (offerBiometricOptIn)
-                    await BiometricOptIn.MaybeOfferAsync(enteredPassword);
+                // Um cofre só de leitura no atalho repetiria a cada digital uma migração fadada a falhar.
+                if (request.IsPersistent && request.CanWrite && !await BiometricOptIn.IsUsedByAnotherVaultAsync(location))
+                {
+                    BiometricOptIn.RememberVault(location, result.Profile.Nome);
+
+                    // Quem chegou pelo atalho já o tem ligado.
+                    if (!request.FromShortcut)
+                        await BiometricOptIn.MaybeOfferAsync(enteredPassword);
+                }
 
                 ClearPassword();
+                _openVaultLocation = location;
 
                 await _navigationService.NavigateToRootAsync("VaultPage", new Dictionary<string, object>
                 {
@@ -311,17 +527,58 @@ namespace GDSB.MAUI.ViewModels
                     ["Location"] = location,
                     ["Password"] = enteredPassword,
                 });
+                opened = true;
+            }
+            catch (IncompatibleVaultFileException ex)
+            {
+                // Visível sem senha nenhuma: não há segredo a proteger, a tela diz o que houve.
+                ErrorMessage = DescribeIncompatibility(ex.Kind, request.Name);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // Arquivo movido, nuvem fora do ar ou permissão revogada.
+                ErrorMessage = DescribeReadFailure(request.Name);
             }
             catch (Exception)
             {
                 // Cobre tanto InvalidPasswordOrCorruptFileException (v2) quanto as exceções do
-                // leitor legado (v1) - a mensagem pro usuário é sempre a mesma, de propósito. Vale
-                // também pra location vinda do atalho de biometria (arquivo movido/removido).
-                ErrorMessage = GenericErrorMessage;
+                // leitor legado (v1) - senha errada e arquivo corrompido não se distinguem, de
+                // propósito.
+                ErrorMessage = request.FromShortcut ? BiometricOpenFailedMessage : GenericErrorMessage;
             }
             finally
             {
                 IsBusy = false;
+            }
+
+            // Um arquivo pode ter chegado no meio do caminho. Depois de uma falha a tela continua
+            // aqui e já o mostra.
+            if (opened)
+            {
+                // Sem o aviso, a pessoa poderia achar que o que está na tela é o arquivo recebido.
+                await NotifyIncomingWhileVaultOpenAsync();
+            }
+            else
+            {
+                _openVaultLocation = null;
+                await ReceiveIncomingFileAsync();
+            }
+        }
+
+        // O perfil já foi lido: não conseguir regravar no formato novo (arquivo só de leitura, nuvem
+        // fora do ar) não pode impedir a consulta, muito menos parecer senha errada.
+        private async Task MigrateAsync(string location, Profile profile, string enteredPassword)
+        {
+            try
+            {
+                await Task.Run(() => _profileFileService.Save(location, profile, enteredPassword));
+            }
+            catch (Exception)
+            {
+                await _alertService.DisplayAlertAsync(
+                    null,
+                    Localization.Get("Unlock_MigrationFailedMessage"),
+                    Localization.Get("Common_Ok"));
             }
         }
 
@@ -378,6 +635,14 @@ namespace GDSB.MAUI.ViewModels
 
         partial void OnIsPasswordHiddenChanged(bool value) => OnPropertyChanged(nameof(EyeGlyph));
 
-        partial void OnCanUseBiometricChanged(bool value) => OnPropertyChanged(nameof(ShowManualUnlock));
+        partial void OnCanUseBiometricChanged(bool value) => NotifyUnlockModeChanged();
+
+        partial void OnIsUsingIncomingFileChanged(bool value) => NotifyUnlockModeChanged();
+
+        private void NotifyUnlockModeChanged()
+        {
+            OnPropertyChanged(nameof(ShowManualUnlock));
+            OnPropertyChanged(nameof(ShowBiometricUnlock));
+        }
     }
 }

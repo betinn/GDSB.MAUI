@@ -19,6 +19,95 @@ guiado e backups versionados) ·
 https://claude.ai/code/artifact/00e12b9d-b9d9-4c72-9a4e-e111477c329d (rodada 2 — desbloqueio,
 backups fora da pasta do cofre, edição de cofre).
 
+## Rodada 6 — seis propostas aprovadas e abertura de cofre — **em andamento**
+
+Prefixo de branch: **`seis-propostas`**. PRs **empilhados**: cada branch nasce da anterior e o PR
+aponta para ela (o primeiro, para a `main`). O dono faz o merge na ordem; `build.yml` roda também
+para PR cuja base é `seis-propostas/**`.
+
+| # | Fase | Proposta | Status | PR |
+|---|------|----------|--------|-----|
+| 1 | Abrir cofre com qualquer MIME, por seletor e por "Abrir com" | correção | 🔨 | — |
+| 2 | Lista que abre, mostra e acha | M1 | — | — |
+| 3 | Editor que ajuda e não perde trabalho | M2 | — | — |
+| 4 | Bloqueio de verdade | M4 | — | — |
+| 5 | Cópia que sobrevive ao aparelho | M5 | — | — |
+| 6 | Avisar antes de sobrescrever | N4 | — | — |
+| 7 | Excluir com volta (lixeira) | M3 | — | — |
+
+### Regra acima de todas
+
+Nenhum usuário perde dado. Nada grava por cima de um cofre sem backup do que estava lá, nem depois
+de leitura que falhou ou veio parcial. v1 e v2 continuam abrindo. Retenção nova não apaga backup
+antigo. **Nunca abrir, mover ou gravar um cofre real do dono**: teste usa cofre descartável.
+
+### Decisões desta rodada
+
+**Fase 1 — abertura**
+- Quem decide se o arquivo serve é o **conteúdo**: `VaultFileInspector` (Infrastructure) classifica
+  em v2, v1, versão mais nova, incompleto, vazio ou "não é cofre". Seletor e intent VIEW passam pelo
+  mesmo ponto. Senha errada × arquivo adulterado continuam indistinguíveis.
+- O `VIEW` do manifesto escrito à mão **nunca funcionou**: `.MainActivity` vira
+  `gdsb.app.MainActivity`, classe que não existe (o nome real é `crc64….MainActivity`), e o app nem
+  lia `Intent.Data`. Os filtros passam a ser `[IntentFilter]` na classe.
+- Dois filtros. (a) extensão visível no caminho, qualquer MIME; (b) `content://` opaco (Drive não
+  põe o nome no URI, logo `pathPattern` não casa) só para `application/octet-stream` e `video/mp2t`.
+  Custo de (b): o GDSB aparece no "Abrir com" de binário genérico e de vídeo `.ts`. `*/*` sem
+  caminho foi recusado: apareceria para qualquer arquivo. Se o Drive rotular com um terceiro tipo,
+  o "Abrir com" não lista o app, mas o seletor dentro do app abre.
+- Hipótese (não confirmada) do `video/mp2t`: detectores de MPEG-TS olham 0x47 no byte 0 e de novo no
+  188. O byte 0 de cada v2 é `G` = 0x47; o 188 é ciphertext, 1 chance em 256 por gravação. Explica
+  por que só alguns cofres são rotulados assim; a caixa da extensão seria coincidência.
+- Arquivo que chega por VIEW nunca mexe no atalho de biometria de outro cofre.
+- Limite dos filtros: o Android compara o caminho com caixa exata, e `mimeType` + `pathPattern` não
+  aceitam expressão. Só `.gdsbx`, `.GDSBX` e `.Gdsbx` casam pelo caminho. Outra mistura com MIME fora
+  do filtro (b) não lista o app no "Abrir com"; o seletor abre.
+- Windows, conferido: `Package.appxmanifest` não declara associação de arquivo (nada a corrigir ali) e
+  o filtro `.GDSBX` do seletor não distingue caixa.
+- `IVaultFileSystem.Exists` só responde `false` com prova de que o arquivo não existe ou é recém-criado
+  e vazio. "Não deu para saber" lança e aborta a gravação: antes virava gravação sem backup.
+- Pendência para a fase 5: "recém-criado e vazio" no Android é o provedor informando tamanho 0, e um
+  provedor pode informar 0 indevidamente num cofre já aberto. Com as opções de gravação da fase 5, só
+  criar ou salvar em local novo aceita destino vazio; regravar cofre aberto sempre exige a leitura.
+- Risco que já existia, também para a fase 5: a poda roda **antes** de gravar o cofre. Com retenção de
+  1 versão e duas gravações interrompidas seguidas, o arquivo estragado expulsa o backup bom. Poda e
+  substituição passam a rodar só depois de a gravação dar certo.
+- Arquivo recebido durante o prompt de digital impede abrir o cofre do atalho. No MAUI o
+  `Window.Resumed` pode disparar antes do `onNewIntent`, então a ordem não protege.
+
+**Fase 4 — bloqueio**
+- "Impedir capturas", intervalo da senha mestra e estado da biometria ficam em `Preferences`, não no
+  `.GDSBX`: só a fase 7 muda o que é gravado no arquivo.
+- Pedido periódico da senha mestra: padrão "Nunca"; quem atualiza não vê nada novo.
+
+**Fase 5 — backups**
+- Um por hora: entre gravações da mesma hora, a versão mais recente **substitui** a anterior, mas só
+  se foi criada pela regra nova (marca própria no `meta.json`). Backup antigo nunca é substituído.
+- Favoritar não deixa versão, mas grava com cópia de segurança temporária, promovida a backup se a
+  gravação falhar.
+
+**Fase 6 — sobrescrita**
+- Assinatura = SHA-256 dos bytes lidos. Alteração local = diferença entre o último estado
+  sincronizado e o perfil em memória (não uma lista mantida à mão).
+- Leitura que falha na conferência **aborta** a gravação.
+
+**Fase 7 — lixeira**
+- Marca por item (`SecretBox.ExcluidoEm`, omitida quando nula), não lista separada: a versão 1.1.0
+  ignora a chave e o item reaparece como normal, em vez de se perder.
+
+### Armadilhas desta rodada
+
+- Nesta máquina (Windows do dono) `net10.0-android` **compila**; o emulador não sobe (falta driver de
+  hipervisor). Tudo que é runtime de Android vai para o roteiro manual, dito como não testado.
+- `[RelayCommand]` com parâmetro vindo do XAML recebe `string`.
+- Com fases sobrepostas no mesmo diretório, contar teste do PR ali mente: monte a árvore só com os
+  arquivos do PR num worktree e rode lá.
+- `tests/GDSB.MAUI.Tests` só enxerga `Domain` e `ViewModels`: lógica nova mora em `ViewModels`.
+- `App` e páginas são criadas uma vez por janela, mas os ViewModels são transient: assinar evento de
+  singleton em ViewModel vaza. Quem assina é a página, em `OnAppearing`/`OnDisappearing`.
+- O teclado virtual do Android não passa por `OnUserInteraction` nem `DispatchKeyEvent`.
+- App em segundo plano no Android 10+ **não lê** a área de transferência, mas escreve.
+
 ## Rodada 4 — app multilíngue (pt-BR padrão + inglês) — **concluída**
 
 | # | Fase | Depende de | Status | PR |

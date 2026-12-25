@@ -35,7 +35,7 @@ namespace GDSB.MAUI.Tests
             {
                 var biometricOptIn = new BiometricOptInCoordinator(BiometricUnlockService, AlertService, PreferencesService, LocalizationService);
                 ViewModel = new VaultSettingsViewModel(
-                    new VaultAccess(ProfileFileService, VaultSessionService),
+                    new VaultAccess(ProfileFileService, VaultSessionService, new IncomingVaultFileService()),
                     FilePickerService,
                     NavigationService,
                     BiometricUnlockService,
@@ -218,6 +218,7 @@ namespace GDSB.MAUI.Tests
             var sut = new Sut();
             sut.Load();
             sut.BiometricUnlockService.IsEnabled = true;
+            sut.PreferencesService.SetString(BiometricOptInCoordinator.LastLocationPreferenceKey, Location);
             sut.ViewModel.CurrentPassword = VaultUnlockCode;
             sut.ViewModel.NewPassword = NewVaultUnlockCode;
             sut.ViewModel.ConfirmNewPassword = NewVaultUnlockCode;
@@ -225,6 +226,81 @@ namespace GDSB.MAUI.Tests
             await sut.ViewModel.ChangePasswordCommand.ExecuteAsync(null);
 
             Assert.Equal(1, sut.BiometricUnlockService.DisableCallCount);
+            Assert.Equal(1, sut.BiometricUnlockService.StoreKeyCallCount);
+        }
+
+        // ===== Atalho de biometria que mira outro cofre =====
+
+        private const string OtherLocation = "content://other-vault";
+
+        private static Sut SutWithShortcutOnOtherVault()
+        {
+            var sut = new Sut();
+            sut.Load();
+            sut.BiometricUnlockService.IsEnabled = true;
+            sut.PreferencesService.SetString(BiometricOptInCoordinator.LastLocationPreferenceKey, OtherLocation);
+            sut.PreferencesService.SetString(BiometricOptInCoordinator.LastVaultNamePreferenceKey, "Cofre A");
+            return sut;
+        }
+
+        private static void AssertShortcutUntouched(Sut sut)
+        {
+            Assert.Equal(0, sut.BiometricUnlockService.DisableCallCount);
+            Assert.Equal(0, sut.BiometricUnlockService.StoreKeyCallCount);
+            Assert.Equal(OtherLocation, sut.PreferencesService.GetString(BiometricOptInCoordinator.LastLocationPreferenceKey, null));
+            Assert.Equal("Cofre A", sut.PreferencesService.GetString(BiometricOptInCoordinator.LastVaultNamePreferenceKey, null));
+        }
+
+        [Fact]
+        public async Task RenamingAVaultKeepsTheShortcutOfAnotherVault()
+        {
+            var sut = SutWithShortcutOnOtherVault();
+            sut.ViewModel.VaultName = "Cofre B";
+
+            await sut.ViewModel.SaveNameCommand.ExecuteAsync(null);
+
+            Assert.Single(sut.ProfileFileService.SaveCalls);
+            AssertShortcutUntouched(sut);
+        }
+
+        [Fact]
+        public async Task ChangingThePasswordOfVaultBDoesNotResealTheShortcutOfVaultA()
+        {
+            var sut = SutWithShortcutOnOtherVault();
+            sut.ViewModel.CurrentPassword = VaultUnlockCode;
+            sut.ViewModel.NewPassword = NewVaultUnlockCode;
+            sut.ViewModel.ConfirmNewPassword = NewVaultUnlockCode;
+
+            await sut.ViewModel.ChangePasswordCommand.ExecuteAsync(null);
+
+            Assert.Null(sut.ViewModel.PasswordErrorMessage);
+            Assert.Single(sut.ProfileFileService.SaveCalls);
+            AssertShortcutUntouched(sut);
+        }
+
+        [Fact]
+        public async Task SavingVaultBAsANewFileKeepsTheShortcutOfVaultA()
+        {
+            var sut = SutWithShortcutOnOtherVault();
+
+            await sut.ViewModel.AcceptSaveAsNewFileCommand.ExecuteAsync(null);
+
+            Assert.Equal(1, sut.NavigationService.GoHomeCallCount);
+            AssertShortcutUntouched(sut);
+        }
+
+        [Fact]
+        public async Task RenamingTheShortcutVaultUpdatesTheNameShownByTheShortcut()
+        {
+            var sut = new Sut();
+            sut.Load();
+            sut.BiometricUnlockService.IsEnabled = true;
+            sut.PreferencesService.SetString(BiometricOptInCoordinator.LastLocationPreferenceKey, Location);
+            sut.ViewModel.VaultName = "Novo nome";
+
+            await sut.ViewModel.SaveNameCommand.ExecuteAsync(null);
+
+            Assert.Equal("Novo nome", sut.PreferencesService.GetString(BiometricOptInCoordinator.LastVaultNamePreferenceKey, null));
         }
 
         [Fact]

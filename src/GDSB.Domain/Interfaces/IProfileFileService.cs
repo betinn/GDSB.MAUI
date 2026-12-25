@@ -8,6 +8,12 @@ namespace GDSB.Domain.Interfaces
     // plataforma (no Android, um content:// URI do Storage Access Framework) - ver IVaultFileSystem.
     public interface IProfileFileService
     {
+        // Diz o que o arquivo é, só pelo conteúdo, sem senha e sem alterar nada. Lança se a leitura
+        // em si falhar (arquivo ausente, nuvem fora do ar, permissão revogada).
+        VaultFileKind Inspect(string location);
+
+        // Lança IncompatibleVaultFileException quando o conteúdo não é um cofre legível, antes de
+        // tentar qualquer senha.
         ProfileOpenResult Open(string location, string password);
         void Save(string location, Profile profile, string password);
     }

@@ -1,7 +1,8 @@
 # Arquitetura do GDSB
 
 App de gerenciamento de senhas para Android e Windows: guarda credenciais criptografadas em um
-arquivo local `.GDSBX`. Existe uma versão desktop separada (fora do escopo deste repositório). O
+arquivo local `.GDSBX`. A antiga versão desktop separada foi descontinuada: este app é o único
+leitor e escritor do formato, no Windows e no Android. O
 usuário usa bastante em um tablet grande (Samsung S10 Ultra) e no celular, então comportamento
 responsivo é requisito real, não opcional.
 
@@ -40,8 +41,8 @@ offset  tamanho  campo
 54      restante ciphertext (JSON do Profile, cifrado)
 ```
 
-Arquivos `.GDSBX` antigos (v1) continuam abrindo: o formato é detectado pelos 4 primeiros bytes
-(`ProfileFileService`) e, ao salvar pela primeira vez, o arquivo é migrado para v2 de forma
+Arquivos `.GDSBX` antigos (v1) continuam abrindo: o formato é detectado pelo **conteúdo**
+(`VaultFileInspector`, usado por `ProfileFileService`), nunca por nome, extensão ou MIME, e, ao salvar pela primeira vez, o arquivo é migrado para v2 de forma
 transparente, com o original preservado num backup.
 
 **Regra permanente:** nenhuma mudança pode reintroduzir o comportamento antigo de criptografia (IV

@@ -18,7 +18,7 @@ namespace GDSB.MAUI.ViewModels
         // na cultura vigente a cada leitura. Nome de propósito sem "password": a regra S2068 do
         // Sonar ("Hard-coded credentials") flaga qualquer identificador nesses moldes atribuído a
         // um valor literal, mesmo sendo só uma mensagem de UI.
-        private string GenericRestoreErrorMessage => Localization.Get("Unlock_GenericErrorMessage");
+        private string GenericRestoreErrorMessage => Localization.Get("BackupRecovery_GenericErrorMessage");
 
         private string EmptyCodeMessage => Localization.Get("BackupRecovery_EmptyPasswordMessage");
 

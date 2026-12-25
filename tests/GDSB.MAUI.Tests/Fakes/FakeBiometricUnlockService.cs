@@ -14,13 +14,29 @@ namespace GDSB.MAUI.Tests.Fakes
 
         public int DisableCallCount { get; private set; }
 
+        public int StoreKeyCallCount { get; private set; }
+
+        public int TryUnlockCallCount { get; private set; }
+
+        // Para simular algo acontecendo enquanto o prompt do sistema está aberto.
+        public Action? OnTryUnlock { get; set; }
+
         public Task<bool> IsAvailableAsync() => Task.FromResult(IsAvailable);
 
         public Task<bool> IsEnabledAsync() => Task.FromResult(IsEnabled);
 
-        public Task<bool> StoreKeyAsync(byte[] derivedKey) => Task.FromResult(StoreKeyResult);
+        public Task<bool> StoreKeyAsync(byte[] derivedKey)
+        {
+            StoreKeyCallCount++;
+            return Task.FromResult(StoreKeyResult);
+        }
 
-        public Task<byte[]?> TryUnlockAsync() => Task.FromResult(TryUnlockResult);
+        public Task<byte[]?> TryUnlockAsync()
+        {
+            TryUnlockCallCount++;
+            OnTryUnlock?.Invoke();
+            return Task.FromResult(TryUnlockResult);
+        }
 
         public Task DisableAsync()
         {
