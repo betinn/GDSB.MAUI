@@ -7,14 +7,18 @@ namespace GDSB.MAUI.Tests
 {
     public class SecretBoxItemViewModelTests
     {
-        private static VaultViewModel CreateOwner() => new(
-            new FakeClipboardService(),
-            new FakeAlertService(),
-            new FakeProfileFileService(),
-            new FakeNavigationService(),
-            new FakeAppLauncherService(),
-            new FakeVaultSessionService(),
-            new FakeLocalizationService());
+        private static VaultViewModel CreateOwner()
+        {
+            var localization = new FakeLocalizationService();
+
+            return new VaultViewModel(
+                new VaultInteractions(new FakeClipboardService(), new FakeAlertService(), new FakeAppLauncherService()),
+                new FakeProfileFileService(),
+                new FakeNavigationService(),
+                new FakeVaultSessionService(),
+                localization,
+                new ItemEditorViewModel(new PasswordGeneratorViewModel(new FakePreferencesService(), localization), localization));
+        }
 
         [Fact]
         public void Initial_ReturnsFirstLetterUppercase()

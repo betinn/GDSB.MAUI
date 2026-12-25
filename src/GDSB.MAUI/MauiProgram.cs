@@ -106,6 +106,7 @@ namespace GDSB.MAUI
             // Todas as plataformas: a UnlockPage depende dele, mas só o Android publica nele.
             services.AddSingleton<IIncomingVaultFileService, IncomingVaultFileService>();
             services.AddSingleton<VaultAccess>();
+            services.AddSingleton<VaultInteractions>();
         }
 
         private static void RegisterViewModels(IServiceCollection services)
@@ -118,6 +119,8 @@ namespace GDSB.MAUI
             services.AddTransient<OnboardingViewModel>();
             services.AddTransient<UnlockOverlays>();
             services.AddTransient<UnlockViewModel>();
+            services.AddTransient<PasswordGeneratorViewModel>();
+            services.AddTransient<ItemEditorViewModel>();
             services.AddTransient<VaultViewModel>();
             services.AddTransient<CreateVaultViewModel>();
             services.AddTransient<VaultSettingsViewModel>();

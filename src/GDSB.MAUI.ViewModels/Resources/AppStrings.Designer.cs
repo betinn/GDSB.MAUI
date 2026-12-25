@@ -276,6 +276,78 @@ namespace GDSB.MAUI.ViewModels.Resources
 
         public static string ItemEditor_SaveButton => ResourceManager.GetString("ItemEditor_SaveButton", resourceCulture);
 
+        public static string ItemEditor_SaveAndCopyButton => ResourceManager.GetString("ItemEditor_SaveAndCopyButton", resourceCulture);
+
+        public static string ItemEditor_GenerateButton => ResourceManager.GetString("ItemEditor_GenerateButton", resourceCulture);
+
+        public static string ItemEditor_ShowPassword => ResourceManager.GetString("ItemEditor_ShowPassword", resourceCulture);
+
+        public static string ItemEditor_HidePassword => ResourceManager.GetString("ItemEditor_HidePassword", resourceCulture);
+
+        public static string Generator_Title => ResourceManager.GetString("Generator_Title", resourceCulture);
+
+        public static string Generator_RegenerateButton => ResourceManager.GetString("Generator_RegenerateButton", resourceCulture);
+
+        public static string Generator_LengthLabel => ResourceManager.GetString("Generator_LengthLabel", resourceCulture);
+
+        public static string Generator_DecreaseLength => ResourceManager.GetString("Generator_DecreaseLength", resourceCulture);
+
+        public static string Generator_IncreaseLength => ResourceManager.GetString("Generator_IncreaseLength", resourceCulture);
+
+        public static string Generator_LettersChip => ResourceManager.GetString("Generator_LettersChip", resourceCulture);
+
+        public static string Generator_DigitsChip => ResourceManager.GetString("Generator_DigitsChip", resourceCulture);
+
+        public static string Generator_SymbolsChip => ResourceManager.GetString("Generator_SymbolsChip", resourceCulture);
+
+        public static string Generator_AvoidLookalikesChip => ResourceManager.GetString("Generator_AvoidLookalikesChip", resourceCulture);
+
+        public static string Generator_LowercaseOnlyChip => ResourceManager.GetString("Generator_LowercaseOnlyChip", resourceCulture);
+
+        public static string Generator_BankShortcut => ResourceManager.GetString("Generator_BankShortcut", resourceCulture);
+
+        public static string Generator_BankNote => ResourceManager.GetString("Generator_BankNote", resourceCulture);
+
+        public static string Generator_UseButton => ResourceManager.GetString("Generator_UseButton", resourceCulture);
+
+        public static string Generator_UseHint => ResourceManager.GetString("Generator_UseHint", resourceCulture);
+
+        public static string Generator_UndoButton => ResourceManager.GetString("Generator_UndoButton", resourceCulture);
+
+        public static string Strength_WeakShortPredictable => ResourceManager.GetString("Strength_WeakShortPredictable", resourceCulture);
+
+        public static string Strength_WeakShort => ResourceManager.GetString("Strength_WeakShort", resourceCulture);
+
+        public static string Strength_WeakPredictable => ResourceManager.GetString("Strength_WeakPredictable", resourceCulture);
+
+        public static string Strength_WeakSimple => ResourceManager.GetString("Strength_WeakSimple", resourceCulture);
+
+        public static string Strength_FairLonger => ResourceManager.GetString("Strength_FairLonger", resourceCulture);
+
+        public static string Strength_FairVaried => ResourceManager.GetString("Strength_FairVaried", resourceCulture);
+
+        public static string Strength_StrongLongVaried => ResourceManager.GetString("Strength_StrongLongVaried", resourceCulture);
+
+        public static string Strength_StrongLong => ResourceManager.GetString("Strength_StrongLong", resourceCulture);
+
+        public static string UnsavedChanges_Title => ResourceManager.GetString("UnsavedChanges_Title", resourceCulture);
+
+        public static string UnsavedChanges_Message => ResourceManager.GetString("UnsavedChanges_Message", resourceCulture);
+
+        public static string UnsavedChanges_SaveButton => ResourceManager.GetString("UnsavedChanges_SaveButton", resourceCulture);
+
+        public static string UnsavedChanges_KeepButton => ResourceManager.GetString("UnsavedChanges_KeepButton", resourceCulture);
+
+        public static string UnsavedChanges_DiscardButton => ResourceManager.GetString("UnsavedChanges_DiscardButton", resourceCulture);
+
+        public static string WeakMaster_Title => ResourceManager.GetString("WeakMaster_Title", resourceCulture);
+
+        public static string WeakMaster_Message => ResourceManager.GetString("WeakMaster_Message", resourceCulture);
+
+        public static string WeakMaster_UseAnywayButton => ResourceManager.GetString("WeakMaster_UseAnywayButton", resourceCulture);
+
+        public static string WeakMaster_ChooseAnotherButton => ResourceManager.GetString("WeakMaster_ChooseAnotherButton", resourceCulture);
+
         public static string Onboarding_Slide1SampleFileName => ResourceManager.GetString("Onboarding_Slide1SampleFileName", resourceCulture);
 
         public static string Onboarding_Slide1Caption => ResourceManager.GetString("Onboarding_Slide1Caption", resourceCulture);
@@ -387,6 +459,8 @@ namespace GDSB.MAUI.ViewModels.Resources
         public static string VaultSettings_BiometricResealFailedMessage => ResourceManager.GetString("VaultSettings_BiometricResealFailedMessage", resourceCulture);
 
         public static string VaultSettings_MinNewPasswordLengthMessage => ResourceManager.GetString("VaultSettings_MinNewPasswordLengthMessage", resourceCulture);
+
+        public static string VaultSettings_PasswordChangedFollowUpFailedMessage => ResourceManager.GetString("VaultSettings_PasswordChangedFollowUpFailedMessage", resourceCulture);
 
         public static string CreateVault_MinPasswordLengthMessage => ResourceManager.GetString("CreateVault_MinPasswordLengthMessage", resourceCulture);
 

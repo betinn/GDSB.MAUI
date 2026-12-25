@@ -15,7 +15,7 @@ namespace GDSB.MAUI.Tests
         // credentials") flaga identificadores nesses moldes atribuídos a um valor literal, mesmo
         // sendo só um valor de teste.
         private const string VaultUnlockCode = "senha-do-cofre-123";
-        private const string NewVaultUnlockCode = "senhanova123";
+        private const string NewVaultUnlockCode = "t7#Kq9-vRm2xWp4eLz";
         private const string WrongVaultUnlockCode = "senha-errada";
 
         private sealed class Sut
@@ -79,6 +79,30 @@ namespace GDSB.MAUI.Tests
             Assert.True(sut.ViewModel.ShowSaveAsNewFileOffer);
             Assert.Empty(sut.NavigationService.NavigateToRootCalls);
             Assert.Equal(1, settingsSavedCount);
+        }
+
+        // Sem isto, a próxima edição de item gravaria a retenção que a tela disse não ter salvo, e
+        // ela apagaria backups.
+        [Fact]
+        public async Task ASettingThatFailedToSaveDoesNotGoAlongWithTheNextSave()
+        {
+            var sut = new Sut();
+            sut.Load();
+            var profile = sut.Profile;
+            var name = profile.Nome;
+            var settings = profile.Settings;
+            sut.ProfileFileService.SaveException = new IOException("disco cheio");
+
+            sut.ViewModel.VaultName = "Novo nome";
+            await sut.ViewModel.SaveNameCommand.ExecuteAsync(null);
+            sut.ViewModel.BackupRetentionCount = 5;
+            await sut.ViewModel.SaveProtectionsCommand.ExecuteAsync(null);
+
+            Assert.True(sut.ViewModel.HasNameErrorMessage);
+            Assert.True(sut.ViewModel.HasErrorMessage);
+            Assert.Equal(name, profile.Nome);
+            Assert.Same(settings, profile.Settings);
+            Assert.Equal("Novo nome", sut.ViewModel.VaultName);
         }
 
         [Fact]
@@ -390,7 +414,8 @@ namespace GDSB.MAUI.Tests
             Assert.False(sut.ViewModel.ShowSaveAsNewFileOffer);
             var navigation = Assert.Single(sut.NavigationService.NavigateToRootCalls);
             Assert.Equal("VaultPage", navigation.Route);
-            Assert.Equal(Location, navigation.Parameters!["Location"]);
+            var vault = Assert.IsType<OpenVault>(navigation.Parameters![OpenVault.NavigationKey]);
+            Assert.Equal(Location, vault.Location);
             Assert.Single(sut.ProfileFileService.SaveCalls);
         }
 
@@ -405,6 +430,156 @@ namespace GDSB.MAUI.Tests
 
             Assert.False(sut.ViewModel.ShowSaveAsNewFileOffer);
             Assert.Empty(sut.NavigationService.NavigateToRootCalls);
+        }
+
+        [Fact]
+        public async Task WhenAStepAfterThePasswordChangeFailsTheScreenSaysItChangedAndClearsTheFields()
+        {
+            var sut = new Sut();
+            sut.Load();
+            sut.BackupStore.DeleteAllForException = new IOException("cópia em uso");
+            sut.ViewModel.CurrentPassword = VaultUnlockCode;
+            sut.ViewModel.NewPassword = NewVaultUnlockCode;
+            sut.ViewModel.ConfirmNewPassword = NewVaultUnlockCode;
+
+            await sut.ViewModel.ChangePasswordCommand.ExecuteAsync(null);
+
+            Assert.Equal(NewVaultUnlockCode, Assert.Single(sut.ProfileFileService.SaveCalls).Password);
+            Assert.Equal("VaultSettings_PasswordChangedFollowUpFailedMessage", sut.ViewModel.PasswordErrorMessage);
+            Assert.True(sut.ViewModel.HasPasswordErrorMessage);
+            Assert.Equal(string.Empty, sut.ViewModel.CurrentPassword);
+            Assert.Equal(string.Empty, sut.ViewModel.NewPassword);
+            Assert.Equal(string.Empty, sut.ViewModel.ConfirmNewPassword);
+            Assert.False(sut.ViewModel.IsBusy);
+        }
+
+        // Senão o atalho da digital ficaria com a senha antiga selada e falharia no próximo desbloqueio.
+        [Fact]
+        public async Task ABackupThatCannotBeDeletedDoesNotStopBiometricsFromLearningTheNewPassword()
+        {
+            var sut = new Sut();
+            sut.Load();
+            sut.BiometricUnlockService.IsEnabled = true;
+            sut.PreferencesService.SetString(BiometricOptInCoordinator.LastLocationPreferenceKey, Location);
+            sut.BackupStore.DeleteAllForException = new IOException("cópia em uso");
+            sut.ViewModel.CurrentPassword = VaultUnlockCode;
+            sut.ViewModel.NewPassword = NewVaultUnlockCode;
+            sut.ViewModel.ConfirmNewPassword = NewVaultUnlockCode;
+
+            await sut.ViewModel.ChangePasswordCommand.ExecuteAsync(null);
+
+            Assert.Equal(1, sut.BiometricUnlockService.StoreKeyCallCount);
+            Assert.Equal("VaultSettings_PasswordChangedFollowUpFailedMessage", sut.ViewModel.PasswordErrorMessage);
+        }
+
+        // O erro da gravação apareceria numa tela que a pessoa já deixou.
+        [Fact]
+        public async Task GoingBackWaitsForTheSaveToFinish()
+        {
+            var sut = new Sut();
+            sut.Load();
+            sut.ViewModel.VaultName = "Novo nome";
+            var couldLeaveByTheOffer = true;
+            sut.ProfileFileService.OnSave = _ =>
+            {
+                sut.ViewModel.GoBackCommand.Execute(null);
+                couldLeaveByTheOffer = sut.ViewModel.AcceptSaveAsNewFileCommand.CanExecute(null)
+                    || sut.ViewModel.DeclineSaveAsNewFileCommand.CanExecute(null);
+            };
+
+            await sut.ViewModel.SaveNameCommand.ExecuteAsync(null);
+            Assert.Equal(0, sut.NavigationService.GoBackCallCount);
+            Assert.False(couldLeaveByTheOffer);
+            Assert.True(sut.ViewModel.DeclineSaveAsNewFileCommand.CanExecute(null));
+
+            sut.ViewModel.GoBackCommand.Execute(null);
+            Assert.Equal(1, sut.NavigationService.GoBackCallCount);
+        }
+
+        [Fact]
+        public async Task ANameThatWasSavedIsNotReportedAsAFailureWhenOnlyTheShortcutFailed()
+        {
+            var sut = new Sut();
+            sut.Load();
+            sut.PreferencesService.SetString(BiometricOptInCoordinator.LastLocationPreferenceKey, "outro.GDSBX");
+            sut.BiometricUnlockService.IsEnabledException = new InvalidOperationException("sem leitor");
+            sut.ViewModel.VaultName = "Novo nome";
+
+            await sut.ViewModel.SaveNameCommand.ExecuteAsync(null);
+
+            Assert.Null(sut.ViewModel.NameErrorMessage);
+            Assert.Equal("Novo nome", sut.Profile.Nome);
+        }
+
+        // ===== Senha mestra fraca =====
+
+        private const string WeakUnlockCode = "maria1234";
+
+        private static Sut SutTypingAWeakNewCode(string currentCode)
+        {
+            var sut = new Sut();
+            sut.Load();
+            sut.BiometricUnlockService.IsEnabled = true;
+            sut.PreferencesService.SetString(BiometricOptInCoordinator.LastLocationPreferenceKey, Location);
+            sut.ViewModel.CurrentPassword = currentCode;
+            sut.ViewModel.NewPassword = WeakUnlockCode;
+            sut.ViewModel.ConfirmNewPassword = WeakUnlockCode;
+            return sut;
+        }
+
+        [Fact]
+        public async Task RefusingAWeakNewMasterPasswordChangesNothingAndKeepsTheFields()
+        {
+            var sut = SutTypingAWeakNewCode(VaultUnlockCode);
+
+            await sut.ViewModel.ChangePasswordCommand.ExecuteAsync(null);
+
+            Assert.Single(sut.AlertService.Confirmations);
+            Assert.Empty(sut.ProfileFileService.SaveCalls);
+            Assert.Empty(sut.BackupStore.DeleteAllForCalls);
+            Assert.Equal(0, sut.BiometricUnlockService.DisableCallCount);
+            Assert.Equal(VaultUnlockCode, sut.ViewModel.CurrentPassword);
+            Assert.Equal(WeakUnlockCode, sut.ViewModel.NewPassword);
+            Assert.Equal(WeakUnlockCode, sut.ViewModel.ConfirmNewPassword);
+            Assert.False(sut.ViewModel.ShowSaveAsNewFileOffer);
+            Assert.Null(sut.ViewModel.PasswordErrorMessage);
+            Assert.False(sut.ViewModel.IsBusy);
+        }
+
+        [Fact]
+        public async Task AcceptingAWeakNewMasterPasswordChangesIt()
+        {
+            var sut = SutTypingAWeakNewCode(VaultUnlockCode);
+            sut.AlertService.ConfirmResult = true;
+
+            await sut.ViewModel.ChangePasswordCommand.ExecuteAsync(null);
+
+            var save = Assert.Single(sut.ProfileFileService.SaveCalls);
+            Assert.Equal(WeakUnlockCode, save.Password);
+        }
+
+        [Fact]
+        public async Task TheWeakPasswordQuestionComesOnlyAfterTheCurrentOneIsRight()
+        {
+            var sut = SutTypingAWeakNewCode(WrongVaultUnlockCode);
+
+            await sut.ViewModel.ChangePasswordCommand.ExecuteAsync(null);
+
+            Assert.Empty(sut.AlertService.Confirmations);
+            Assert.Equal("VaultSettings_WrongCurrentPasswordMessage", sut.ViewModel.PasswordErrorMessage);
+        }
+
+        [Fact]
+        public void TheNewMasterPasswordStrengthFollowsWhatIsTyped()
+        {
+            var sut = new Sut();
+            sut.Load();
+
+            Assert.False(sut.ViewModel.HasMasterStrength);
+
+            sut.ViewModel.NewPassword = WeakUnlockCode;
+
+            Assert.Equal("Strength_WeakShortPredictable", sut.ViewModel.MasterStrengthText);
         }
     }
 }

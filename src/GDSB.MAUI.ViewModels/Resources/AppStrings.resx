@@ -465,6 +465,114 @@
   <data name="ItemEditor_SaveButton" xml:space="preserve">
     <value>Salvar</value>
   </data>
+  <data name="ItemEditor_SaveAndCopyButton" xml:space="preserve">
+    <value>Salvar e copiar senha</value>
+  </data>
+  <data name="ItemEditor_GenerateButton" xml:space="preserve">
+    <value>Gerar</value>
+  </data>
+  <data name="ItemEditor_ShowPassword" xml:space="preserve">
+    <value>Mostrar senha</value>
+  </data>
+  <data name="ItemEditor_HidePassword" xml:space="preserve">
+    <value>Esconder senha</value>
+  </data>
+  <data name="Generator_Title" xml:space="preserve">
+    <value>Senha sugerida</value>
+  </data>
+  <data name="Generator_RegenerateButton" xml:space="preserve">
+    <value>Gerar outra</value>
+  </data>
+  <data name="Generator_LengthLabel" xml:space="preserve">
+    <value>Tamanho {0}</value>
+  </data>
+  <data name="Generator_DecreaseLength" xml:space="preserve">
+    <value>Diminuir tamanho</value>
+  </data>
+  <data name="Generator_IncreaseLength" xml:space="preserve">
+    <value>Aumentar tamanho</value>
+  </data>
+  <data name="Generator_LettersChip" xml:space="preserve">
+    <value>Letras</value>
+  </data>
+  <data name="Generator_DigitsChip" xml:space="preserve">
+    <value>Números</value>
+  </data>
+  <data name="Generator_SymbolsChip" xml:space="preserve">
+    <value>Símbolos</value>
+  </data>
+  <data name="Generator_AvoidLookalikesChip" xml:space="preserve">
+    <value>Evitar parecidos (0/O, l/1)</value>
+  </data>
+  <data name="Generator_LowercaseOnlyChip" xml:space="preserve">
+    <value>Só minúsculas</value>
+  </data>
+  <data name="Generator_BankShortcut" xml:space="preserve">
+    <value>Senha de banco: só números</value>
+  </data>
+  <data name="Generator_BankNote" xml:space="preserve">
+    <value>Só números é fraca: use apenas onde o banco não aceita outra.</value>
+  </data>
+  <data name="Generator_UseButton" xml:space="preserve">
+    <value>Usar esta senha</value>
+  </data>
+  <data name="Generator_UseHint" xml:space="preserve">
+    <value>Troca a senha do campo acima. Dá para desfazer até salvar.</value>
+  </data>
+  <data name="Generator_UndoButton" xml:space="preserve">
+    <value>Desfazer: voltar à senha anterior</value>
+  </data>
+  <data name="Strength_WeakShortPredictable" xml:space="preserve">
+    <value>Fraca · curta e previsível</value>
+  </data>
+  <data name="Strength_WeakShort" xml:space="preserve">
+    <value>Fraca · curta</value>
+  </data>
+  <data name="Strength_WeakPredictable" xml:space="preserve">
+    <value>Fraca · previsível</value>
+  </data>
+  <data name="Strength_WeakSimple" xml:space="preserve">
+    <value>Fraca · pouco variada</value>
+  </data>
+  <data name="Strength_FairLonger" xml:space="preserve">
+    <value>Razoável · mais longa fica melhor</value>
+  </data>
+  <data name="Strength_FairVaried" xml:space="preserve">
+    <value>Razoável · mais variada fica melhor</value>
+  </data>
+  <data name="Strength_StrongLongVaried" xml:space="preserve">
+    <value>Forte · longa e variada</value>
+  </data>
+  <data name="Strength_StrongLong" xml:space="preserve">
+    <value>Forte · longa</value>
+  </data>
+  <data name="UnsavedChanges_Title" xml:space="preserve">
+    <value>Salvar antes de sair?</value>
+  </data>
+  <data name="UnsavedChanges_Message" xml:space="preserve">
+    <value>Você digitou coisas que ainda não foram salvas.</value>
+  </data>
+  <data name="UnsavedChanges_SaveButton" xml:space="preserve">
+    <value>Salvar e sair</value>
+  </data>
+  <data name="UnsavedChanges_KeepButton" xml:space="preserve">
+    <value>Continuar editando</value>
+  </data>
+  <data name="UnsavedChanges_DiscardButton" xml:space="preserve">
+    <value>Descartar</value>
+  </data>
+  <data name="WeakMaster_Title" xml:space="preserve">
+    <value>Senha mestra fraca</value>
+  </data>
+  <data name="WeakMaster_Message" xml:space="preserve">
+    <value>Quem tentar adivinhar esta senha tem boa chance de conseguir, e ela abre todas as outras. Uma frase com quatro ou mais palavras já resolve.</value>
+  </data>
+  <data name="WeakMaster_UseAnywayButton" xml:space="preserve">
+    <value>Usar assim mesmo</value>
+  </data>
+  <data name="WeakMaster_ChooseAnotherButton" xml:space="preserve">
+    <value>Escolher outra</value>
+  </data>
   <data name="Onboarding_Slide1SampleFileName" xml:space="preserve">
     <value>meu-cofre.GDSBX</value>
   </data>
@@ -633,6 +741,9 @@
   <data name="VaultSettings_MinNewPasswordLengthMessage" xml:space="preserve">
     <value>A senha nova precisa ter pelo menos {0} caracteres.</value>
   </data>
+  <data name="VaultSettings_PasswordChangedFollowUpFailedMessage" xml:space="preserve">
+    <value>A senha mestra já mudou: use a nova a partir de agora. Uma etapa seguinte falhou: confira os backups antigos e a biometria.</value>
+  </data>
   <data name="CreateVault_MinPasswordLengthMessage" xml:space="preserve">
     <value>A senha mestra precisa ter pelo menos {0} caracteres.</value>
   </data>
@@ -796,7 +907,7 @@
     <value>A senha guardada</value>
   </data>
   <data name="Help_SecretStoredValue_Text1" xml:space="preserve">
-    <value>É a senha daquele site ou aplicativo - a que você usaria para entrar. No item, ela fica sempre escondida atrás de pontinhos; para ler, você abre a exibição grande.</value>
+    <value>É a senha daquele site ou aplicativo - a que você usaria para entrar. No item, ela aparece escondida atrás de pontinhos; para ler, você abre a exibição grande. No formulário, o olhinho ao lado do campo mostra o que está escrito, e a senha volta a ficar escondida quando você sai do app.</value>
   </data>
   <data name="Help_SecretStoredValue_Text2" xml:space="preserve">
     <value>Depois de salvar, toque no item na lista. O olhinho mostra a senha grande, em blocos de 4 caracteres, para você ditar ou digitar em outro aparelho, e ela fecha sozinha quando você sai da tela. "Copiar" manda a senha direto para o "colar" do celular, sem precisar mostrar para ninguém. Se a proteção de área de transferência estiver ligada, o app apaga o valor copiado sozinho depois de alguns segundos.</value>

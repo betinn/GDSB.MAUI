@@ -1,14 +1,13 @@
+using GDSB.MAUI.Controls;
 using GDSB.MAUI.Services;
-using Microsoft.Maui.Layouts;
 
 namespace GDSB.MAUI.Views;
 
 /// <summary>
 /// Senha "mostrada grande": um Label por bloco, com quebra de linha só ENTRE blocos. Um Label único
-/// quebraria no meio de um bloco (hífen e outros símbolos são ponto de quebra), e o FlexLayout não
-/// mede a altura direito dentro de um ScrollView - por isso o arranjo próprio.
+/// quebraria no meio de um bloco (hífen e outros símbolos são ponto de quebra).
 /// </summary>
-public class PasswordLargeView : Layout
+public class PasswordLargeView : WrapLayout
 {
     private const double LargeFontSize = 30;
 
@@ -25,7 +24,14 @@ public class PasswordLargeView : Layout
     }
 #pragma warning restore S2325
 
-    protected override ILayoutManager CreateLayoutManager() => new BlockWrapLayoutManager(this);
+    public PasswordLargeView()
+    {
+        ColumnGap = 14;
+        RowGap = 4;
+
+        // Cada bloco é medido sem limite de largura: é o que impede a quebra dentro dele.
+        MeasureUnbounded = true;
+    }
 
     private static string MonospaceFont => DeviceInfo.Current.Platform == DevicePlatform.WinUI ? "Consolas" : "monospace";
 
@@ -78,58 +84,5 @@ public class PasswordLargeView : Layout
             return color;
 
         return Colors.White;
-    }
-
-    private sealed class BlockWrapLayoutManager(PasswordLargeView layout) : ILayoutManager
-    {
-        private const double ColumnGap = 14;
-        private const double RowGap = 4;
-
-        // S1172 e S2325: são os membros de ILayoutManager, que a varredura do Sonar não resolve sem o
-        // MAUI. A altura não entra na conta e a assinatura não pode mudar.
-#pragma warning disable S1172, S2325
-        public Size Measure(double widthConstraint, double heightConstraint)
-        {
-            // Cada bloco é medido sem limite de largura: é o que impede a quebra dentro dele.
-            foreach (var child in layout)
-                child.Measure(double.PositiveInfinity, double.PositiveInfinity);
-
-            return Flow(widthConstraint, null);
-        }
-
-        public Size ArrangeChildren(Rect bounds)
-        {
-            Flow(bounds.Width, bounds.Location);
-            return bounds.Size;
-        }
-#pragma warning restore S1172, S2325
-
-        // Um percurso só para medir e posicionar, para os dois nunca discordarem sobre onde quebra.
-        private Size Flow(double maxWidth, Point? origin)
-        {
-            double x = 0, y = 0, rowHeight = 0, widest = 0;
-
-            foreach (var child in layout)
-            {
-                var size = child.DesiredSize;
-
-                // A folga de meio ponto absorve o arredondamento entre a medida e o arranjo.
-                if (x > 0 && x + size.Width > maxWidth + 0.5)
-                {
-                    x = 0;
-                    y += rowHeight + RowGap;
-                    rowHeight = 0;
-                }
-
-                if (origin is { } start)
-                    child.Arrange(new Rect(start.X + x, start.Y + y, size.Width, size.Height));
-
-                widest = Math.Max(widest, x + size.Width);
-                rowHeight = Math.Max(rowHeight, size.Height);
-                x += size.Width + ColumnGap;
-            }
-
-            return new Size(widest, y + rowHeight);
-        }
     }
 }

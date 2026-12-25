@@ -28,8 +28,8 @@ para PR cuja base é `seis-propostas/**`.
 | # | Fase | Proposta | Status | PR |
 |---|------|----------|--------|-----|
 | 1 | Abrir cofre com qualquer MIME, por seletor e por "Abrir com" | correção | ✅ aberto | [betinn/GDSB.MAUI#39](https://github.com/betinn/GDSB.MAUI/pull/39) |
-| 2 | Lista que abre, mostra e acha | M1 | 🔨 | — |
-| 3 | Editor que ajuda e não perde trabalho | M2 | — | — |
+| 2 | Lista que abre, mostra e acha | M1 | ✅ aberto | [betinn/GDSB.MAUI#40](https://github.com/betinn/GDSB.MAUI/pull/40) |
+| 3 | Editor que ajuda e não perde trabalho | M2 | 🔨 | — |
 | 4 | Bloqueio de verdade | M4 | — | — |
 | 5 | Cópia que sobrevive ao aparelho | M5 | — | — |
 | 6 | Avisar antes de sobrescrever | N4 | — | — |
@@ -70,7 +70,7 @@ antigo. **Nunca abrir, mover ou gravar um cofre real do dono**: teste usa cofre 
   provedor pode informar 0 indevidamente num cofre já aberto. Com as opções de gravação da fase 5, só
   criar ou salvar em local novo aceita destino vazio; regravar cofre aberto sempre exige a leitura.
 - Risco que já existia, também para a fase 5: a poda roda **antes** de gravar o cofre. Com retenção de
-  1 versão e duas gravações interrompidas seguidas, o arquivo estragado expulsa o backup bom. Poda e
+  1 versão e duas gravações interrompidas seguidas, o arquivo estragado expulsa o backup bom; e cada nova tentativa que falha guarda mais uma cópia e expulsa outra antiga. Poda e
   substituição passam a rodar só depois de a gravação dar certo.
 - Arquivo recebido durante o prompt de digital impede abrir o cofre do atalho. No MAUI o
   `Window.Resumed` pode disparar antes do `onNewIntent`, então a ordem não protege.
@@ -87,7 +87,16 @@ antigo. **Nunca abrir, mover ou gravar um cofre real do dono**: teste usa cofre 
 
 **Fase 3 — editor**
 - Defeito da 1.1.0 corrigido aqui: depois de trocar a senha mestra e voltar ao cofre, a próxima
-  gravação usava a senha **antiga**.
+  gravação usava a senha **antiga**. Local e senha do cofre aberto moram num objeto só, `OpenVault`,
+  passado por referência na navegação.
+- Qualquer saída do editor passa por um portão único (`VaultViewModel.LeaveEditorAsync`), que guarda
+  a ação pendente e só a executa depois de salvar com sucesso ou descartar.
+- Gravação que falha desfaz a mudança na memória e mantém o editor aberto com o que foi digitado.
+- O atalho "Senha de banco" (só números, 6 dígitos) não é lembrado como última configuração: senão o
+  próximo site ganharia 6 dígitos sem ninguém pedir.
+- "Salvar e sair" ao fechar o app não copia a senha: a limpeza automática não chegaria a rodar.
+- Medidor de força é estimativa local (tamanho, variedade, sequências e palavras comuns). Senha
+  mestra fraca pede confirmação, nunca impede.
 
 **Fase 4 — bloqueio**
 - "Impedir capturas", intervalo da senha mestra e estado da biometria ficam em `Preferences`, não no
@@ -113,6 +122,13 @@ antigo. **Nunca abrir, mover ou gravar um cofre real do dono**: teste usa cofre 
 
 - No Windows, filho `InputTransparent="True"` de contêiner com `CascadeInputTransparent="False"` não
   deixa o clique passar: a área fica morta. Build e teste não acusam; ponha o gesto no próprio filho.
+- Na primeira vez que o Shell mostra a página, `OnAppearing` roda **antes** de `Window` ser preenchida.
+  Assinar evento da janela só ali não assina nada: use também `OnPropertyChanged(nameof(Window))`.
+- No Android, o botão e o gesto de voltar **não** consultam o `BackButtonBehavior` do Shell: chegam por
+  `Page.OnBackButtonPressed`. Só a seta da barra usa o comando. Teste que chama o comando não pega isso.
+- No Windows, conteúdo com `Margin` dentro de `ScrollView` sai cortado à direita: ponha o respiro como
+  `Padding` de um `Grid` interno.
+- `HorizontalOptions="Start"` com `MaximumWidthRequest` mede pelo conteúdo e espreme formulário.
 - `Clipboard` só funciona na thread de tela no Windows. Fora dela falha, e em tarefa sem espera o
   erro some.
 - Nesta máquina (Windows do dono) `net10.0-android` **compila**; o emulador não sobe (falta driver de

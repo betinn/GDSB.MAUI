@@ -20,8 +20,14 @@ namespace GDSB.MAUI.Tests.Fakes
             OpenHandler?.Invoke(location, password)
                 ?? throw new InvalidOperationException("OpenHandler not configured.");
 
+        // Roda dentro de Save, antes de qualquer resultado: para olhar o estado no meio da gravação
+        // ou segurá-la em andamento.
+        public Action<Profile>? OnSave { get; set; }
+
         public void Save(string location, Profile profile, string password)
         {
+            OnSave?.Invoke(profile);
+
             if (SaveException is not null)
                 throw SaveException;
 

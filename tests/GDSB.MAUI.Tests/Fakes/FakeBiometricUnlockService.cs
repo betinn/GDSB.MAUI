@@ -23,7 +23,10 @@ namespace GDSB.MAUI.Tests.Fakes
 
         public Task<bool> IsAvailableAsync() => Task.FromResult(IsAvailable);
 
-        public Task<bool> IsEnabledAsync() => Task.FromResult(IsEnabled);
+        public Exception? IsEnabledException { get; set; }
+
+        public Task<bool> IsEnabledAsync() =>
+            IsEnabledException is null ? Task.FromResult(IsEnabled) : Task.FromException<bool>(IsEnabledException);
 
         public Task<bool> StoreKeyAsync(byte[] derivedKey)
         {

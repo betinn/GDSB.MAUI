@@ -21,8 +21,15 @@ namespace GDSB.MAUI.Tests
 
             public Sut()
             {
-                ViewModel = new VaultViewModel(ClipboardService, new FakeAlertService(), ProfileFileService,
-                    new FakeNavigationService(), new FakeAppLauncherService(), VaultSessionService, LocalizationService);
+                var generator = new PasswordGeneratorViewModel(new FakePreferencesService(), LocalizationService);
+
+                ViewModel = new VaultViewModel(
+                    new VaultInteractions(ClipboardService, new FakeAlertService(), new FakeAppLauncherService()),
+                    ProfileFileService,
+                    new FakeNavigationService(),
+                    VaultSessionService,
+                    LocalizationService,
+                    new ItemEditorViewModel(generator, LocalizationService));
             }
 
             public Sut Load(params SecretBox[] boxes)
@@ -141,7 +148,7 @@ namespace GDSB.MAUI.Tests
         {
             var sut = WithLargePassword();
 
-            sut.ViewModel.CloseEditorCommand.Execute(null);
+            sut.ViewModel.RequestCloseEditorCommand.Execute(null);
             sut.Open("Banco");
 
             AssertLargePasswordClosed(sut);
@@ -410,17 +417,42 @@ namespace GDSB.MAUI.Tests
         }
 
         [Fact]
-        public void ControlFDoesNotPullTheItemBeingEditedOutOfTheList()
+        public async Task ControlFDuringAnEditGoesToTheSearchAndSavingStillChangesTheSameItem()
+        {
+            var sut = new Sut().Load(Box("Banco"), Box("Email"));
+            sut.ViewModel.OnSizeChanged(900);
+            var original = sut.Open("Banco").Box;
+            sut.ViewModel.EditItemCommand.Execute(sut.ViewModel.SelectedItem);
+            sut.ViewModel.Editor.User = "joana";
+            var requests = 0;
+            sut.ViewModel.FocusSearchRequested += (_, _) => requests++;
+
+            sut.ViewModel.FocusSearchCommand.Execute(null);
+            sut.ViewModel.SearchText = "Email";
+            await sut.ViewModel.SaveItemCommand.ExecuteAsync(null);
+
+            Assert.Equal(1, requests);
+            var saved = Assert.Single(sut.ProfileFileService.SaveCalls).Profile;
+            Assert.Equal(2, saved.Boxes.Count);
+            Assert.Contains(original, saved.Boxes);
+            Assert.Equal("joana", original.User);
+        }
+
+        [Fact]
+        public void ControlFDoesNothingWhileTheUnsavedChangesQuestionIsOpen()
         {
             var sut = new Sut().Load(Box("Banco"));
             sut.ViewModel.OnSizeChanged(900);
             sut.Open("Banco");
             sut.ViewModel.EditItemCommand.Execute(sut.ViewModel.SelectedItem);
+            sut.ViewModel.Editor.User = "joana";
+            sut.ViewModel.RequestCloseEditorCommand.Execute(null);
             var requests = 0;
             sut.ViewModel.FocusSearchRequested += (_, _) => requests++;
 
             sut.ViewModel.FocusSearchCommand.Execute(null);
 
+            Assert.True(sut.ViewModel.IsConfirmingClose);
             Assert.Equal(0, requests);
         }
 
@@ -507,7 +539,7 @@ namespace GDSB.MAUI.Tests
 
             await sut.CopyPasswordToastAsync(sut.ViewModel.SelectedItem!);
             sut.ViewModel.HideSecrets();
-            sut.ViewModel.CloseEditorCommand.Execute(null);
+            sut.ViewModel.RequestCloseEditorCommand.Execute(null);
             sut.ViewModel.SearchText = "banco";
             sut.ViewModel.SetFilterFavoritesCommand.Execute(null);
 

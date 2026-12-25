@@ -20,26 +20,36 @@ namespace GDSB.MAUI.ViewModels
         private readonly IVaultSessionService _vaultSessionService;
 
         private Profile? _profile;
-        private string? _location;
-        private string? _password;
+        private OpenVault? _vault;
+
+        // O item em edição é guardado à parte da seleção: a busca ou o filtro podem tirá-lo da
+        // lista sem que a edição deixe de ser dele. Null com IsEditingItem é um item novo.
+        private SecretBox? _editingBox;
+
+        // O que a pessoa queria fazer quando a pergunta de alterações pendentes apareceu, e se
+        // isso fecha o app.
+        private Func<Task>? _pendingExit;
+        private bool _pendingExitClosesApp;
 
         public VaultViewModel(
-            IClipboardService clipboardService,
-            IAlertService alertService,
+            VaultInteractions interactions,
             IProfileFileService profileFileService,
             INavigationService navigationService,
-            IAppLauncherService appLauncherService,
             IVaultSessionService vaultSessionService,
-            ILocalizationService localizationService)
+            ILocalizationService localizationService,
+            ItemEditorViewModel editor)
             : base(localizationService)
         {
-            _clipboardService = clipboardService;
-            _alertService = alertService;
+            _clipboardService = interactions.ClipboardService;
+            _alertService = interactions.AlertService;
+            _appLauncherService = interactions.AppLauncherService;
             _profileFileService = profileFileService;
             _navigationService = navigationService;
-            _appLauncherService = appLauncherService;
             _vaultSessionService = vaultSessionService;
+            Editor = editor;
         }
+
+        public ItemEditorViewModel Editor { get; }
 
         // A View anima um toast quando isso dispara - decidido por evento (não por uma propriedade
         // IsVisible) porque a duração/fade é responsabilidade de apresentação, não de estado.
@@ -66,6 +76,12 @@ namespace GDSB.MAUI.ViewModels
 
         /// <summary>Pedido para a View levar o foco ao campo de busca (Ctrl+F).</summary>
         public event EventHandler? FocusSearchRequested;
+
+        /// <summary>
+        /// A pessoa mandou fechar o app, foi perguntada sobre o que não salvou e já respondeu: a
+        /// View pode fechar. Ver CanCloseApp.
+        /// </summary>
+        public event EventHandler? CloseAppRequested;
 
         public ObservableCollection<SecretBoxItemViewModel> Items { get; } = new();
 
@@ -100,25 +116,7 @@ namespace GDSB.MAUI.ViewModels
         private bool isBusy;
 
         [ObservableProperty]
-        private string editBoxName = string.Empty;
-
-        [ObservableProperty]
-        private string editUrl = string.Empty;
-
-        [ObservableProperty]
-        private string editUser = string.Empty;
-
-        [ObservableProperty]
-        private string editPassword = string.Empty;
-
-        [ObservableProperty]
-        private string editObs = string.Empty;
-
-        [ObservableProperty]
-        private bool editFavorito;
-
-        [ObservableProperty]
-        private string? validationError;
+        private bool isConfirmingClose;
 
         // Bloco de propriedades computadas somente leitura, todas derivadas de propriedades
         // geradas por [ObservableProperty] - o Sonar não reconhece esse acesso como "dado de
@@ -221,8 +219,6 @@ namespace GDSB.MAUI.ViewModels
 
         public bool IsViewingItem => !IsEditingItem;
 
-        public bool HasValidationError => !string.IsNullOrEmpty(ValidationError);
-
         public bool CanInteract => !IsBusy;
 
         // No layout largo o painel lateral mostra o editor tanto pra um item selecionado quanto
@@ -232,9 +228,11 @@ namespace GDSB.MAUI.ViewModels
 
         public bool ShowEmptyState => !ShowItemEditor;
 
-        public string EditorHeaderTitle => SelectedItem is null ? Localization.Get("Vault_NewItemTitle") : SelectedItem.BoxName;
+        public string EditorHeaderTitle => HeaderBox?.BoxName ?? Localization.Get("Vault_NewItemTitle");
 
-        public string EditorHeaderInitial => SelectedItem?.Initial ?? "+";
+        public string EditorHeaderInitial => HeaderBox is { } box ? SecretBoxItemViewModel.InitialOf(box) : "+";
+
+        private SecretBox? HeaderBox => IsEditingItem ? _editingBox : SelectedItem?.Box;
 
         public bool HasSearchText => !string.IsNullOrEmpty(SearchText);
 #pragma warning restore S2325
@@ -248,11 +246,7 @@ namespace GDSB.MAUI.ViewModels
                 RefreshItems();
             }
 
-            if (query.TryGetValue("Location", out var locationValue) && locationValue is string location)
-                _location = location;
-
-            if (query.TryGetValue("Password", out var passwordValue) && passwordValue is string password)
-                _password = password;
+            _vault = OpenVault.From(query, _vault);
         }
 
         // Idem justificativa de S2325 acima - escreve em IsWideLayout ([ObservableProperty]).
@@ -260,8 +254,33 @@ namespace GDSB.MAUI.ViewModels
         public void OnSizeChanged(double width) => IsWideLayout = width >= ResponsiveBreakpoints.TabletMinWidth;
 
         /// <summary>A View chama quando a página some ou o app sai do primeiro plano.</summary>
-        public void HideSecrets() => IsPasswordLarge = false;
+        public void HideSecrets()
+        {
+            IsPasswordLarge = false;
+            Editor.HideSecrets();
+        }
 #pragma warning restore S2325
+
+        /// <summary>
+        /// A View pergunta antes de fechar a janela. Devolve false quando o fechamento tem de
+        /// esperar: há alteração não salva (a pergunta abre e, respondida, dispara
+        /// CloseAppRequested) ou o arquivo está sendo gravado.
+        /// </summary>
+        public bool CanCloseApp()
+        {
+            if (IsBusy)
+                return false;
+
+            if (!IsEditingItem || !Editor.IsDirty)
+                return true;
+
+            AskBeforeLeaving(() =>
+            {
+                CloseAppRequested?.Invoke(this, EventArgs.Empty);
+                return Task.CompletedTask;
+            }, closesApp: true);
+            return false;
+        }
 
         // Os itens são objetos à parte e não ouvem a troca de idioma: o "tudo mudou" que o
         // LocalizedObject emite aqui precisa ser repassado a eles.
@@ -310,6 +329,8 @@ namespace GDSB.MAUI.ViewModels
             OnPropertyChanged(nameof(ShowItemActions));
             OnPropertyChanged(nameof(ShowItemEditor));
             OnPropertyChanged(nameof(ShowEmptyState));
+            OnPropertyChanged(nameof(EditorHeaderTitle));
+            OnPropertyChanged(nameof(EditorHeaderInitial));
         }
 
         partial void OnSelectedItemChanged(SecretBoxItemViewModel? oldValue, SecretBoxItemViewModel? newValue)
@@ -339,8 +360,6 @@ namespace GDSB.MAUI.ViewModels
 
         partial void OnIsConfirmingDeleteChanged(bool value) => OnPropertyChanged(nameof(ShowItemActions));
 
-        partial void OnValidationErrorChanged(string? value) => OnPropertyChanged(nameof(HasValidationError));
-
         partial void OnIsBusyChanged(bool value)
         {
             SaveItemCommand.NotifyCanExecuteChanged();
@@ -349,7 +368,7 @@ namespace GDSB.MAUI.ViewModels
 
         private void RefreshItems()
         {
-            var selectedBox = SelectedItem?.Box;
+            var selectedBox = IsEditingItem ? _editingBox : SelectedItem?.Box;
 
             Items.Clear();
             if (_profile is null)
@@ -377,53 +396,175 @@ namespace GDSB.MAUI.ViewModels
             OnPropertyChanged(nameof(EmptyListMessage));
 
             // Reaponta a seleção para o VM novo que embrulha o mesmo SecretBox. Se o item saiu da
-            // lista (filtro/busca), não há o que mostrar no editor - fecha em vez de deixar vazio.
-            // Isso não deve interromper um "Novo item" em andamento (SelectedItem já é null de
-            // propósito nesse caso, e não é ele que saiu de uma lista).
+            // lista (filtro/busca), não há o que mostrar em leitura - fecha em vez de deixar vazio.
+            // Uma edição em andamento continua: o item dela está em _editingBox.
             SelectedItem = selectedBox is null ? null : Items.FirstOrDefault(i => i.Box == selectedBox);
 
             if (SelectedItem is null && IsEditorOpen && !IsEditingItem)
-                CloseEditor();
+                ClosePanel();
         }
 
         [RelayCommand]
+        private Task GoBackAsync()
+        {
+            if (IsBusy)
+                return Task.CompletedTask;
+
+            // Voltar com a pergunta aberta é "Continuar editando".
+            if (IsConfirmingClose)
+            {
+                KeepEditing();
+                return Task.CompletedTask;
+            }
+
+            if (IsEditingItem)
+                return LeaveEditorAsync(() => Task.CompletedTask);
+
+            return IsCompactEditorOpen ? RequestCloseEditorAsync() : GoHomeAsync();
+        }
+
+        [RelayCommand]
+        private Task RequestCloseEditorAsync() => LeaveEditorAsync(() =>
+        {
+            ClosePanel();
+            return Task.CompletedTask;
+        });
+
+        [RelayCommand]
+        private Task OpenVaultSettingsAsync()
+        {
+            if (_profile is null || _vault is null)
+                return Task.CompletedTask;
+
+            return LeaveEditorAsync(() => _navigationService.NavigateToAsync("VaultSettingsPage", new Dictionary<string, object>
+            {
+                ["Profile"] = _profile,
+                [OpenVault.NavigationKey] = _vault,
+            }));
+        }
+
+        [RelayCommand]
+        private void KeepEditing()
+        {
+            _pendingExit = null;
+            _pendingExitClosesApp = false;
+            IsConfirmingClose = false;
+        }
+
+        [RelayCommand]
+        private Task SaveAndCloseAsync() => IsConfirmingClose ? SaveEditorAsync() : Task.CompletedTask;
+
+        [RelayCommand]
+        private Task DiscardAndCloseAsync()
+        {
+            if (!IsConfirmingClose)
+                return Task.CompletedTask;
+
+            var exit = _pendingExit;
+            EndEdit();
+            return exit?.Invoke() ?? Task.CompletedTask;
+        }
+
         private Task GoHomeAsync()
         {
             _vaultSessionService.Clear();
             return _navigationService.GoHomeAsync();
         }
 
-        [RelayCommand]
-        private Task OpenVaultSettingsAsync()
+        // Qualquer caminho que abandonaria a edição passa por aqui. Gravando, ninguém sai: o que
+        // acontece com o editor depende de a gravação dar certo.
+        private Task LeaveEditorAsync(Func<Task> exit)
         {
-            if (_profile is null || _location is null || _password is null)
+            if (IsBusy)
                 return Task.CompletedTask;
 
-            return _navigationService.NavigateToAsync("VaultSettingsPage", new Dictionary<string, object>
+            if (IsEditingItem && Editor.IsDirty)
             {
-                ["Profile"] = _profile,
-                ["Location"] = _location,
-                ["Password"] = _password,
-            });
+                AskBeforeLeaving(exit);
+                return Task.CompletedTask;
+            }
+
+            EndEdit();
+            return exit();
         }
 
-        /// <summary>Devolve true só se o cofre foi realmente gravado em disco.</summary>
-        private async Task<bool> PersistAsync()
+        // Um lugar só para a ação pendente: perguntar de novo troca a ação, nunca empilha.
+        private void AskBeforeLeaving(Func<Task> exit, bool closesApp = false)
         {
-            if (_profile is null || _location is null || _password is null)
+            _pendingExit = exit;
+            _pendingExitClosesApp = closesApp;
+            IsConfirmingClose = true;
+        }
+
+        // Sai do modo de edição e esvazia os campos. Item existente volta para a leitura; item
+        // novo, ou que a busca tirou da lista, não tem para onde voltar.
+        private void EndEdit()
+        {
+            KeepEditing();
+
+            if (!IsEditingItem)
+                return;
+
+            var box = _editingBox;
+            _editingBox = null;
+            IsEditingItem = false;
+            Editor.Load(null);
+
+            SelectedItem = box is null ? null : Items.FirstOrDefault(i => i.Box == box);
+            if (SelectedItem is null)
+                IsEditorOpen = false;
+        }
+
+        private void ClosePanel()
+        {
+            IsEditorOpen = false;
+            HideSecrets();
+            IsConfirmingDelete = false;
+
+            // No layout largo (tablet) o painel lateral fica visível enquanto ShowItemEditor for
+            // true (HasSelectedItem || IsEditingItem) - sem limpar a seleção aqui, o "X" fechava
+            // IsEditorOpen (que só controla o bottom-sheet do celular) e o painel do tablet, que
+            // não depende disso, continuava aberto do mesmo jeito.
+            SelectedItem = null;
+        }
+
+        private void StartEdit(SecretBoxItemViewModel? item)
+        {
+            _editingBox = item?.Box;
+            SelectedItem = item;
+            Editor.Load(_editingBox);
+            IsConfirmingDelete = false;
+            IsEditingItem = true;
+            IsEditorOpen = true;
+        }
+
+        // A ação pendente pode rodar depois de a lista ter sido recriada.
+        private SecretBoxItemViewModel Current(SecretBoxItemViewModel item) =>
+            Items.FirstOrDefault(i => i.Box == item.Box) ?? item;
+
+        /// <summary>
+        /// Devolve true só se o cofre foi realmente gravado em disco. Se não foi, "undo" devolve a
+        /// memória ao que está no arquivo antes de qualquer aviso aparecer.
+        /// </summary>
+        private async Task<bool> PersistAsync(Action undo)
+        {
+            if (_profile is null || _vault is null)
+            {
+                undo();
                 return false;
+            }
 
             IsBusy = true;
             try
             {
-                var location = _location;
-                var password = _password;
+                var vault = _vault;
                 var profile = _profile;
-                await Task.Run(() => _profileFileService.Save(location, profile, password));
+                await Task.Run(() => vault.Write(secret => _profileFileService.Save(vault.Location, profile, secret)));
                 return true;
             }
             catch (Exception)
             {
+                undo();
                 await _alertService.DisplayAlertAsync(null, Localization.Get("Vault_GenericSaveErrorMessage"), Localization.Get("Common_Ok"));
                 return false;
             }
@@ -442,122 +583,57 @@ namespace GDSB.MAUI.ViewModels
         [RelayCommand]
         private async Task ToggleFavoriteAsync(SecretBoxItemViewModel item)
         {
-            item.Box.Favorito = !item.Box.Favorito;
-            await PersistAsync();
+            if (IsBusy)
+                return;
+
+            var box = item.Box;
+            box.Favorito = !box.Favorito;
+
+            if (await PersistAsync(() => box.Favorito = !box.Favorito) && box == _editingBox)
+                Editor.SyncFavorite(box.Favorito);
+
             RefreshItems();
         }
 
         [RelayCommand]
-        private void OpenEditor(SecretBoxItemViewModel item)
+        private Task OpenEditorAsync(SecretBoxItemViewModel item)
         {
-            SelectedItem = item;
-            IsEditingItem = false;
-            HideSecrets();
-            IsConfirmingDelete = false;
-            IsEditorOpen = true;
+            // Tocar no próprio item que está sendo editado não é sair dele.
+            if (IsEditingItem && Editor.IsDirty && item.Box == _editingBox)
+                return Task.CompletedTask;
+
+            return LeaveEditorAsync(() =>
+            {
+                SelectedItem = Current(item);
+                HideSecrets();
+                IsConfirmingDelete = false;
+                IsEditorOpen = true;
+                return Task.CompletedTask;
+            });
         }
 
         [RelayCommand]
-        private void AddNewItem()
+        private Task AddNewItemAsync() => LeaveEditorAsync(() =>
         {
-            SelectedItem = null;
-            EditBoxName = string.Empty;
-            EditUrl = string.Empty;
-            EditUser = string.Empty;
-            EditPassword = string.Empty;
-            EditObs = string.Empty;
-            EditFavorito = false;
-            ValidationError = null;
-            IsConfirmingDelete = false;
-            IsEditingItem = true;
-            IsEditorOpen = true;
-        }
+            StartEdit(null);
+            return Task.CompletedTask;
+        });
 
         [RelayCommand]
-        private void EditItem(SecretBoxItemViewModel item)
+        private Task EditItemAsync(SecretBoxItemViewModel item)
         {
-            SelectedItem = item;
-            EditBoxName = item.Box.BoxName;
-            EditUrl = item.Box.Url;
-            EditUser = item.Box.User;
-            EditPassword = item.Box.Pass;
-            EditObs = item.Box.Obs;
-            EditFavorito = item.Box.Favorito;
-            ValidationError = null;
-            IsConfirmingDelete = false;
-            IsEditingItem = true;
-            IsEditorOpen = true;
-        }
+            if (IsEditingItem && item.Box == _editingBox)
+                return Task.CompletedTask;
 
-        [RelayCommand]
-        private void CancelEditItem()
-        {
-            IsEditingItem = false;
-            ValidationError = null;
-
-            if (SelectedItem is null)
-                IsEditorOpen = false;
+            return LeaveEditorAsync(() =>
+            {
+                StartEdit(Current(item));
+                return Task.CompletedTask;
+            });
         }
 
         [RelayCommand(CanExecute = nameof(CanSaveItem))]
-        private async Task SaveItemAsync()
-        {
-            if (string.IsNullOrWhiteSpace(EditBoxName))
-            {
-                ValidationError = Localization.Get("Vault_NameValidationMessage");
-                return;
-            }
-
-            if (string.IsNullOrWhiteSpace(EditPassword))
-            {
-                ValidationError = Localization.Get("Vault_PasswordValidationMessage");
-                return;
-            }
-
-            ValidationError = null;
-
-            var isNewItem = SelectedItem is null;
-
-            if (SelectedItem is null)
-            {
-                var box = new SecretBox
-                {
-                    BoxName = EditBoxName.Trim(),
-                    Url = EditUrl.Trim(),
-                    User = EditUser.Trim(),
-                    Pass = EditPassword,
-                    Obs = EditObs.Trim(),
-                    Favorito = EditFavorito,
-                };
-                _profile?.Boxes.Add(box);
-            }
-            else
-            {
-                var box = SelectedItem.Box;
-                box.BoxName = EditBoxName.Trim();
-                box.Url = EditUrl.Trim();
-                box.User = EditUser.Trim();
-                box.Pass = EditPassword;
-                box.Obs = EditObs.Trim();
-                box.Favorito = EditFavorito;
-            }
-
-            var saved = await PersistAsync();
-
-            IsEditingItem = false;
-            IsEditorOpen = false;
-            RefreshItems();
-
-            // Depois do RefreshItems: a animação passa por cima da lista já atualizada,
-            // então o item novo aparece atrás do cadeado fechando.
-            if (!saved)
-                return;
-
-            if (isNewItem)
-                SecretCreated?.Invoke(this, EventArgs.Empty);
-            else
-                SecretUpdated?.Invoke(this, EventArgs.Empty);
-        }
+        private Task SaveItemAsync() => SaveEditorAsync();
 
         // Idem justificativa de S2325 acima - CanExecute de [RelayCommand], não pode virar static
         // sem quebrar o CommunityToolkit.Mvvm.
@@ -565,19 +641,96 @@ namespace GDSB.MAUI.ViewModels
         private bool CanSaveItem() => !IsBusy;
 #pragma warning restore S2325
 
-        [RelayCommand]
-        private void CloseEditor()
+        // Usado pelo botão do rodapé e pelo "Salvar e sair" da pergunta. A ação pendente é tirada
+        // do lugar antes de qualquer espera: roda no máximo uma vez, e é esquecida se não salvar.
+        private async Task SaveEditorAsync()
         {
-            IsEditorOpen = false;
-            IsEditingItem = false;
-            HideSecrets();
-            IsConfirmingDelete = false;
+            if (IsBusy || !IsEditingItem)
+                return;
 
-            // No layout largo (tablet) o painel lateral fica visível enquanto ShowItemEditor for
-            // true (HasSelectedItem || IsEditingItem) - sem limpar a seleção aqui, o "X" fechava
-            // IsEditorOpen (que só controla o bottom-sheet do celular) e o painel do tablet, que
-            // não depende disso, continuava aberto do mesmo jeito.
-            SelectedItem = null;
+            var exit = _pendingExit;
+            var closesApp = _pendingExitClosesApp;
+            KeepEditing();
+
+            if (!Editor.Validate())
+                return;
+
+            var existing = _editingBox;
+            var box = existing ?? new SecretBox();
+            var before = existing is null ? null : Copy(existing);
+            var copiesPassword = Editor.HasPasswordChanged;
+
+            Editor.ApplyTo(box);
+            if (existing is null)
+                _profile?.Boxes.Add(box);
+
+            var saved = await PersistAsync(() =>
+            {
+                if (before is null)
+                    _profile?.Boxes.Remove(box);
+                else
+                    CopyFields(before, box);
+            });
+
+            // Editor aberto com tudo digitado, para tentar de novo.
+            if (!saved)
+                return;
+
+            IsEditorOpen = false;
+            RefreshItems();
+            EndEdit();
+
+            // Fechando o app não há onde animar nem avisar (a animação rodaria sobre uma janela já
+            // desfeita), e a limpeza automática da área de transferência não chegaria a rodar.
+            if (closesApp && exit is not null)
+            {
+                await exit();
+                return;
+            }
+
+            // Depois do RefreshItems: a animação passa por cima da lista já atualizada,
+            // então o item novo aparece atrás do cadeado fechando.
+            if (existing is null)
+                SecretCreated?.Invoke(this, EventArgs.Empty);
+            else
+                SecretUpdated?.Invoke(this, EventArgs.Empty);
+
+            // Antes da ação pendente: depois de trocar de tela já não há onde mostrar o aviso de cópia.
+            if (copiesPassword)
+                await CopySavedPasswordAsync(box);
+
+            if (exit is not null)
+                await exit();
+        }
+
+        private async Task CopySavedPasswordAsync(SecretBox box)
+        {
+            try
+            {
+                await CopyPasswordAsync(new SecretBoxItemViewModel(box, this));
+            }
+            catch (Exception)
+            {
+                // O item já está gravado: sem a cópia não há aviso de cópia, e a saída pedida
+                // segue normalmente.
+            }
+        }
+
+        private static SecretBox Copy(SecretBox source)
+        {
+            var copy = new SecretBox();
+            CopyFields(source, copy);
+            return copy;
+        }
+
+        private static void CopyFields(SecretBox source, SecretBox target)
+        {
+            target.BoxName = source.BoxName;
+            target.Url = source.Url;
+            target.User = source.User;
+            target.Pass = source.Pass;
+            target.Obs = source.Obs;
+            target.Favorito = source.Favorito;
         }
 
         // Só abre para um item em leitura que tenha senha.
@@ -588,12 +741,12 @@ namespace GDSB.MAUI.ViewModels
         [RelayCommand]
         private void HideLargePassword() => HideSecrets();
 
-        // Com o editor compacto por cima da lista, o campo de busca está coberto. Durante a edição,
-        // buscar tiraria da lista o item que está sendo editado.
+        // Com o editor compacto ou a pergunta de alterações pendentes por cima da lista, o campo de
+        // busca está coberto.
         [RelayCommand]
         private void FocusSearch()
         {
-            if (!IsCompactEditorOpen && !IsEditingItem)
+            if (!IsCompactEditorOpen && !IsConfirmingClose)
                 FocusSearchRequested?.Invoke(this, EventArgs.Empty);
         }
 
@@ -606,20 +759,34 @@ namespace GDSB.MAUI.ViewModels
         [RelayCommand]
         private async Task ConfirmDeleteAsync(SecretBoxItemViewModel item)
         {
-            _profile?.Boxes.Remove(item.Box);
+            if (IsBusy || _profile is null)
+                return;
 
-            if (SelectedItem == item)
-                SelectedItem = null;
+            var box = item.Box;
+            var index = _profile.Boxes.IndexOf(box);
+            if (index < 0)
+                return;
 
             HideSecrets();
             IsConfirmingDelete = false;
-            IsEditorOpen = false;
+            _profile.Boxes.RemoveAt(index);
 
-            var saved = await PersistAsync();
+            // Falhou: o item volta para o mesmo lugar e o painel continua aberto nele.
+            if (!await PersistAsync(() => _profile.Boxes.Insert(index, box)))
+                return;
+
+            if (box == _editingBox)
+                EndEdit();
+
+            if (!IsEditingItem)
+            {
+                IsEditorOpen = false;
+                if (SelectedItem?.Box == box)
+                    SelectedItem = null;
+            }
+
             RefreshItems();
-
-            if (saved)
-                SecretDeleted?.Invoke(this, EventArgs.Empty);
+            SecretDeleted?.Invoke(this, EventArgs.Empty);
         }
 
         [RelayCommand]

@@ -28,6 +28,10 @@ public partial class VaultPage : ContentPage
 
     private bool _isShowing;
 
+#if WINDOWS
+    private Platforms.Windows.WindowCloseGuard? _closeGuard;
+#endif
+
     // TranslationY da folha quando o arrasto começou, e o último TotalY visto no Running - ver
     // comentário em OnEditorSheetPanUpdated sobre por que o Completed do Android não serve.
     private double _sheetPanStart;
@@ -45,6 +49,7 @@ public partial class VaultPage : ContentPage
         _viewModel.SecretDeleted += OnSecretDeleted;
         _viewModel.PropertyChanged += OnViewModelPropertyChanged;
         _viewModel.FocusSearchRequested += OnFocusSearchRequested;
+        _viewModel.CloseAppRequested += OnCloseAppRequested;
     }
 
     protected override void OnSizeAllocated(double width, double height)
@@ -81,6 +86,18 @@ public partial class VaultPage : ContentPage
         _viewModel.HideSecrets();
     }
 
+    // O voltar do aparelho no Android (botão ou gesto) só passa por aqui, nunca pelo
+    // BackButtonBehavior. Devolver false deixaria o Shell desempilhar a página, e com ela a edição.
+    protected override bool OnBackButtonPressed()
+    {
+        if (HelpSheet.IsOpen)
+            HelpSheet.Hide();
+        else if (_viewModel.GoBackCommand.CanExecute(null))
+            _viewModel.GoBackCommand.Execute(null);
+
+        return true;
+    }
+
     // Na primeira vez que o Shell mostra a página, OnAppearing roda antes de Window ser preenchida:
     // assinar só ali não assinava nada, e a senha mostrada grande continuava aberta na volta ao app.
     protected override void OnPropertyChanged([CallerMemberName] string? propertyName = null)
@@ -99,10 +116,20 @@ public partial class VaultPage : ContentPage
         _subscribedWindow = Window;
         if (_subscribedWindow is not null)
             _subscribedWindow.Stopped += OnWindowStopped;
+
+#if WINDOWS
+        // Só enquanto o cofre está à vista: nas outras telas a janela fecha direto.
+        _closeGuard = Platforms.Windows.WindowCloseGuard.Attach(_subscribedWindow, _viewModel.CanCloseApp);
+#endif
     }
 
     private void UnsubscribeWindow()
     {
+#if WINDOWS
+        _closeGuard?.Dispose();
+        _closeGuard = null;
+#endif
+
         if (_subscribedWindow is null)
             return;
 
@@ -112,8 +139,25 @@ public partial class VaultPage : ContentPage
 
     private void OnWindowStopped(object? sender, EventArgs e) => _viewModel.HideSecrets();
 
+    // A pessoa mandou fechar, foi perguntada e respondeu: agora fecha de verdade.
+    private void OnCloseAppRequested(object? sender, EventArgs e)
+    {
+        var window = _subscribedWindow;
+        if (window is null)
+            return;
+
+        UnsubscribeWindow();
+
+        // Fora do clique que respondeu à pergunta: a janela não se desfaz por baixo do próprio botão.
+        Dispatcher.Dispatch(() => Application.Current?.CloseWindow(window));
+    }
+
     private void OnFocusSearchRequested(object? sender, EventArgs e)
     {
+        // Com a pergunta aberta o campo de busca está coberto.
+        if (_viewModel.IsConfirmingClose)
+            return;
+
         // Os dois layouts existem ao mesmo tempo na árvore - só o visível recebe o foco.
         var entry = _viewModel.IsWideLayout ? WideSearchEntry : CompactSearchEntry;
         entry.Focus();
@@ -201,6 +245,10 @@ public partial class VaultPage : ContentPage
     {
         if (e.PropertyName == nameof(VaultViewModel.IsCompactEditorOpen) && _viewModel.IsCompactEditorOpen)
             ResetSheet();
+
+        // O painel de ajuda fica por cima de tudo: aberto, esconderia a pergunta.
+        if (e.PropertyName == nameof(VaultViewModel.IsConfirmingClose) && _viewModel.IsConfirmingClose)
+            HelpSheet.Hide();
     }
 
     private async void OnEditorSheetPanUpdated(object? sender, PanUpdatedEventArgs e)
@@ -264,18 +312,23 @@ public partial class VaultPage : ContentPage
         var height = EditorSheet.Height;
         var threshold = Math.Max(SheetDismissMinThreshold, height * SheetDismissFractionThreshold);
 
-        if (offset >= threshold)
+        var dismiss = offset >= threshold;
+
+        // Com algo não salvo a folha não sai: volta à posição aberta e a pergunta aparece.
+        if (dismiss && !(_viewModel.IsEditingItem && _viewModel.Editor.IsDirty))
         {
             // Completa a saída antes de fechar de fato, senão o IsVisible=False do binding cortaria
             // a folha no meio da tela em vez de deixá-la terminar de sair.
             await EditorSheet.TranslateToAsync(0, height, 160, Easing.CubicIn);
-            _viewModel.CloseEditorCommand.Execute(null);
-            ResetSheet();
         }
         else
         {
             await EditorSheet.TranslateToAsync(0, 0, 140, Easing.CubicOut);
-            ResetSheet();
         }
+
+        if (dismiss)
+            _viewModel.RequestCloseEditorCommand.Execute(null);
+
+        ResetSheet();
     }
 }

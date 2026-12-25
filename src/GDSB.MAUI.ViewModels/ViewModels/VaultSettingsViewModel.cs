@@ -37,8 +37,7 @@ namespace GDSB.MAUI.ViewModels
         private readonly IAlertService _alertService;
 
         private Profile? _profile;
-        private string? _location;
-        private string? _password;
+        private OpenVault? _vault;
 
         public VaultSettingsViewModel(
             VaultAccess vaultAccess,
@@ -131,22 +130,22 @@ namespace GDSB.MAUI.ViewModels
                 BackupRetentionDays = profile.Settings.BackupRetentionDays;
             }
 
-            if (query.TryGetValue("Location", out var locationValue) && locationValue is string location)
-                _location = location;
-
-            if (query.TryGetValue("Password", out var passwordValue) && passwordValue is string password)
-                _password = password;
+            _vault = OpenVault.From(query, _vault);
         }
 
+        protected override string MasterCandidate => NewPassword;
+
         [RelayCommand]
-        private Task GoBackAsync() => _navigationService.GoBackAsync();
+        private Task GoBackAsync() =>
+            // Durante a gravação, um erro apareceria numa tela que a pessoa já deixou.
+            IsBusy ? Task.CompletedTask : _navigationService.GoBackAsync();
 
         [RelayCommand(CanExecute = nameof(CanInteract))]
         private async Task SaveNameAsync()
         {
             NameErrorMessage = null;
 
-            if (_profile is null || _location is null || _password is null)
+            if (_profile is null || _vault is null)
                 return;
 
             if (string.IsNullOrWhiteSpace(VaultName))
@@ -156,22 +155,30 @@ namespace GDSB.MAUI.ViewModels
             }
 
             var newName = VaultName.Trim();
+            var previousName = _profile.Nome;
+            var location = _vault.Location;
 
             IsBusy = true;
             try
             {
                 _profile.Nome = newName;
-                await Task.Run(() => _profileFileService.Save(_location, _profile, _password));
+                await SaveCurrentAsync(_vault, _profile, location);
 
-                // Renomear um cofre não pode levar para ele o atalho que abre outro.
-                if (!await BiometricOptIn.IsUsedByAnotherVaultAsync(_location))
-                    BiometricOptIn.RememberVault(_location, newName);
+                // O nome já está no arquivo: uma falha aqui só deixa o antigo na tela inicial.
+                _ = await SucceedsAsync(async () =>
+                {
+                    // Renomear um cofre não pode levar para ele o atalho que abre outro.
+                    if (!await BiometricOptIn.IsUsedByAnotherVaultAsync(location))
+                        BiometricOptIn.RememberVault(location, newName);
+                });
 
                 SettingsSaved?.Invoke(this, EventArgs.Empty);
                 ShowSaveAsNewFileOffer = true;
             }
             catch (Exception)
             {
+                // Sem desfazer, a próxima gravação levaria o que a tela disse não ter salvo.
+                _profile.Nome = previousName;
                 NameErrorMessage = GenericSaveErrorMessage;
             }
             finally
@@ -183,8 +190,11 @@ namespace GDSB.MAUI.ViewModels
         [RelayCommand(CanExecute = nameof(CanInteract))]
         private async Task SaveProtectionsAsync()
         {
-            if (_profile is null || _location is null || _password is null)
+            if (_profile is null || _vault is null)
                 return;
+
+            var previousSettings = _profile.Settings;
+            var saved = false;
 
             IsBusy = true;
             try
@@ -200,12 +210,18 @@ namespace GDSB.MAUI.ViewModels
                     BackupRetentionDays = BackupRetentionDays,
                 };
 
-                await Task.Run(() => _profileFileService.Save(_location, _profile, _password));
+                await SaveCurrentAsync(_vault, _profile, _vault.Location);
+                saved = true;
                 _vaultSessionService.Start(_profile.Settings);
                 SettingsSaved?.Invoke(this, EventArgs.Empty);
             }
             catch (Exception)
             {
+                // A retenção de backups está aqui: gravada depois, apagaria versões por um ajuste que
+                // a tela disse não ter salvo.
+                if (!saved)
+                    _profile.Settings = previousSettings;
+
                 ErrorMessage = GenericSaveErrorMessage;
             }
             finally
@@ -219,8 +235,11 @@ namespace GDSB.MAUI.ViewModels
         {
             PasswordErrorMessage = null;
 
-            if (_profile is null || _location is null || _password is null)
+            if (_profile is null || _vault is null)
                 return;
+
+            var vault = _vault;
+            var profile = _profile;
 
             if (NewPassword.Length < MinPasswordLength)
             {
@@ -234,6 +253,9 @@ namespace GDSB.MAUI.ViewModels
                 return;
             }
 
+            // Guardada aqui: a senha conferida e confirmada é a que vai para o arquivo.
+            var enteredNewPassword = NewPassword;
+
             IsBusy = true;
             try
             {
@@ -241,7 +263,7 @@ namespace GDSB.MAUI.ViewModels
                 // informada pelo usuário.
                 try
                 {
-                    await Task.Run(() => _profileFileService.Open(_location, CurrentPassword));
+                    await Task.Run(() => _profileFileService.Open(vault.Location, CurrentPassword));
                 }
                 catch (Exception)
                 {
@@ -249,35 +271,33 @@ namespace GDSB.MAUI.ViewModels
                     return;
                 }
 
-                var enteredNewPassword = NewPassword;
-                await Task.Run(() => _profileFileService.Save(_location, _profile, enteredNewPassword));
+                if (!await ConfirmWeakMasterAsync(_alertService, enteredNewPassword))
+                    return;
 
-                if (DeleteOldBackups)
-                    _backupStore.DeleteAllFor(_location);
+                // A sessão passa a valer com a nova assim que o arquivo é regravado, antes dos
+                // passos abaixo: uma falha neles não pode deixar a senha antiga em uso.
+                await Task.Run(() => vault.Rekey(
+                    enteredNewPassword,
+                    secret => _profileFileService.Save(vault.Location, profile, secret)));
 
-                // Só o cofre-alvo tem segredo selado a renovar: resselar com a senha de outro
-                // quebraria o atalho dele.
-                if (BiometricOptIn.IsTarget(_location) && await _biometricUnlockService.IsEnabledAsync())
+                // Daqui em diante uma falha não é "não salvou": o arquivo já está com a senha nova.
+                // Uma etapa que falha não pode impedir a outra.
+                var renewed = await SucceedsAsync(() => RenewBiometricAsync(vault.Location, enteredNewPassword));
+                var cleaned = await SucceedsAsync(() =>
                 {
-                    await _biometricUnlockService.DisableAsync();
+                    if (DeleteOldBackups)
+                        _backupStore.DeleteAllFor(vault.Location);
 
-                    var secret = Encoding.UTF8.GetBytes(enteredNewPassword);
-                    try
-                    {
-                        var reselado = await _biometricUnlockService.StoreKeyAsync(secret);
-                        if (!reselado)
-                            await _alertService.DisplayAlertAsync(null, BiometricReseloFailedMessage, Localization.Get("Common_Ok"));
-                    }
-                    finally
-                    {
-                        CryptographicOperations.ZeroMemory(secret);
-                    }
+                    return Task.CompletedTask;
+                });
+
+                ClearPasswordFields();
+
+                if (!renewed || !cleaned)
+                {
+                    PasswordErrorMessage = Localization.Get("VaultSettings_PasswordChangedFollowUpFailedMessage");
+                    return;
                 }
-
-                _password = enteredNewPassword;
-                CurrentPassword = string.Empty;
-                NewPassword = string.Empty;
-                ConfirmNewPassword = string.Empty;
 
                 SettingsSaved?.Invoke(this, EventArgs.Empty);
                 ShowSaveAsNewFileOffer = true;
@@ -292,10 +312,55 @@ namespace GDSB.MAUI.ViewModels
             }
         }
 
-        [RelayCommand]
+        private static async Task<bool> SucceedsAsync(Func<Task> step)
+        {
+            try
+            {
+                await step();
+                return true;
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+        }
+
+        private async Task RenewBiometricAsync(string location, string password)
+        {
+            // Só o cofre-alvo tem segredo selado a renovar: resselar com a senha de outro quebraria o
+            // atalho dele.
+            if (!BiometricOptIn.IsTarget(location) || !await _biometricUnlockService.IsEnabledAsync())
+                return;
+
+            await _biometricUnlockService.DisableAsync();
+
+            var secret = Encoding.UTF8.GetBytes(password);
+            try
+            {
+                if (!await _biometricUnlockService.StoreKeyAsync(secret))
+                    await _alertService.DisplayAlertAsync(null, BiometricReseloFailedMessage, Localization.Get("Common_Ok"));
+            }
+            finally
+            {
+                CryptographicOperations.ZeroMemory(secret);
+            }
+        }
+
+        // S2325: o Sonar não reconhece a escrita e a leitura das propriedades geradas por
+        // [ObservableProperty] como estado de instância.
+#pragma warning disable S2325
+        private void ClearPasswordFields()
+        {
+            CurrentPassword = string.Empty;
+            NewPassword = string.Empty;
+            ConfirmNewPassword = string.Empty;
+        }
+#pragma warning restore S2325
+
+        [RelayCommand(CanExecute = nameof(CanInteract))]
         private async Task AcceptSaveAsNewFileAsync()
         {
-            if (_profile is null || _location is null || _password is null)
+            if (_profile is null || _vault is null)
                 return;
 
             string? location;
@@ -315,7 +380,7 @@ namespace GDSB.MAUI.ViewModels
             IsBusy = true;
             try
             {
-                await Task.Run(() => _profileFileService.Save(location, _profile, _password));
+                await SaveCurrentAsync(_vault, _profile, location);
 
                 // A partir daqui existem dois arquivos válidos com o mesmo conteúdo (o original
                 // e o novo) - continuar editando nesta tela gravaria no arquivo errado sem o
@@ -325,7 +390,7 @@ namespace GDSB.MAUI.ViewModels
                 // por vez, então também não faz sentido mantê-la selada aqui - e volta pra home:
                 // o próximo desbloqueio escolhe o arquivo (A ou B) de forma explícita. Um atalho
                 // que abre um terceiro cofre não tem nada com isso e fica como está.
-                if (!await BiometricOptIn.IsUsedByAnotherVaultAsync(_location))
+                if (!await BiometricOptIn.IsUsedByAnotherVaultAsync(_vault.Location))
                     await DropBiometricShortcutAsync();
 
                 _vaultSessionService.Clear();
@@ -358,33 +423,39 @@ namespace GDSB.MAUI.ViewModels
             BiometricOptIn.ForgetVault();
         }
 
-        [RelayCommand]
+        [RelayCommand(CanExecute = nameof(CanInteract))]
         private Task DeclineSaveAsNewFileAsync()
         {
             ShowSaveAsNewFileOffer = false;
-            return ReturnToVaultAsync(_location);
+            return ReturnToVaultAsync();
         }
 
-        private Task ReturnToVaultAsync(string? location)
+        private Task ReturnToVaultAsync()
         {
-            if (_profile is null || location is null || _password is null)
+            if (_profile is null || _vault is null)
                 return _navigationService.GoHomeAsync();
 
             return _navigationService.NavigateToRootAsync("VaultPage", new Dictionary<string, object>
             {
                 ["Profile"] = _profile,
-                ["Location"] = location,
-                ["Password"] = _password,
+                [OpenVault.NavigationKey] = _vault,
             });
         }
+
+        private Task SaveCurrentAsync(OpenVault vault, Profile profile, string location) =>
+            Task.Run(() => vault.Write(secret => _profileFileService.Save(location, profile, secret)));
 
         partial void OnIsBusyChanged(bool value)
         {
             SaveNameCommand.NotifyCanExecuteChanged();
             SaveProtectionsCommand.NotifyCanExecuteChanged();
             ChangePasswordCommand.NotifyCanExecuteChanged();
+            AcceptSaveAsNewFileCommand.NotifyCanExecuteChanged();
+            DeclineSaveAsNewFileCommand.NotifyCanExecuteChanged();
             OnPropertyChanged(nameof(CanInteract));
         }
+
+        partial void OnNewPasswordChanged(string value) => NotifyMasterStrengthChanged();
 
         partial void OnNameErrorMessageChanged(string? value) => OnPropertyChanged(nameof(HasNameErrorMessage));
 

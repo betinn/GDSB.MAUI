@@ -227,6 +227,8 @@
                                            TextColor="{StaticResource TextPrimaryDark}" PlaceholderColor="{StaticResource TextMutedDark}"
                                            BackgroundColor="Transparent" VerticalOptions="Center" />
                                 </Border>
+                                <controls:StrengthMeter Level="{Binding MasterStrengthLevel}" Text="{Binding MasterStrengthText}"
+                                                        IsVisible="{Binding HasMasterStrength}" />
                             </VerticalStackLayout>
 
                             <VerticalStackLayout Spacing="8">
