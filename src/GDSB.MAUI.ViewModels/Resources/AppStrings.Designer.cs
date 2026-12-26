@@ -180,6 +180,38 @@ namespace GDSB.MAUI.ViewModels.Resources
 
         public static string Protections_AutoLockChip15min => ResourceManager.GetString("Protections_AutoLockChip15min", resourceCulture);
 
+        public static string Protections_IdleLockHint => ResourceManager.GetString("Protections_IdleLockHint", resourceCulture);
+
+        public static string Protections_ScreenOffLabel => ResourceManager.GetString("Protections_ScreenOffLabel", resourceCulture);
+
+        public static string Protections_SessionLockLabel => ResourceManager.GetString("Protections_SessionLockLabel", resourceCulture);
+
+        public static string Protections_ScreenOffHint => ResourceManager.GetString("Protections_ScreenOffHint", resourceCulture);
+
+        public static string Protections_AlwaysOn => ResourceManager.GetString("Protections_AlwaysOn", resourceCulture);
+
+        public static string Protections_BlockCaptureLabel => ResourceManager.GetString("Protections_BlockCaptureLabel", resourceCulture);
+
+        public static string Protections_BlockCaptureHint => ResourceManager.GetString("Protections_BlockCaptureHint", resourceCulture);
+
+        public static string Protections_AndroidOnly => ResourceManager.GetString("Protections_AndroidOnly", resourceCulture);
+
+        public static string Protections_SensitiveCopyLabel => ResourceManager.GetString("Protections_SensitiveCopyLabel", resourceCulture);
+
+        public static string Protections_ClipboardHistoryLabel => ResourceManager.GetString("Protections_ClipboardHistoryLabel", resourceCulture);
+
+        public static string Protections_MasterPromptLabel => ResourceManager.GetString("Protections_MasterPromptLabel", resourceCulture);
+
+        public static string Protections_MasterPromptChipNever => ResourceManager.GetString("Protections_MasterPromptChipNever", resourceCulture);
+
+        public static string Protections_MasterPromptChip7 => ResourceManager.GetString("Protections_MasterPromptChip7", resourceCulture);
+
+        public static string Protections_MasterPromptChip15 => ResourceManager.GetString("Protections_MasterPromptChip15", resourceCulture);
+
+        public static string Protections_MasterPromptChip30 => ResourceManager.GetString("Protections_MasterPromptChip30", resourceCulture);
+
+        public static string Protections_MasterPromptChip90 => ResourceManager.GetString("Protections_MasterPromptChip90", resourceCulture);
+
         public static string Backups_SectionLabel => ResourceManager.GetString("Backups_SectionLabel", resourceCulture);
 
         public static string Backups_RetentionQuestion => ResourceManager.GetString("Backups_RetentionQuestion", resourceCulture);
@@ -366,6 +398,12 @@ namespace GDSB.MAUI.ViewModels.Resources
 
         public static string BiometricOptIn_DeclineButton => ResourceManager.GetString("BiometricOptIn_DeclineButton", resourceCulture);
 
+        public static string BiometricOptIn_IntervalTitle => ResourceManager.GetString("BiometricOptIn_IntervalTitle", resourceCulture);
+
+        public static string BiometricOptIn_IntervalBody => ResourceManager.GetString("BiometricOptIn_IntervalBody", resourceCulture);
+
+        public static string BiometricOptIn_IntervalConfirmButton => ResourceManager.GetString("BiometricOptIn_IntervalConfirmButton", resourceCulture);
+
         public static string HelpSheet_DismissButton => ResourceManager.GetString("HelpSheet_DismissButton", resourceCulture);
 
         public static string HelpVisual_SaveAsNewFileShortButton => ResourceManager.GetString("HelpVisual_SaveAsNewFileShortButton", resourceCulture);
@@ -426,6 +464,28 @@ namespace GDSB.MAUI.ViewModels.Resources
 
         public static string Unlock_ButtonBusyText => ResourceManager.GetString("Unlock_ButtonBusyText", resourceCulture);
 
+        public static string Unlock_LockedAfterIdleMessage => ResourceManager.GetString("Unlock_LockedAfterIdleMessage", resourceCulture);
+
+        public static string Unlock_MasterPromptDueMessage => ResourceManager.GetString("Unlock_MasterPromptDueMessage", resourceCulture);
+
+        public static string Unlock_BiometricInvalidatedMessage => ResourceManager.GetString("Unlock_BiometricInvalidatedMessage", resourceCulture);
+
+        public static string Unlock_LockedByScreenOffMessage => ResourceManager.GetString("Unlock_LockedByScreenOffMessage", resourceCulture);
+
+        public static string Unlock_LockedBySessionLockMessage => ResourceManager.GetString("Unlock_LockedBySessionLockMessage", resourceCulture);
+
+        public static string Unlock_PendingDraftMessage => ResourceManager.GetString("Unlock_PendingDraftMessage", resourceCulture);
+
+        public static string Unlock_SaveAsInterruptedMessage => ResourceManager.GetString("Unlock_SaveAsInterruptedMessage", resourceCulture);
+
+        public static string Unlock_CloseWithDraftTitle => ResourceManager.GetString("Unlock_CloseWithDraftTitle", resourceCulture);
+
+        public static string Unlock_CloseWithDraftMessage => ResourceManager.GetString("Unlock_CloseWithDraftMessage", resourceCulture);
+
+        public static string Unlock_CloseWithDraftDiscard => ResourceManager.GetString("Unlock_CloseWithDraftDiscard", resourceCulture);
+
+        public static string Unlock_CloseWithDraftKeep => ResourceManager.GetString("Unlock_CloseWithDraftKeep", resourceCulture);
+
         public static string Common_Ok => ResourceManager.GetString("Common_Ok", resourceCulture);
 
         public static string Vault_GenericSaveErrorMessage => ResourceManager.GetString("Vault_GenericSaveErrorMessage", resourceCulture);
@@ -446,6 +506,8 @@ namespace GDSB.MAUI.ViewModels.Resources
 
         public static string Vault_PasswordCopiedToast => ResourceManager.GetString("Vault_PasswordCopiedToast", resourceCulture);
 
+        public static string Vault_CopyFailedToast => ResourceManager.GetString("Vault_CopyFailedToast", resourceCulture);
+
         public static string Vault_CopiedClearSuffix => ResourceManager.GetString("Vault_CopiedClearSuffix", resourceCulture);
 
         public static string Vault_NameValidationMessage => ResourceManager.GetString("Vault_NameValidationMessage", resourceCulture);
@@ -461,6 +523,34 @@ namespace GDSB.MAUI.ViewModels.Resources
         public static string VaultSettings_MinNewPasswordLengthMessage => ResourceManager.GetString("VaultSettings_MinNewPasswordLengthMessage", resourceCulture);
 
         public static string VaultSettings_PasswordChangedFollowUpFailedMessage => ResourceManager.GetString("VaultSettings_PasswordChangedFollowUpFailedMessage", resourceCulture);
+
+        public static string VaultSettings_BiometricLabel => ResourceManager.GetString("VaultSettings_BiometricLabel", resourceCulture);
+
+        public static string VaultSettings_BiometricUnavailableText => ResourceManager.GetString("VaultSettings_BiometricUnavailableText", resourceCulture);
+
+        public static string VaultSettings_BiometricNotPersistentText => ResourceManager.GetString("VaultSettings_BiometricNotPersistentText", resourceCulture);
+
+        public static string VaultSettings_BiometricOtherVaultText => ResourceManager.GetString("VaultSettings_BiometricOtherVaultText", resourceCulture);
+
+        public static string VaultSettings_BiometricOnText => ResourceManager.GetString("VaultSettings_BiometricOnText", resourceCulture);
+
+        public static string VaultSettings_BiometricPromptNextUnlockText => ResourceManager.GetString("VaultSettings_BiometricPromptNextUnlockText", resourceCulture);
+
+        public static string VaultSettings_BiometricPromptInOneDayText => ResourceManager.GetString("VaultSettings_BiometricPromptInOneDayText", resourceCulture);
+
+        public static string VaultSettings_BiometricPromptInDaysText => ResourceManager.GetString("VaultSettings_BiometricPromptInDaysText", resourceCulture);
+
+        public static string VaultSettings_BiometricNewFingerprintHint => ResourceManager.GetString("VaultSettings_BiometricNewFingerprintHint", resourceCulture);
+
+        public static string VaultSettings_BiometricTurnOffFailedMessage => ResourceManager.GetString("VaultSettings_BiometricTurnOffFailedMessage", resourceCulture);
+
+        public static string VaultSettings_BiometricNewFingerprintWindowsHint => ResourceManager.GetString("VaultSettings_BiometricNewFingerprintWindowsHint", resourceCulture);
+
+        public static string VaultSettings_BiometricPasswordLabel => ResourceManager.GetString("VaultSettings_BiometricPasswordLabel", resourceCulture);
+
+        public static string VaultSettings_BiometricConfirmButton => ResourceManager.GetString("VaultSettings_BiometricConfirmButton", resourceCulture);
+
+        public static string Vault_DraftRecoveredMessage => ResourceManager.GetString("Vault_DraftRecoveredMessage", resourceCulture);
 
         public static string CreateVault_MinPasswordLengthMessage => ResourceManager.GetString("CreateVault_MinPasswordLengthMessage", resourceCulture);
 
@@ -541,6 +631,14 @@ namespace GDSB.MAUI.ViewModels.Resources
         public static string Help_VaultProtections_Text2 => ResourceManager.GetString("Help_VaultProtections_Text2", resourceCulture);
 
         public static string Help_VaultProtections_VisualCaption => ResourceManager.GetString("Help_VaultProtections_VisualCaption", resourceCulture);
+
+        public static string Help_VaultProtections_Heading3 => ResourceManager.GetString("Help_VaultProtections_Heading3", resourceCulture);
+
+        public static string Help_VaultProtections_Text3 => ResourceManager.GetString("Help_VaultProtections_Text3", resourceCulture);
+
+        public static string Help_VaultProtections_Heading4 => ResourceManager.GetString("Help_VaultProtections_Heading4", resourceCulture);
+
+        public static string Help_VaultProtections_Text4 => ResourceManager.GetString("Help_VaultProtections_Text4", resourceCulture);
 
         public static string Help_VaultBackups_Title => ResourceManager.GetString("Help_VaultBackups_Title", resourceCulture);
 
@@ -625,5 +723,7 @@ namespace GDSB.MAUI.ViewModels.Resources
         public static string Onboarding_AdvanceButtonNext => ResourceManager.GetString("Onboarding_AdvanceButtonNext", resourceCulture);
 
         public static string Onboarding_AdvanceButtonFinish => ResourceManager.GetString("Onboarding_AdvanceButtonFinish", resourceCulture);
+
+        public static string VaultSettings_BiometricReadOnlyText => ResourceManager.GetString("VaultSettings_BiometricReadOnlyText", resourceCulture);
     }
 }

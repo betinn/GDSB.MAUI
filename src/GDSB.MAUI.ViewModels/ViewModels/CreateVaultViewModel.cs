@@ -121,6 +121,7 @@ namespace GDSB.MAUI.ViewModels
                 return;
 
             IsBusy = true;
+            using var opening = BiometricOptIn.TrackOpening();
             try
             {
                 var profile = new Profile
@@ -139,7 +140,6 @@ namespace GDSB.MAUI.ViewModels
                 };
 
                 await Task.Run(() => _profileFileService.Save(location, profile, enteredPassword));
-                _vaultSessionService.Start(profile.Settings);
 
                 // Um cofre novo nunca deve herdar o atalho de biometria de outro que o usuário
                 // tinha aberto antes - sem isso, criar o cofre B com a biometria do cofre A ainda
@@ -158,7 +158,23 @@ namespace GDSB.MAUI.ViewModels
 
                 BiometricOptIn.ForgetVault();
                 BiometricOptIn.RememberVault(location, profile.Nome);
-                await BiometricOptIn.MaybeOfferAsync(enteredPassword);
+                BiometricOptIn.RecordMasterEntry();
+                var file = new PickedFile(location, profile.Nome);
+
+                await BiometricOptIn.OfferBeforeOpeningAsync(enteredPassword, profile.Settings, opening);
+
+                // O cofre está criado, mas não abre sozinho: a tela de senha diz por quê.
+                if (opening.ExpiredReason is not null)
+                {
+                    opening.Discard(file);
+                    Password = string.Empty;
+                    ConfirmPassword = string.Empty;
+                    await _navigationService.GoHomeAsync();
+                    return;
+                }
+
+                // Só agora: com o convite na tela ainda não há cofre aberto para bloquear.
+                _vaultSessionService.Start(profile.Settings, file);
 
                 await _navigationService.NavigateToRootAsync("VaultPage", new Dictionary<string, object>
                 {

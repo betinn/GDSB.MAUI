@@ -24,9 +24,18 @@ namespace GDSB.MAUI.Tests.Fakes
             return Task.CompletedTask;
         }
 
+        // Quantas das próximas voltas à tela inicial falham.
+        public int GoHomeFailures { get; set; }
+
         public Task GoHomeAsync()
         {
             GoHomeCallCount++;
+            if (GoHomeFailures > 0)
+            {
+                GoHomeFailures--;
+                return Task.FromException(new InvalidOperationException("navegação indisponível"));
+            }
+
             return Task.CompletedTask;
         }
 

@@ -31,6 +31,7 @@ namespace GDSB.MAUI.ViewModels
         private readonly IFilePickerService _filePickerService;
         private readonly INavigationService _navigationService;
         private readonly IVaultSessionService _vaultSessionService;
+        private readonly IIdleLockService _idleLockService;
 
         public BackupRecoveryViewModel(
             IVaultBackupStore backupStore,
@@ -38,6 +39,7 @@ namespace GDSB.MAUI.ViewModels
             IFilePickerService filePickerService,
             INavigationService navigationService,
             IVaultSessionService vaultSessionService,
+            IIdleLockService idleLockService,
             ILocalizationService localizationService)
             : base(localizationService)
         {
@@ -46,6 +48,7 @@ namespace GDSB.MAUI.ViewModels
             _filePickerService = filePickerService;
             _navigationService = navigationService;
             _vaultSessionService = vaultSessionService;
+            _idleLockService = idleLockService;
 
             // LocalizedObject só reemite OnPropertyChanged("") na troca de idioma - suficiente para
             // propriedades calculadas, mas não para os itens já materializados em Backups: cada
@@ -168,6 +171,9 @@ namespace GDSB.MAUI.ViewModels
             var password = RestorePassword;
 
             IsBusy = true;
+
+            // O backup é aberto antes do seletor: com a tela apagada nesse meio, ele não vira cofre aberto.
+            using var opening = _idleLockService.TrackOpening();
             try
             {
                 ProfileOpenResult result;
@@ -197,11 +203,28 @@ namespace GDSB.MAUI.ViewModels
                 if (string.IsNullOrEmpty(location))
                     return;
 
+                if (opening.ExpiredReason is not null)
+                {
+                    RestorePassword = string.Empty;
+                    RestoreErrorMessage = Localization.Get("Unlock_SaveAsInterruptedMessage");
+                    return;
+                }
+
                 await Task.Run(() => _profileFileService.Save(location, result.Profile, password));
-                _vaultSessionService.Start(result.Profile.Settings);
 
                 PendingRestoreItem = null;
                 RestorePassword = string.Empty;
+
+                // O arquivo está restaurado, mas não abre sozinho: a tela de senha diz por quê.
+                var file = new PickedFile(location, result.Profile.Nome);
+                if (opening.ExpiredReason is not null)
+                {
+                    opening.Discard(file);
+                    await _navigationService.GoHomeAsync();
+                    return;
+                }
+
+                _vaultSessionService.Start(result.Profile.Settings, file);
 
                 await _navigationService.NavigateToRootAsync("VaultPage", new Dictionary<string, object>
                 {

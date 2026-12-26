@@ -19,5 +19,7 @@ namespace GDSB.MAUI.Tests.Fakes
         public void SetBool(string key, bool value) => _values[key] = value;
 
         public void Remove(string key) => _values.Remove(key);
+
+        public IEnumerable<object> Values => _values.Values;
     }
 }

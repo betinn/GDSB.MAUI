@@ -19,9 +19,15 @@ namespace GDSB.MAUI.Tests.Fakes
 
         public int PickSaveLocationCallCount { get; private set; }
 
+        // Preenchido, o seletor fica aberto até o teste escolher.
+        public TaskCompletionSource<string>? OpenSavePicker { get; set; }
+
         public Task<string> PickSaveLocationAsync(string suggestedName)
         {
             PickSaveLocationCallCount++;
+
+            if (OpenSavePicker is not null)
+                return OpenSavePicker.Task;
 
             return PickSaveLocationException is not null
                 ? throw PickSaveLocationException

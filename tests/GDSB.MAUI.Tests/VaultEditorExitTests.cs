@@ -30,7 +30,7 @@ namespace GDSB.MAUI.Tests
                     new VaultInteractions(ClipboardService, AlertService, new FakeAppLauncherService()),
                     ProfileFileService,
                     NavigationService,
-                    VaultSessionService,
+                    TestServices.Lifecycle(VaultSessionService),
                     LocalizationService,
                     new ItemEditorViewModel(generator, LocalizationService));
 
@@ -579,7 +579,7 @@ namespace GDSB.MAUI.Tests
             Assert.False(sut.ViewModel.IsEditingItem);
             Assert.Single(sut.Profile.Boxes, b => b.BoxName == "Loja");
             Assert.Single(sut.ProfileFileService.SaveCalls);
-            Assert.Null(toast);
+            Assert.Equal("Vault_CopyFailedToast", toast);
         }
 
         [Fact]

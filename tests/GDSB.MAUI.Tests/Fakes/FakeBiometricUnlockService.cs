@@ -1,3 +1,4 @@
+using GDSB.Domain.Entities;
 using GDSB.Domain.Interfaces;
 
 namespace GDSB.MAUI.Tests.Fakes
@@ -31,19 +32,37 @@ namespace GDSB.MAUI.Tests.Fakes
         public Task<bool> StoreKeyAsync(byte[] derivedKey)
         {
             StoreKeyCallCount++;
+            IsEnabled |= StoreKeyResult;
             return Task.FromResult(StoreKeyResult);
         }
 
-        public Task<byte[]?> TryUnlockAsync()
+        public bool IsInvalidated { get; set; }
+
+        public Task<BiometricUnlockResult> TryUnlockAsync()
         {
             TryUnlockCallCount++;
             OnTryUnlock?.Invoke();
-            return Task.FromResult(TryUnlockResult);
+            if (IsInvalidated)
+                return Task.FromResult(BiometricUnlockResult.Invalidated);
+
+            return Task.FromResult(TryUnlockResult is { } secret
+                ? BiometricUnlockResult.Success(secret)
+                : BiometricUnlockResult.Unavailable);
         }
+
+        public Exception? DisableException { get; set; }
+
+        // A plataforma diz que apagou, mas o atalho continua lá.
+        public bool IgnoresDisable { get; set; }
 
         public Task DisableAsync()
         {
             DisableCallCount++;
+            if (DisableException is not null)
+                return Task.FromException(DisableException);
+
+            if (!IgnoresDisable)
+                IsEnabled = false;
             return Task.CompletedTask;
         }
     }

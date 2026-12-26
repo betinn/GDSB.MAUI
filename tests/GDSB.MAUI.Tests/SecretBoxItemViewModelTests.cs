@@ -15,7 +15,7 @@ namespace GDSB.MAUI.Tests
                 new VaultInteractions(new FakeClipboardService(), new FakeAlertService(), new FakeAppLauncherService()),
                 new FakeProfileFileService(),
                 new FakeNavigationService(),
-                new FakeVaultSessionService(),
+                TestServices.Lifecycle(new FakeVaultSessionService()),
                 localization,
                 new ItemEditorViewModel(new PasswordGeneratorViewModel(new FakePreferencesService(), localization), localization));
         }

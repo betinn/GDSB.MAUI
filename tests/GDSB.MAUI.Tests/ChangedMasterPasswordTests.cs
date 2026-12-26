@@ -43,7 +43,7 @@ namespace GDSB.MAUI.Tests
                 new VaultInteractions(new FakeClipboardService(), new FakeAlertService(), new FakeAppLauncherService()),
                 _files,
                 _navigation,
-                new FakeVaultSessionService(),
+                TestServices.Lifecycle(new FakeVaultSessionService()),
                 _localization,
                 new ItemEditorViewModel(generator, _localization));
 
@@ -71,11 +71,16 @@ namespace GDSB.MAUI.Tests
                 new VaultAccess(_files, new FakeVaultSessionService(), new IncomingVaultFileService()),
                 new FakeFilePickerService(),
                 _navigation,
-                biometric,
+                new VaultProtectionServices(
+                    biometric,
+                    TestServices.OptIn(biometric, alerts, preferences, _localization),
+                    new ScreenProtectionService(preferences, new FakeScreenCaptureBlocker()),
+                    new MasterPromptSchedule(preferences),
+                    TestServices.IdleLock(new FakeVaultSessionService()),
+                    new FakeTimeProvider()),
                 _backups,
                 alerts,
-                _localization,
-                new BiometricOptInCoordinator(biometric, alerts, preferences, _localization));
+                _localization);
             settings.ApplyQueryAttributes(_navigation.NavigateToCalls[^1].Parameters!);
             return settings;
         }

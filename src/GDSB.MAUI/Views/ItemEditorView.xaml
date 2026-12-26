@@ -141,6 +141,12 @@
         <!-- Travado durante a gravação: o que fosse digitado nesse intervalo não iria para o arquivo. -->
         <VerticalStackLayout Spacing="16" IsVisible="{Binding IsEditingItem}" IsEnabled="{Binding CanInteract}">
 
+            <Border IsVisible="{Binding IsDraftRecovered}" BackgroundColor="{StaticResource SurfaceElevatedDark}"
+                    StrokeThickness="0" StrokeShape="RoundRectangle 10" Padding="12,8">
+                <Label Text="{loc:Tr Vault_DraftRecoveredMessage}" FontSize="12.5"
+                       TextColor="{StaticResource Secondary}" />
+            </Border>
+
             <VerticalStackLayout Spacing="8">
                 <views:FieldLabelView Text="{loc:Tr ItemEditor_NameFieldLabel}" IsRequired="True" />
                 <Border BackgroundColor="{StaticResource SurfaceDark}" Stroke="{StaticResource BorderDarkBrush}"

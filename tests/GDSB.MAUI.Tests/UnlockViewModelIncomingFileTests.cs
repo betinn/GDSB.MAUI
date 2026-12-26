@@ -35,12 +35,12 @@ namespace GDSB.MAUI.Tests
             public Sut()
             {
                 Navigation = new InterruptibleNavigationService(NavigationService);
-                var biometricOptIn = new BiometricOptInCoordinator(BiometricUnlockService, AlertService, PreferencesService, LocalizationService);
+                var biometricOptIn = TestServices.OptIn(BiometricUnlockService, AlertService, PreferencesService, LocalizationService);
                 ViewModel = new UnlockViewModel(
                     new VaultAccess(ProfileFileService, VaultSessionService, IncomingVaultFileService),
                     FilePickerService,
                     Navigation,
-                    BiometricUnlockService,
+                    TestServices.Protections(BiometricUnlockService),
                     PreferencesService,
                     AlertService,
                     new UnlockOverlays(

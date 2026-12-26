@@ -90,7 +90,8 @@
                                     <Label Grid.Column="0" Text="{loc:Tr Protections_ClipboardClearLabel}"
                                            TextColor="{StaticResource TextPrimaryDark}" FontSize="14" VerticalOptions="Center" />
                                     <Switch Grid.Column="1" IsToggled="{Binding ClipboardClearEnabled}"
-                                            OnColor="{StaticResource Primary}" />
+                                            OnColor="{StaticResource Primary}"
+                                            SemanticProperties.Description="{loc:Tr Protections_ClipboardClearLabel}" />
                                 </Grid>
                                 <HorizontalStackLayout Spacing="8" IsVisible="{Binding ClipboardClearEnabled}">
                                     <controls:SelectableChip Text="{loc:Tr Protections_ClipboardChip20s}" Style="{StaticResource FilterChipStyle}"
@@ -112,12 +113,13 @@
                                     <Label Grid.Column="0" Text="{loc:Tr Protections_AutoLockLabel}"
                                            TextColor="{StaticResource TextPrimaryDark}" FontSize="14" VerticalOptions="Center" />
                                     <Switch Grid.Column="1" IsToggled="{Binding AutoLockEnabled}"
-                                            OnColor="{StaticResource Primary}" />
+                                            OnColor="{StaticResource Primary}"
+                                            SemanticProperties.Description="{loc:Tr Protections_AutoLockLabel}" />
                                 </Grid>
                                 <Label Text="{loc:Tr Protections_AutoLockWarning}"
                                        TextColor="{StaticResource Danger}" FontSize="12"
                                        IsVisible="{Binding AutoLockEnabled, Converter={StaticResource InvertedBoolConverter}}" />
-                                <HorizontalStackLayout Spacing="8" IsVisible="{Binding AutoLockEnabled}">
+                                <controls:WrapLayout IsVisible="{Binding AutoLockEnabled}">
                                     <controls:SelectableChip Text="{loc:Tr Protections_AutoLockChip1min}" Style="{StaticResource FilterChipStyle}"
                                             Command="{Binding SelectAutoLockMinutesCommand}" CommandParameter="1"
                                             IsSelected="{Binding AutoLockMinutes, Converter={StaticResource EqualsConverter}, ConverterParameter=1}" />
@@ -130,11 +132,142 @@
                                     <controls:SelectableChip Text="{loc:Tr Protections_AutoLockChip15min}" Style="{StaticResource FilterChipStyle}"
                                             Command="{Binding SelectAutoLockMinutesCommand}" CommandParameter="15"
                                             IsSelected="{Binding AutoLockMinutes, Converter={StaticResource EqualsConverter}, ConverterParameter=15}" />
-                                </HorizontalStackLayout>
+                                </controls:WrapLayout>
+                                <Label Text="{loc:Tr Protections_IdleLockHint}"
+                                       TextColor="{StaticResource TextSecondaryDark}" FontSize="12"
+                                       IsVisible="{Binding AutoLockEnabled}" />
                             </VerticalStackLayout>
 
                             <Button Text="{loc:Tr VaultSettings_SaveProtectionsButton}" Style="{StaticResource PrimaryActionButtonStyle}" HeightRequest="46"
                                     Command="{Binding SaveProtectionsCommand}" IsEnabled="{Binding CanInteract}" />
+
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <!-- Daqui até os backups nada depende de "Salvar proteções": vale na hora e fica
+                         neste aparelho, por isso mora em cartões próprios. -->
+                    <Border Style="{StaticResource CardBorderStyle}" Padding="22" StrokeShape="RoundRectangle 20">
+                        <VerticalStackLayout Spacing="18">
+
+                            <VerticalStackLayout Spacing="4">
+                                <Label Text="{loc:Tr Protections_ScreenOffLabel}"
+                                       IsVisible="{OnPlatform Android=True, Default=False}"
+                                       TextColor="{StaticResource TextPrimaryDark}" FontSize="14" />
+                                <Label Text="{loc:Tr Protections_SessionLockLabel}"
+                                       IsVisible="{OnPlatform Android=False, Default=True}"
+                                       TextColor="{StaticResource TextPrimaryDark}" FontSize="14" />
+                                <Label Text="{loc:Tr Protections_AlwaysOn}" FontFamily="OpenSansSemibold"
+                                       TextColor="{StaticResource Secondary}" FontSize="12" />
+                                <Label Text="{loc:Tr Protections_ScreenOffHint}"
+                                       TextColor="{StaticResource TextSecondaryDark}" FontSize="12" />
+                            </VerticalStackLayout>
+
+                            <BoxView HeightRequest="1" Color="{StaticResource BorderDark}" />
+
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                <VerticalStackLayout Grid.Column="0" Spacing="4" VerticalOptions="Center">
+                                    <Label Text="{loc:Tr Protections_BlockCaptureLabel}"
+                                           TextColor="{StaticResource TextPrimaryDark}" FontSize="14" />
+                                    <Label Text="{loc:Tr Protections_BlockCaptureHint}"
+                                           TextColor="{StaticResource TextSecondaryDark}" FontSize="12"
+                                           IsVisible="{Binding IsScreenProtectionSupported}" />
+                                    <Label Text="{loc:Tr Protections_AndroidOnly}"
+                                           TextColor="{StaticResource TextSecondaryDark}" FontSize="12"
+                                           IsVisible="{Binding IsScreenProtectionSupported, Converter={StaticResource InvertedBoolConverter}}" />
+                                </VerticalStackLayout>
+                                <Switch Grid.Column="1" IsToggled="{Binding BlockScreenCapture}"
+                                        IsVisible="{Binding IsScreenProtectionSupported}"
+                                        OnColor="{StaticResource Primary}"
+                                        SemanticProperties.Description="{loc:Tr Protections_BlockCaptureLabel}" />
+                            </Grid>
+
+                            <BoxView HeightRequest="1" Color="{StaticResource BorderDark}" />
+
+                            <VerticalStackLayout Spacing="4">
+                                <Label Text="{loc:Tr Protections_SensitiveCopyLabel}"
+                                       IsVisible="{OnPlatform Android=True, Default=False}"
+                                       TextColor="{StaticResource TextPrimaryDark}" FontSize="14" />
+                                <Label Text="{loc:Tr Protections_ClipboardHistoryLabel}"
+                                       IsVisible="{OnPlatform Android=False, Default=True}"
+                                       TextColor="{StaticResource TextPrimaryDark}" FontSize="14" />
+                                <Label Text="{loc:Tr Protections_AlwaysOn}" FontFamily="OpenSansSemibold"
+                                       TextColor="{StaticResource Secondary}" FontSize="12" />
+                            </VerticalStackLayout>
+
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <Border Style="{StaticResource CardBorderStyle}" Padding="22" StrokeShape="RoundRectangle 20">
+                        <VerticalStackLayout Spacing="14">
+
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                <Label Grid.Column="0" Text="{loc:Tr VaultSettings_BiometricLabel}"
+                                       TextColor="{StaticResource TextPrimaryDark}" FontSize="14" VerticalOptions="Center" />
+                                <Switch Grid.Column="1" IsToggled="{Binding IsBiometricOn}"
+                                        IsEnabled="{Binding CanToggleBiometric}"
+                                        OnColor="{StaticResource Primary}"
+                                        SemanticProperties.Description="{loc:Tr VaultSettings_BiometricLabel}" />
+                            </Grid>
+
+                            <Label Text="{Binding BiometricStatusText}"
+                                   TextColor="{StaticResource TextPrimaryDark}" FontSize="13"
+                                   IsVisible="{Binding HasBiometricStatusText}" />
+
+                            <!-- Fora do bloco da senha: a falha ao desligar aparece com ele fechado. -->
+                            <Label Text="{Binding BiometricErrorMessage}" TextColor="{StaticResource Danger}" FontSize="13"
+                                   IsVisible="{Binding HasBiometricErrorMessage}" />
+
+                            <VerticalStackLayout Spacing="10" IsVisible="{Binding IsAskingMasterPassword}">
+                                <Label Text="{loc:Tr VaultSettings_BiometricPasswordLabel}" Style="{StaticResource FieldLabelStyle}" />
+                                <Border BackgroundColor="{StaticResource SurfaceDark}" Stroke="{StaticResource BorderDarkBrush}"
+                                        StrokeShape="RoundRectangle 12" Padding="14,0" HeightRequest="48">
+                                    <Entry Text="{Binding BiometricPassword}" IsPassword="True"
+                                           TextColor="{StaticResource TextPrimaryDark}" PlaceholderColor="{StaticResource TextMutedDark}"
+                                           BackgroundColor="Transparent" VerticalOptions="Center"
+                                           ReturnCommand="{Binding ConfirmBiometricCommand}"
+                                           SemanticProperties.Description="{loc:Tr VaultSettings_BiometricPasswordLabel}" />
+                                </Border>
+                                <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                                    <Button Grid.Column="0" Text="{loc:Tr Common_Cancel}"
+                                            Style="{StaticResource SecondaryActionButtonStyle}"
+                                            Command="{Binding CancelBiometricCommand}" />
+                                    <Button Grid.Column="1" Text="{loc:Tr VaultSettings_BiometricConfirmButton}"
+                                            Style="{StaticResource PrimaryActionButtonStyle}" HeightRequest="46"
+                                            Command="{Binding ConfirmBiometricCommand}" />
+                                </Grid>
+                            </VerticalStackLayout>
+
+                            <VerticalStackLayout Spacing="8" IsVisible="{Binding ShowMasterPromptChoice}">
+                                <Label Text="{loc:Tr Protections_MasterPromptLabel}"
+                                       TextColor="{StaticResource TextPrimaryDark}" FontSize="14" />
+                                <controls:WrapLayout>
+                                    <controls:SelectableChip Text="{loc:Tr Protections_MasterPromptChipNever}" Style="{StaticResource FilterChipStyle}"
+                                            Command="{Binding SelectMasterPromptDaysCommand}" CommandParameter="0"
+                                            IsSelected="{Binding MasterPromptDays, Converter={StaticResource EqualsConverter}, ConverterParameter=0}" />
+                                    <controls:SelectableChip Text="{loc:Tr Protections_MasterPromptChip7}" Style="{StaticResource FilterChipStyle}"
+                                            Command="{Binding SelectMasterPromptDaysCommand}" CommandParameter="7"
+                                            IsSelected="{Binding MasterPromptDays, Converter={StaticResource EqualsConverter}, ConverterParameter=7}" />
+                                    <controls:SelectableChip Text="{loc:Tr Protections_MasterPromptChip15}" Style="{StaticResource FilterChipStyle}"
+                                            Command="{Binding SelectMasterPromptDaysCommand}" CommandParameter="15"
+                                            IsSelected="{Binding MasterPromptDays, Converter={StaticResource EqualsConverter}, ConverterParameter=15}" />
+                                    <controls:SelectableChip Text="{loc:Tr Protections_MasterPromptChip30}" Style="{StaticResource FilterChipStyle}"
+                                            Command="{Binding SelectMasterPromptDaysCommand}" CommandParameter="30"
+                                            IsSelected="{Binding MasterPromptDays, Converter={StaticResource EqualsConverter}, ConverterParameter=30}" />
+                                    <controls:SelectableChip Text="{loc:Tr Protections_MasterPromptChip90}" Style="{StaticResource FilterChipStyle}"
+                                            Command="{Binding SelectMasterPromptDaysCommand}" CommandParameter="90"
+                                            IsSelected="{Binding MasterPromptDays, Converter={StaticResource EqualsConverter}, ConverterParameter=90}" />
+                                </controls:WrapLayout>
+                            </VerticalStackLayout>
+
+                            <!-- O Windows Hello não informa cadastro novo ao app: a promessa é só do Android. -->
+                            <VerticalStackLayout IsVisible="{Binding CanToggleBiometric}">
+                                <Label Text="{loc:Tr VaultSettings_BiometricNewFingerprintHint}"
+                                       IsVisible="{OnPlatform Android=True, Default=False}"
+                                       TextColor="{StaticResource TextSecondaryDark}" FontSize="12" />
+                                <Label Text="{loc:Tr VaultSettings_BiometricNewFingerprintWindowsHint}"
+                                       IsVisible="{OnPlatform Android=False, Default=True}"
+                                       TextColor="{StaticResource TextSecondaryDark}" FontSize="12" />
+                            </VerticalStackLayout>
 
                         </VerticalStackLayout>
                     </Border>

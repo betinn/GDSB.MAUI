@@ -128,6 +128,39 @@ namespace GDSB.MAUI.ViewModels
         public void HideSecrets() => IsPasswordHidden = true;
 #pragma warning restore S2325
 
+        internal EditorDraft Capture(bool isNewItem) => new()
+        {
+            Original = isNewItem ? null : new SecretBox
+            {
+                BoxName = _original.BoxName,
+                Url = _original.Url,
+                User = _original.User,
+                Pass = _original.Pass,
+                Obs = _original.Obs,
+                Favorito = _original.Favorito,
+            },
+            Name = Name,
+            Url = Url,
+            User = User,
+            Password = Password,
+            Obs = Obs,
+            Favorito = Favorito,
+        };
+
+        // Escreve em propriedades geradas por [ObservableProperty], que o Sonar não vê como dado de
+        // instância (S2325).
+#pragma warning disable S2325
+        internal void Restore(EditorDraft draft)
+        {
+            Name = draft.Name;
+            Url = draft.Url;
+            User = draft.User;
+            Password = draft.Password;
+            Obs = draft.Obs;
+            Favorito = draft.Favorito;
+        }
+#pragma warning restore S2325
+
         internal bool Validate()
         {
             if (string.IsNullOrWhiteSpace(Name))

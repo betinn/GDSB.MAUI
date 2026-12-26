@@ -29,8 +29,8 @@ para PR cuja base é `seis-propostas/**`.
 |---|------|----------|--------|-----|
 | 1 | Abrir cofre com qualquer MIME, por seletor e por "Abrir com" | correção | ✅ aberto | [betinn/GDSB.MAUI#39](https://github.com/betinn/GDSB.MAUI/pull/39) |
 | 2 | Lista que abre, mostra e acha | M1 | ✅ aberto | [betinn/GDSB.MAUI#40](https://github.com/betinn/GDSB.MAUI/pull/40) |
-| 3 | Editor que ajuda e não perde trabalho | M2 | 🔨 | — |
-| 4 | Bloqueio de verdade | M4 | — | — |
+| 3 | Editor que ajuda e não perde trabalho | M2 | ✅ aberto | [betinn/GDSB.MAUI#41](https://github.com/betinn/GDSB.MAUI/pull/41) |
+| 4 | Bloqueio de verdade | M4 | ✅ aberto | [betinn/GDSB.MAUI#42](https://github.com/betinn/GDSB.MAUI/pull/42) |
 | 5 | Cópia que sobrevive ao aparelho | M5 | — | — |
 | 6 | Avisar antes de sobrescrever | N4 | — | — |
 | 7 | Excluir com volta (lixeira) | M3 | — | — |
@@ -102,6 +102,18 @@ antigo. **Nunca abrir, mover ou gravar um cofre real do dono**: teste usa cofre 
 - "Impedir capturas", intervalo da senha mestra e estado da biometria ficam em `Preferences`, não no
   `.GDSBX`: só a fase 7 muda o que é gravado no arquivo.
 - Pedido periódico da senha mestra: padrão "Nunca"; quem atualiza não vê nada novo.
+- O bloqueio espera a gravação em andamento (`WriteGate`), guarda o rascunho do editor em memória
+  (`EditorDraftStore`) e só então encerra a sessão. No Android nada navega com o app em segundo
+  plano: quem bloqueia é a volta. No Windows o cofre fecha mesmo minimizado, porque a janela pode
+  reaparecer sem ser ativada (Win+D).
+- A contagem de tela apagada começa ao mandar abrir, criar ou restaurar (`TrackOpening`), antes de o
+  arquivo ser lido: nuvem lenta mais tela apagada abriria o cofre sem ninguém na frente.
+- Depois do bloqueio o cofre continua escolhido na tela de senha (`LockNotice.File`): ter de procurar
+  o arquivo a cada 2 minutos faria a pessoa desligar a proteção.
+- Bloqueio sem ninguém por perto não pede biometria sozinho: reconhecimento facial reabriria o cofre.
+- A cópia no Windows não usa `Clipboard.Flush`: ele deixaria a senha colável depois de fechar o app.
+- Seletor do sistema aberto segura a contagem de parado por até 15 minutos (`PauseIdleCount`).
+- Captura de tela no Windows não é oferecida: a miniatura do Alt+Tab continuaria mostrando o cofre.
 
 **Fase 5 — backups**
 - Um por hora: entre gravações da mesma hora, a versão mais recente **substitui** a anterior, mas só

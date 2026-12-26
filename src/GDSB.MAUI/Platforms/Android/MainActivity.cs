@@ -4,6 +4,7 @@ using Android.Content.PM;
 using Android.OS;
 using Android.Views;
 using GDSB.MAUI.Platforms.Android;
+using GDSB.MAUI.Services;
 
 namespace GDSB.MAUI
 {
@@ -67,7 +68,37 @@ namespace GDSB.MAUI
         public override void OnWindowFocusChanged(bool hasFocus)
         {
             base.OnWindowFocusChanged(hasFocus);
+
+            if (!hasFocus)
+                SecureWindows.FollowActivity(this);
+
             WindowFocusChanged?.Invoke(hasFocus);
+        }
+
+        private IIdleLockService? _idleLockService;
+
+        private IIdleLockService? IdleLock =>
+            _idleLockService ??= IPlatformApplication.Current?.Services.GetService<IIdleLockService>();
+
+        // Toque, tecla (inclusive o voltar) e mouse reiniciam a contagem de inatividade; o evento
+        // segue o caminho dele.
+        public override bool DispatchTouchEvent(MotionEvent? ev)
+        {
+            IdleLock?.NotifyActivity();
+            return base.DispatchTouchEvent(ev);
+        }
+
+        public override bool DispatchKeyEvent(KeyEvent? e)
+        {
+            IdleLock?.NotifyActivity();
+            return base.DispatchKeyEvent(e);
+        }
+
+        // Roda e ponteiro do mouse, que não passam pelo toque.
+        public override bool DispatchGenericMotionEvent(MotionEvent? ev)
+        {
+            IdleLock?.NotifyActivity();
+            return base.DispatchGenericMotionEvent(ev);
         }
 
         protected override void OnCreate(Bundle? savedInstanceState)
@@ -78,6 +109,10 @@ namespace GDSB.MAUI
             // UnlockPage o retira ao aparecer.
             if (savedInstanceState is null && Intent is { } intent && !intent.Flags.HasFlag(ActivityFlags.LaunchedFromHistory))
                 IncomingVaultIntent.Publish(this, intent);
+
+            // Antes do primeiro quadro, para o cofre nunca aparecer numa captura ou nos recentes.
+            if (IPlatformApplication.Current?.Services.GetService<IScreenProtectionService>() is { IsEnabled: true })
+                Window?.AddFlags(WindowManagerFlags.Secure);
 
             base.OnCreate(savedInstanceState);
         }
