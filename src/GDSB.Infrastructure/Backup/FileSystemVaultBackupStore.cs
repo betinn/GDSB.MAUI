@@ -33,7 +33,7 @@ namespace GDSB.Infrastructure.Backup
         // real da máquina.
         private readonly Func<DateTime> _utcNow = utcNow ?? (() => DateTime.UtcNow);
 
-        private readonly object _sync = new();
+        private readonly Lock _sync = new();
 
         // Cópias transitórias de gravações em andamento. Uma .pending que não está aqui sobrou de um
         // processo que morreu e vira backup.
@@ -633,8 +633,12 @@ namespace GDSB.Infrastructure.Backup
         {
             var stem = fileName[..^suffix.Length];
             var candidate = fileName;
-            for (var attempt = 2; IsTaken(Path.Combine(folder, candidate)); attempt++)
+            var attempt = 1;
+            while (IsTaken(Path.Combine(folder, candidate)))
+            {
+                attempt++;
                 candidate = $"{stem} ({attempt}){suffix}";
+            }
 
             return candidate;
         }

@@ -33,11 +33,11 @@ namespace GDSB.MAUI.Services
             ArgumentNullException.ThrowIfNull(oneDriveFolders);
 
             var segments = fullPath.Split('\\', StringSplitOptions.RemoveEmptyEntries);
-            var fileName = segments.Length == 0 ? string.Empty : segments[^1];
+            var fileName = segments.LastOrDefault(string.Empty);
 
             if (fullPath.StartsWith(@"\\", StringComparison.Ordinal))
             {
-                var server = segments.Length == 0 ? string.Empty : segments[0];
+                var server = segments.FirstOrDefault(string.Empty);
                 return IsThisMachine(server, machineName)
                     ? new(string.Empty, false, fileName)
                     : new(server, true, fileName);
@@ -47,21 +47,24 @@ namespace GDSB.MAUI.Services
             if (isExternalDisk || driveType is DriveType.Removable or DriveType.Network or DriveType.CDRom)
                 return new(root, true, fileName);
 
-            if (oneDriveFolders.Any(folder => IsUnder(fullPath, folder)))
-                return new("OneDrive", null, fileName);
-
-            if (string.Equals(volumeLabel, GoogleDriveName, StringComparison.OrdinalIgnoreCase))
-                return new(GoogleDriveName, null, fileName);
-
-            foreach (var folder in segments.SkipLast(1))
-            {
-                if (SyncedFolders.TryGetValue(folder, out var service))
-                    return new(service, null, fileName);
-            }
+            if (SyncServiceOf(fullPath, segments.SkipLast(1), volumeLabel, oneDriveFolders) is { } service)
+                return new(service, null, fileName);
 
             return driveType is DriveType.Fixed or DriveType.Ram
                 ? new(string.Empty, false, fileName)
                 : new(string.Empty, null, fileName);
+        }
+
+        private static string? SyncServiceOf(
+            string fullPath, IEnumerable<string> folders, string? volumeLabel, IReadOnlyList<string?> oneDriveFolders)
+        {
+            if (oneDriveFolders.Any(folder => IsUnder(fullPath, folder)))
+                return "OneDrive";
+
+            if (string.Equals(volumeLabel, GoogleDriveName, StringComparison.OrdinalIgnoreCase))
+                return GoogleDriveName;
+
+            return folders.Select(folder => SyncedFolders.GetValueOrDefault(folder)).FirstOrDefault(service => service is not null);
         }
 
         /// <summary>Só caminho com letra de unidade tem disco para consultar; o de rede não.</summary>

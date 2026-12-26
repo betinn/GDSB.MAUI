@@ -209,7 +209,9 @@ namespace GDSB.MAUI.ViewModels
         }
 
         /// <summary>A View chama ao sair da tela: a senha digitada não fica no campo.</summary>
+#pragma warning disable S2325 // falso positivo: TestPassword é de instância, gerada pelo [ObservableProperty]
         public void ClearSecrets() => TestPassword = string.Empty;
+#pragma warning restore S2325
 
         [RelayCommand(CanExecute = nameof(CanInteract))]
         private async Task SaveCopyAsync()
@@ -242,7 +244,7 @@ namespace GDSB.MAUI.ViewModels
                     IsSavingCopy = true;
                     var (result, staysOnDevice) = await Task.Run(() => CopyAndRecord(vault, profile, destination));
                     Refresh();
-                    Show(result, staysOnDevice);
+                    ShowCopy(result, staysOnDevice);
                 }
             }
             catch (Exception)
@@ -315,7 +317,7 @@ namespace GDSB.MAUI.ViewModels
         }
 
         // staysOnDevice é da cópia de agora: o estado pode continuar sendo o de uma anterior, de fora.
-        private void Show(VaultCopyResult result, bool staysOnDevice)
+        private void ShowCopy(VaultCopyResult result, bool staysOnDevice)
         {
             var message = Localization.Get(result.Status switch
             {
@@ -344,12 +346,15 @@ namespace GDSB.MAUI.ViewModels
                 result.Succeeded);
         }
 
+        // S2325 é falso positivo: a propriedade é de instância, gerada pelo [ObservableProperty], que o Sonar não vê.
+#pragma warning disable S2325
         private void ShowSaveResult(string title, string message, bool success)
         {
             SaveResultTitle = title;
             IsSaveSuccess = success;
             SaveResultText = message;
         }
+#pragma warning restore S2325
 
         [RelayCommand(CanExecute = nameof(CanInteract))]
         private async Task PickCopyToTestAsync()
@@ -427,7 +432,7 @@ namespace GDSB.MAUI.ViewModels
                 if (_testLocation != location || _isLocking)
                     return;
 
-                Show(result);
+                ShowTest(result);
             }
             catch (Exception)
             {
@@ -440,7 +445,7 @@ namespace GDSB.MAUI.ViewModels
             }
         }
 
-        private void Show(VaultCopyTestResult result)
+        private void ShowTest(VaultCopyTestResult result)
         {
             var opened = result.Status == VaultCopyTestStatus.Opened;
             var message = result.Status switch
@@ -478,11 +483,13 @@ namespace GDSB.MAUI.ViewModels
             return $"{message} {fewer}";
         }
 
+#pragma warning disable S2325 // falso positivo, como em ShowSaveResult
         private void ShowTestResult(string message, bool success)
         {
             IsTestSuccess = success;
             TestResultText = message;
         }
+#pragma warning restore S2325
 
         private void NotifyCanInteract()
         {

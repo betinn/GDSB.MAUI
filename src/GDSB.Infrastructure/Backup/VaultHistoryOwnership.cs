@@ -25,7 +25,7 @@ namespace GDSB.Infrastructure.Backup
             _owners[location] = isOwner ? opened : null;
         }
 
-        // Depois daqui, todo backup próprio do endereço é de profile. O que está no arquivo agora não entra
+        // Depois daqui, os backups próprios do endereço são de profile. O que está no arquivo agora não entra
         // na conta: a sincronização pode tê-lo trocado depois de profile sair dele. Lança se não der para
         // separar os backups de outro.
         public void Claim(string location, Profile profile, string password)
@@ -98,7 +98,7 @@ namespace GDSB.Infrastructure.Backup
 
         // Abrir um backup custa a derivação da chave: no máximo uma vez por endereço.
         private bool IsOwner(string location, Profile profile, string password) =>
-            _owners.GetOrAdd(location, _ => ReadNewest(location, password))?.IsSameVault(profile) == true;
+            _owners.GetOrAdd(location, address => ReadNewest(address, password))?.IsSameVault(profile) == true;
 
         private SeenVault? ReadNewest(string location, string password)
         {

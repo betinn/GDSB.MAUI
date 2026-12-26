@@ -473,16 +473,26 @@ namespace GDSB.Infrastructure.Tests.Backup
             PutUnlisted(FolderOfOrigin, "minha");
             Tick();
             var asked = 0;
-            void SaveAsking(string content)
+            void SaveAsking(string content, Action whileAsking)
             {
                 Tick();
                 var stored = _sut.Store(Origin, VaultName, Bytes(content), VaultBackupKind.Rolling, BackupStoreMode.Keep);
-                _sut.Commit(stored, new BackupRetentionPolicy(BackupRetentionMode.Count, 2, 5), _ => ++asked > 0);
+                _sut.Commit(stored, new BackupRetentionPolicy(BackupRetentionMode.Count, 2, 5), _ =>
+                {
+                    whileAsking();
+                    return ++asked > 0;
+                });
             }
 
-            using (new FileStream(locked.Id, FileMode.Open, FileAccess.Read, FileShare.Read))
-                Assert.ThrowsAny<IOException>(() => SaveAsking("nova 1"));
-            SaveAsking("nova 2");
+            // Um arquivo aberto só resiste a ser apagado no Windows; uma pasta no lugar dele resiste em qualquer sistema.
+            Assert.Throws<UnauthorizedAccessException>(() => SaveAsking("nova 1", () =>
+            {
+                File.Delete(locked.Id);
+                Directory.CreateDirectory(locked.Id);
+            }));
+            Directory.Delete(locked.Id);
+            File.WriteAllText(locked.Id, "travada");
+            SaveAsking("nova 2", () => { });
 
             Assert.Equal(1, asked);
             Assert.Equal(2, _sut.List().Count);
