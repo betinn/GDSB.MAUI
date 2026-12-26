@@ -128,17 +128,20 @@ namespace GDSB.MAUI.ViewModels
         public void HideSecrets() => IsPasswordHidden = true;
 #pragma warning restore S2325
 
+        /// <summary>Cópia do item como estava gravado quando a edição começou.</summary>
+        internal SecretBox Original() => new()
+        {
+            BoxName = _original.BoxName,
+            Url = _original.Url,
+            User = _original.User,
+            Pass = _original.Pass,
+            Obs = _original.Obs,
+            Favorito = _original.Favorito,
+        };
+
         internal EditorDraft Capture(bool isNewItem) => new()
         {
-            Original = isNewItem ? null : new SecretBox
-            {
-                BoxName = _original.BoxName,
-                Url = _original.Url,
-                User = _original.User,
-                Pass = _original.Pass,
-                Obs = _original.Obs,
-                Favorito = _original.Favorito,
-            },
+            Original = isNewItem ? null : Original(),
             Name = Name,
             Url = Url,
             User = User,

@@ -1,7 +1,9 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GDSB.Domain.Entities;
+using GDSB.Domain.Exceptions;
 using GDSB.Domain.Interfaces;
+using GDSB.Domain.Merge;
 using GDSB.MAUI.Constants;
 using GDSB.MAUI.Localization;
 using GDSB.MAUI.Services;
@@ -21,6 +23,7 @@ namespace GDSB.MAUI.ViewModels
         private readonly IIdleLockService _idleLockService;
         private readonly EditorDraftStore _drafts;
         private readonly ExternalCopyTracker _externalCopies;
+        private readonly IIncomingVaultFileService _incomingFiles;
         private readonly WriteGate _writes = new();
 
         // O bloqueio começou: nada mais grava, pergunta ou leva a outra tela.
@@ -28,6 +31,9 @@ namespace GDSB.MAUI.ViewModels
 
         private Profile? _profile;
         private OpenVault? _vault;
+
+        // O cofre cujas recargas esta tela está acompanhando.
+        private OpenVault? _followedVault;
 
         // O item em edição é guardado à parte da seleção: a busca ou o filtro podem tirá-lo da
         // lista sem que a edição deixe de ser dele. Null com IsEditingItem é um item novo.
@@ -40,24 +46,26 @@ namespace GDSB.MAUI.ViewModels
 
         public VaultViewModel(
             VaultInteractions interactions,
-            IProfileFileService profileFileService,
+            VaultAccess vaultAccess,
             INavigationService navigationService,
             VaultLifecycle lifecycle,
             ILocalizationService localizationService,
             ItemEditorViewModel editor,
-            ExternalCopyTracker externalCopies)
+            VaultConflictViewModel conflict)
             : base(localizationService)
         {
             _clipboardService = interactions.ClipboardService;
             _alertService = interactions.AlertService;
             _appLauncherService = interactions.AppLauncherService;
-            _profileFileService = profileFileService;
+            _profileFileService = vaultAccess.ProfileFileService;
             _navigationService = navigationService;
             _vaultSessionService = lifecycle.VaultSessionService;
             _idleLockService = lifecycle.IdleLockService;
             _drafts = lifecycle.Drafts;
             Editor = editor;
-            _externalCopies = externalCopies;
+            _externalCopies = vaultAccess.ExternalCopies;
+            _incomingFiles = vaultAccess.IncomingVaultFileService;
+            Conflict = conflict;
             // O teclado virtual do Android não passa pelos toques da janela: digitar conta aqui.
             Editor.PropertyChanged += (_, _) => _idleLockService.NotifyActivity();
         }
@@ -249,7 +257,7 @@ namespace GDSB.MAUI.ViewModels
 
         public string EditorHeaderInitial => HeaderBox is { } box ? SecretBoxItemViewModel.InitialOf(box) : "+";
 
-        private SecretBox? HeaderBox => IsEditingItem ? _editingBox : SelectedItem?.Box;
+        private SecretBox? HeaderBox => IsEditingItem ? _editingBox ?? _orphanOriginal : SelectedItem?.Box;
 
         public bool HasSearchText => !string.IsNullOrEmpty(SearchText);
 #pragma warning restore S2325
@@ -263,42 +271,55 @@ namespace GDSB.MAUI.ViewModels
                 RefreshItems();
             }
 
-            _vault = OpenVault.From(query, _vault);
+            _vault = OpenVault.From(query, _vault, Conflict.Clock);
 
             if (_profile is null || _vault is null)
                 return;
 
+            _vault.TrackBaseline(_profile);
             FollowSession();
 
             if (_drafts.Take(_vault.Location) is { } draft)
                 Recover(draft);
+
+            NotesRestore = ShowKeptNotesAsync();
+
+            if (!Conflict.IsOpen && _drafts.Pending(_vault.Location) is { } pending)
+                ConflictRestore = ShowConflictAsync(pending);
         }
 
         /// <summary>Guarda em memória o que está no editor e ainda não foi gravado.</summary>
         public void CaptureDraft()
         {
-            if (_vault is not null && IsEditingItem && Editor.IsDirty)
-                _drafts.Save(_vault.Location, Editor.Capture(isNewItem: _editingBox is null));
+            // Com o aviso de conflito aberto sobre o editor, o digitado já está na pendência.
+            if (_vault is not null && IsEditingItem && Editor.IsDirty && !_conflictOwnsEditor)
+                _drafts.Save(_vault.Location, Editor.Capture(isNewItem: _editingBox is null && _orphanOriginal is null));
         }
 
         // Sem o item como estava, o rascunho volta como item novo: nunca é descartado.
         private void Recover(EditorDraft draft)
         {
-            var box = draft.Original is { } original
-                ? _profile?.Boxes.FirstOrDefault(b => SameContent(b, original))
-                : null;
+            var box = draft.Original is { } original ? Match(original) : null;
 
             StartEdit(box is null ? null : Items.FirstOrDefault(i => i.Box == box));
+            if (box is null && draft.Original is { } gone)
+            {
+                _orphanOriginal = gone;
+                Editor.Load(gone);
+                OnPropertyChanged(nameof(EditorHeaderTitle));
+                OnPropertyChanged(nameof(EditorHeaderInitial));
+            }
+
             Editor.Restore(draft);
             IsDraftRecovered = true;
         }
 
         private static bool SameContent(SecretBox stored, SecretBox snapshot) =>
-            (stored.BoxName ?? string.Empty) == snapshot.BoxName
-            && (stored.Url ?? string.Empty) == snapshot.Url
-            && (stored.User ?? string.Empty) == snapshot.User
-            && (stored.Pass ?? string.Empty) == snapshot.Pass
-            && (stored.Obs ?? string.Empty) == snapshot.Obs
+            (stored.BoxName ?? string.Empty) == (snapshot.BoxName ?? string.Empty)
+            && (stored.Url ?? string.Empty) == (snapshot.Url ?? string.Empty)
+            && (stored.User ?? string.Empty) == (snapshot.User ?? string.Empty)
+            && (stored.Pass ?? string.Empty) == (snapshot.Pass ?? string.Empty)
+            && (stored.Obs ?? string.Empty) == (snapshot.Obs ?? string.Empty)
             && stored.Favorito == snapshot.Favorito;
 
         // Os serviços são singletons: a assinatura vale só enquanto o cofre está aberto, senão este
@@ -308,12 +329,16 @@ namespace GDSB.MAUI.ViewModels
             StopFollowingSession();
             _idleLockService.Locking += OnLocking;
             _vaultSessionService.Changed += OnSessionChanged;
+            _followedVault = _vault;
+            _followedVault!.Reloaded += OnVaultReloaded;
         }
 
         private void StopFollowingSession()
         {
             _idleLockService.Locking -= OnLocking;
             _vaultSessionService.Changed -= OnSessionChanged;
+            if (_followedVault is not null)
+                _followedVault.Reloaded -= OnVaultReloaded;
         }
 
         private void OnSessionChanged(object? sender, EventArgs e)
@@ -325,6 +350,11 @@ namespace GDSB.MAUI.ViewModels
         private void OnLocking(object? sender, LockingEventArgs e)
         {
             _isLocking = true;
+            _vault?.Freeze();
+            if (Conflict.IsChoosingDestination)
+                e.ReportSaveAsInterrupted();
+
+            Conflict.Lock();
             e.Defer(PrepareForLockAsync());
         }
 
@@ -332,7 +362,15 @@ namespace GDSB.MAUI.ViewModels
         {
             HideSecrets();
             await _writes.Pending;
+            await Conflict.Pending;
             CaptureDraft();
+
+            // Mesmo que o aviso tenha achado essa versão inteira no arquivo: ele pode ter mudado de novo
+            // desde então.
+            if (Conflict.IsOpen && _vault is { IsBaselineKept: false } vault)
+                await KeepBaselineAsync(vault);
+
+            Conflict.Close();
         }
 
         // Idem justificativa de S2325 acima - escreve em IsWideLayout ([ObservableProperty]).
@@ -350,11 +388,11 @@ namespace GDSB.MAUI.ViewModels
         /// <summary>
         /// A View pergunta antes de fechar a janela. Devolve false quando o fechamento tem de
         /// esperar: há alteração não salva (a pergunta abre e, respondida, dispara
-        /// CloseAppRequested) ou o arquivo está sendo gravado.
+        /// CloseAppRequested), o arquivo está sendo gravado ou o aviso de conflito está aberto.
         /// </summary>
         public bool CanCloseApp()
         {
-            if (IsBusy)
+            if (IsBusy || Conflict.IsOpen)
                 return false;
 
             if (!IsEditingItem || !Editor.IsDirty)
@@ -453,10 +491,10 @@ namespace GDSB.MAUI.ViewModels
             OnPropertyChanged(nameof(CanInteract));
         }
 
-        private void RefreshItems()
-        {
-            var selectedBox = IsEditingItem ? _editingBox : SelectedItem?.Box;
+        private void RefreshItems() => RefreshItems(IsEditingItem ? _editingBox : SelectedItem?.Box);
 
+        private void RefreshItems(SecretBox? selectedBox)
+        {
             Items.Clear();
             if (_profile is null)
                 return;
@@ -494,7 +532,8 @@ namespace GDSB.MAUI.ViewModels
         [RelayCommand]
         private Task GoBackAsync()
         {
-            if (IsBusy)
+            // O aviso de conflito só sai por uma das três ações.
+            if (IsBusy || Conflict.IsOpen)
                 return Task.CompletedTask;
 
             // Voltar com a pergunta aberta é "Continuar editando".
@@ -562,7 +601,7 @@ namespace GDSB.MAUI.ViewModels
         // acontece com o editor depende de a gravação dar certo.
         private Task LeaveEditorAsync(Func<Task> exit)
         {
-            if (IsBusy)
+            if (IsBusy || Conflict.IsOpen)
                 return Task.CompletedTask;
 
             if (IsEditingItem && Editor.IsDirty)
@@ -589,6 +628,7 @@ namespace GDSB.MAUI.ViewModels
         {
             KeepEditing();
             IsDraftRecovered = false;
+            _orphanOriginal = null;
 
             if (!IsEditingItem)
                 return;
@@ -618,6 +658,7 @@ namespace GDSB.MAUI.ViewModels
 
         private void StartEdit(SecretBoxItemViewModel? item)
         {
+            _orphanOriginal = null;
             _editingBox = item?.Box;
             SelectedItem = item;
             Editor.Load(_editingBox);
@@ -626,44 +667,55 @@ namespace GDSB.MAUI.ViewModels
             IsEditorOpen = true;
         }
 
-        // A ação pendente pode rodar depois de a lista ter sido recriada.
-        private SecretBoxItemViewModel Current(SecretBoxItemViewModel item) =>
-            Items.FirstOrDefault(i => i.Box == item.Box) ?? item;
+        // A ação pendente pode rodar depois de a lista ter sido recriada, ou o conteúdo recarregado.
+        private SecretBoxItemViewModel? Current(SecretBoxItemViewModel item)
+        {
+            var box = _profile?.Boxes.Contains(item.Box) == true ? item.Box : Match(item.Box);
+            if (box is null)
+                return null;
+
+            return Items.FirstOrDefault(i => i.Box == box) ?? new SecretBoxItemViewModel(box, this);
+        }
 
         /// <summary>
-        /// Devolve true só se o cofre foi realmente gravado em disco. Se não foi, "undo" devolve a
-        /// memória ao que está no arquivo antes de qualquer aviso aparecer. "onSaved" roda antes de
-        /// um bloqueio em espera prosseguir. "favoriteOnly" é a alteração sem valor de histórico: não
-        /// gera backup nem conta como alteração sem cópia.
+        /// "apply" faz a alteração em memória, já protegida de uma recarga. Devolve true só se o cofre
+        /// foi realmente gravado em disco; se não foi, a memória volta ao que está no arquivo antes de
+        /// qualquer aviso aparecer.
         /// </summary>
-        private async Task<bool> PersistAsync(Action undo, Action onSaved, bool favoriteOnly = false)
+        private async Task<bool> PersistAsync(Func<AppliedChange> apply)
         {
-            if (_profile is null || _vault is null || _isLocking)
-            {
-                undo();
+            if (_profile is not { } profile || _vault is not { } vault || _isLocking)
                 return false;
-            }
 
+            AppliedChange change;
             var saved = false;
+            IReadOnlyList<VaultChange>? refused = null;
             using (_writes.Enter())
+            using (vault.BeginChange())
             {
+                change = apply();
                 IsBusy = true;
                 try
                 {
-                    var vault = _vault;
-                    var profile = _profile;
-                    var options = favoriteOnly ? SaveOptions.Transient : null;
-                    await Task.Run(() => vault.Write(secret =>
-                    {
-                        _profileFileService.Save(vault.Location, profile, secret, options);
-                        if (!favoriteOnly)
-                            _externalCopies.RecordChange(vault.Location);
-                    }));
+                    await Task.Run(() => WriteToVault(vault, profile, change.FavoriteOnly));
                     saved = true;
+                }
+                catch (VaultChangedOutsideException)
+                {
+                    // Antes de desfazer: é o que a pessoa queria gravar.
+                    refused = VaultMerge.Diff(vault.Baseline, profile.Boxes);
+                    change.Undo();
+
+                    // Aqui dentro, para um bloqueio em espera já encontrar a pendência guardada.
+                    if (!change.FavoriteOnly || _isLocking)
+                        KeepRefused(refused, change.AfterMerge);
+
+                    if (_isLocking)
+                        await KeepBaselineAsync(vault);
                 }
                 catch (Exception)
                 {
-                    undo();
+                    change.Undo();
                 }
                 finally
                 {
@@ -671,15 +723,37 @@ namespace GDSB.MAUI.ViewModels
                 }
 
                 if (saved)
-                    onSaved();
+                    change.OnSaved();
             }
 
-            // Bloqueando, o rascunho guarda o que não gravou: um aviso aqui seguraria o bloqueio.
-            if (!saved && !_isLocking)
-                await _alertService.DisplayAlertAsync(null, Localization.Get("Vault_GenericSaveErrorMessage"), Localization.Get("Common_Ok"));
+            // Bloqueando, o rascunho ou a pendência guardam o que não gravou: um aviso aqui seguraria
+            // o bloqueio.
+            if (saved || _isLocking)
+                return saved;
 
-            return saved;
+            if (refused is not null)
+                return await ResolveRefusedAsync(refused, change);
+
+            await _alertService.DisplayAlertAsync(null, Localization.Get("Vault_GenericSaveErrorMessage"), Localization.Get("Common_Ok"));
+            return false;
         }
+
+        private void WriteToVault(OpenVault vault, Profile profile, bool favoriteOnly) =>
+            vault.Write(profile, favoriteOnly ? SaveBackup.Transient : SaveBackup.Default, (secret, options) =>
+            {
+                var signature = _profileFileService.Save(vault.Location, profile, secret, options);
+                if (!favoriteOnly)
+                    _externalCopies.RecordChange(vault.Location);
+
+                return signature;
+            });
+
+        // Uma alteração já feita em memória. OnSaved roda antes de um bloqueio em espera prosseguir.
+        // FavoriteOnly é a alteração sem valor de histórico: não gera backup nem conta como alteração
+        // sem cópia. AfterMerge só vem do editor: é o que resta fazer se a gravação esperar pelo aviso
+        // de conflito.
+        private sealed record AppliedChange(
+            Action Undo, Action OnSaved, bool FavoriteOnly = false, Func<Task>? AfterMerge = null);
 
         [RelayCommand]
         private void SetFilterAll() => FilterFavoritesOnly = false;
@@ -690,20 +764,22 @@ namespace GDSB.MAUI.ViewModels
         [RelayCommand]
         private async Task ToggleFavoriteAsync(SecretBoxItemViewModel item)
         {
-            if (IsBusy)
+            var box = item.Box;
+            if (IsBusy || Conflict.IsOpen || _profile?.Boxes.Contains(box) != true)
                 return;
 
-            var box = item.Box;
-            box.Favorito = !box.Favorito;
-
-            await PersistAsync(
-                () => box.Favorito = !box.Favorito,
-                () =>
-                {
-                    if (box == _editingBox)
-                        Editor.SyncFavorite(box.Favorito);
-                },
-                favoriteOnly: true);
+            await PersistAsync(() =>
+            {
+                box.Favorito = !box.Favorito;
+                return new AppliedChange(
+                    () => box.Favorito = !box.Favorito,
+                    () =>
+                    {
+                        if (box == _editingBox)
+                            Editor.SyncFavorite(box.Favorito);
+                    },
+                    FavoriteOnly: true);
+            });
 
             RefreshItems();
         }
@@ -717,7 +793,10 @@ namespace GDSB.MAUI.ViewModels
 
             return LeaveEditorAsync(() =>
             {
-                SelectedItem = Current(item);
+                if (Current(item) is not { } target)
+                    return Task.CompletedTask;
+
+                SelectedItem = target;
                 HideSecrets();
                 IsConfirmingDelete = false;
                 IsEditorOpen = true;
@@ -740,7 +819,9 @@ namespace GDSB.MAUI.ViewModels
 
             return LeaveEditorAsync(() =>
             {
-                StartEdit(Current(item));
+                if (Current(item) is { } target)
+                    StartEdit(target);
+
                 return Task.CompletedTask;
             });
         }
@@ -758,7 +839,7 @@ namespace GDSB.MAUI.ViewModels
         // do lugar antes de qualquer espera: roda no máximo uma vez, e é esquecida se não salvar.
         private async Task SaveEditorAsync()
         {
-            if (IsBusy || !IsEditingItem)
+            if (IsBusy || Conflict.IsOpen || !IsEditingItem || _profile is null)
                 return;
 
             var exit = _pendingExit;
@@ -768,60 +849,145 @@ namespace GDSB.MAUI.ViewModels
             if (!Editor.Validate())
                 return;
 
-            var existing = _editingBox;
-            var box = existing ?? new SecretBox();
-            var before = existing is null ? null : Copy(existing);
             var copiesPassword = Editor.HasPasswordChanged;
+            EditedItem? edit = null;
+            SecretBox? typed = null;
 
-            Editor.ApplyTo(box);
-            if (existing is null)
-                _profile?.Boxes.Add(box);
+            var saved = await PersistAsync(() =>
+            {
+                var applied = ApplyEditor(_profile.Boxes);
 
-            var saved = await PersistAsync(
-                () => UndoEdit(box, before),
-                () =>
-                {
-                    IsEditorOpen = false;
-                    RefreshItems();
-                    EndEdit();
-                },
-                favoriteOnly: before is not null && ItemEditorViewModel.SameContentButFavorite(before, box));
+                // Cópia: se a gravação for recusada, o item volta ao que era.
+                var copy = Copy(applied.Box);
+                edit = applied;
+                typed = copy;
+                return new AppliedChange(
+                    applied.Undo,
+                    () =>
+                    {
+                        _drafts.KeepNotes(_vault!.Location, applied.Notes);
+                        IsEditorOpen = false;
+                        RefreshItems();
+                        EndEdit();
+                    },
+                    applied.FavoriteOnly,
+                    () => FinishSaveAsync(copy, copiesPassword, exit, closesApp));
+            });
 
             // Editor aberto com tudo digitado, para tentar de novo. Bloqueando, não há mais tela
             // para animar, copiar ou seguir.
-            if (!saved || _isLocking)
+            if (!saved || _isLocking || edit is null || typed is null)
                 return;
 
-            // Fechando o app não há onde animar nem avisar (a animação rodaria sobre uma janela já
-            // desfeita), e a limpeza automática da área de transferência não chegaria a rodar.
+            // Fechando o app não há onde animar (a animação rodaria sobre uma janela já desfeita).
+            // Depois do RefreshItems: a animação passa por cima da lista já atualizada,
+            // então o item novo aparece atrás do cadeado fechando.
+            if (!closesApp || exit is null)
+            {
+                if (edit.IsNew)
+                    SecretCreated?.Invoke(this, EventArgs.Empty);
+                else
+                    SecretUpdated?.Invoke(this, EventArgs.Empty);
+            }
+
+            await ShowKeptNotesAsync();
+            await FinishSaveAsync(typed, copiesPassword, exit, closesApp);
+        }
+
+        // Põe o que está no editor na lista, em memória.
+        private EditedItem ApplyEditor(List<SecretBox> boxes)
+        {
+            if (_orphanOriginal is { } original)
+            {
+                if (Match(original) is not { } back)
+                    return ApplyOrphan(boxes, original);
+
+                // Voltou a existir como era: a estrela foi tirada na lista, por exemplo.
+                _editingBox = back;
+                _orphanOriginal = null;
+            }
+
+            if (_editingBox is not { } existing)
+            {
+                var created = new SecretBox();
+                Editor.ApplyTo(created);
+                boxes.Add(created);
+                return new EditedItem(created, true, () => boxes.Remove(created), false, []);
+            }
+
+            var before = Copy(existing);
+            Editor.ApplyTo(existing);
+            return new EditedItem(
+                existing,
+                false,
+                () => CopyFields(before, existing),
+                ItemEditorViewModel.SameContentButFavorite(before, existing),
+                []);
+        }
+
+        // O item como estava já não existe: a mescla decide, e na dúvida ficam os dois.
+        private EditedItem ApplyOrphan(List<SecretBox> boxes, SecretBox original)
+        {
+            var typed = new SecretBox();
+            Editor.ApplyTo(typed);
+            var merged = VaultMerge.Apply(boxes, [new VaultChange(original, typed)], Conflict.ThisDeviceSuffix);
+            var notes = merged.Notes;
+
+            SecretBox added;
+            if (merged.Boxes.Count > boxes.Count)
+            {
+                added = merged.Boxes[^1];
+            }
+            else if ((Match(typed) ?? Match(Marked(typed))) is { } same)
+            {
+                // Já está lá, como foi digitado ou como a mescla o acrescentaria.
+                return new EditedItem(same, false, () => { }, false, notes);
+            }
+            else
+            {
+                // A mescla deixa de fora o que só mudou de estrela. Aqui isso seria dizer que salvou
+                // sem ter salvo.
+                added = Marked(typed);
+                notes = [new MergeNote(MergeNoteKind.EditedUnsureWhich, typed.BoxName)];
+            }
+
+            boxes.Add(added);
+            return new EditedItem(added, true, () => boxes.Remove(added), false, notes);
+        }
+
+        // O nome que a mescla dá ao item deste aparelho quando ficam os dois.
+        private SecretBox Marked(SecretBox box)
+        {
+            var marked = Copy(box);
+            marked.BoxName += Conflict.ThisDeviceSuffix;
+            return marked;
+        }
+
+        private async Task FinishSaveAsync(SecretBox saved, bool copiesPassword, Func<Task>? exit, bool closesApp)
+        {
+            if (_isLocking)
+                return;
+
+            // Fechando o app não há onde avisar, e a limpeza automática da área de transferência não
+            // chegaria a rodar.
             if (closesApp && exit is not null)
             {
                 await exit();
                 return;
             }
 
-            // Depois do RefreshItems: a animação passa por cima da lista já atualizada,
-            // então o item novo aparece atrás do cadeado fechando.
-            if (existing is null)
-                SecretCreated?.Invoke(this, EventArgs.Empty);
-            else
-                SecretUpdated?.Invoke(this, EventArgs.Empty);
-
             // Antes da ação pendente: depois de trocar de tela já não há onde mostrar o aviso de cópia.
             if (copiesPassword)
-                await CopyPasswordAsync(new SecretBoxItemViewModel(box, this));
+                await CopyPasswordAsync(new SecretBoxItemViewModel(saved, this));
 
             if (exit is not null)
                 await exit();
         }
 
-        // "before" nulo: o item era novo.
-        private void UndoEdit(SecretBox box, SecretBox? before)
+        private sealed record EditedItem(
+            SecretBox Box, bool IsNew, Action Undo, bool FavoriteOnly, IReadOnlyList<MergeNote> Notes)
         {
-            if (before is null)
-                _profile?.Boxes.Remove(box);
-            else
-                CopyFields(before, box);
+            public override string ToString() => nameof(EditedItem);
         }
 
         private static SecretBox Copy(SecretBox source)
@@ -854,7 +1020,7 @@ namespace GDSB.MAUI.ViewModels
         [RelayCommand]
         private void FocusSearch()
         {
-            if (!IsCompactEditorOpen && !IsConfirmingClose)
+            if (!IsCompactEditorOpen && !IsConfirmingClose && !Conflict.IsOpen)
                 FocusSearchRequested?.Invoke(this, EventArgs.Empty);
         }
 
@@ -867,7 +1033,7 @@ namespace GDSB.MAUI.ViewModels
         [RelayCommand]
         private async Task ConfirmDeleteAsync(SecretBoxItemViewModel item)
         {
-            if (IsBusy || _profile is null)
+            if (IsBusy || Conflict.IsOpen || _profile is null)
                 return;
 
             var box = item.Box;
@@ -877,28 +1043,31 @@ namespace GDSB.MAUI.ViewModels
 
             HideSecrets();
             IsConfirmingDelete = false;
-            _profile.Boxes.RemoveAt(index);
 
             // Falhou: o item volta para o mesmo lugar e o painel continua aberto nele.
-            var deleted = await PersistAsync(
-                () => _profile.Boxes.Insert(index, box),
-                () =>
-                {
-                    if (box == _editingBox)
-                        EndEdit();
-
-                    if (!IsEditingItem)
-                    {
-                        IsEditorOpen = false;
-                        if (SelectedItem?.Box == box)
-                            SelectedItem = null;
-                    }
-
-                    RefreshItems();
-                });
+            var deleted = await PersistAsync(() =>
+            {
+                _profile.Boxes.RemoveAt(index);
+                return new AppliedChange(() => _profile.Boxes.Insert(index, box), () => AfterDeleting(box));
+            });
 
             if (deleted && !_isLocking)
                 SecretDeleted?.Invoke(this, EventArgs.Empty);
+        }
+
+        private void AfterDeleting(SecretBox box)
+        {
+            if (box == _editingBox)
+                EndEdit();
+
+            if (!IsEditingItem)
+            {
+                IsEditorOpen = false;
+                if (SelectedItem?.Box == box)
+                    SelectedItem = null;
+            }
+
+            RefreshItems();
         }
 
         [RelayCommand]
@@ -918,7 +1087,7 @@ namespace GDSB.MAUI.ViewModels
                 return;
 
             if (await TryCopyAsync(item.Pass, sensitive: true))
-                ToastRequested?.Invoke(this, CopiedMessage("Vault_PasswordCopiedToast", item));
+                ToastRequested?.Invoke(this, AfterKeptNotice(CopiedMessage("Vault_PasswordCopiedToast", item)));
         }
 
         // Outro programa pode estar com a área de transferência aberta: a pessoa precisa saber que
@@ -932,7 +1101,7 @@ namespace GDSB.MAUI.ViewModels
             }
             catch (Exception)
             {
-                ToastRequested?.Invoke(this, Localization.Get("Vault_CopyFailedToast"));
+                ToastRequested?.Invoke(this, AfterKeptNotice(Localization.Get("Vault_CopyFailedToast")));
                 return false;
             }
         }

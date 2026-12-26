@@ -32,7 +32,7 @@ para PR cuja base é `seis-propostas/**`.
 | 3 | Editor que ajuda e não perde trabalho | M2 | ✅ aberto | [betinn/GDSB.MAUI#41](https://github.com/betinn/GDSB.MAUI/pull/41) |
 | 4 | Bloqueio de verdade | M4 | ✅ aberto | [betinn/GDSB.MAUI#42](https://github.com/betinn/GDSB.MAUI/pull/42) |
 | 5 | Cópia que sobrevive ao aparelho | M5 | ✅ aberto | [betinn/GDSB.MAUI#43](https://github.com/betinn/GDSB.MAUI/pull/43) |
-| 6 | Avisar antes de sobrescrever | N4 | — | — |
+| 6 | Avisar antes de sobrescrever | N4 | ✅ aberto | [betinn/GDSB.MAUI#44](https://github.com/betinn/GDSB.MAUI/pull/44) |
 | 7 | Excluir com volta (lixeira) | M3 | — | — |
 
 ### Regra acima de todas
@@ -156,6 +156,26 @@ antigo. **Nunca abrir, mover ou gravar um cofre real do dono**: teste usa cofre 
 - Assinatura = SHA-256 dos bytes lidos. Alteração local = diferença entre o último estado
   sincronizado e o perfil em memória (não uma lista mantida à mão).
 - Leitura que falha na conferência **aborta** a gravação.
+- As telas dividem o mesmo `Profile` e o mesmo `OpenVault`. Toda mudança passa por `BeginChange()` **antes** de
+  tocar no `Profile` (`PersistAsync` recebe a mudança como função), e a recarga só entra por `TryAdopt`,
+  que recusa se algo mudou desde a leitura. Alterar o `Profile` fora disso faz a edição sumir com "salvo" na tela.
+- Três locks no `OpenVault`, nesta ordem: `_file` só em segundo plano (dura a leitura da nuvem); `_keeping` (um
+  backup por versão, sem esperar a nuvem); `_state` é curto e o único que a thread de tela pega.
+- A versão que sai da tela e tem algo que o arquivo de fora não tem vai **sempre** para os backups antes da troca,
+  e o app avisa. Filtrar por "gravada aqui" perde dado: basta o outro aparelho regravar por cima mantendo tudo, e a
+  nuvem devolver depois a versão antiga.
+- Ela ocupa vagas próprias (`BackupStoreMode.Replaced`, 10 por endereço), fora da rajada e da retenção escolhida: não
+  conta nela nem expulsa backup comum. Só sai outra substituída, com a mesma prova de dono da fase 5. A marca vai
+  também no nome do arquivo (`.sub`), para não virar backup comum se o `meta.json` se perder.
+- Limite conhecido: voltar ao app com o tempo de bloqueio já vencido tranca antes de conferir o arquivo. Se a nuvem
+  devolveu uma versão antiga nesse meio-tempo, a última daqui sai da memória sem ir para os backups, como ao fechar o
+  app.
+- Limite conhecido: num cofre de um item só, trocado no outro aparelho, nada liga os backups antigos ao conteúdo novo.
+  Eles viram alheios, fora das 10 vagas, e só saem à mão.
+- Limite conhecido: a 1.1.0 não conhece as vagas próprias. Se alguém voltar para ela, as substituídas disputam lugar com
+  os backups comuns.
+- Arquivo vazio depois de gravação falha só é resto daqui se a releitura logo após a falha o viu vazio.
+- Mescla sem casamento certo mantém os dois. Nota só afirma "mudou no outro aparelho" quando dá para saber.
 
 **Fase 7 — lixeira**
 - Marca por item (`SecretBox.ExcluidoEm`, omitida quando nula), não lista separada: a versão 1.1.0

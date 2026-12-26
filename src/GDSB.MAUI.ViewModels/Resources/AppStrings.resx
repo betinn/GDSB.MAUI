@@ -403,10 +403,10 @@
     <value>30 dias</value>
   </data>
   <data name="Backups_RetentionByCountNote" xml:space="preserve">
-    <value>Ao passar do limite de versões, a mais antiga é apagada. A versão mais recente nunca é apagada.</value>
+    <value>Ao passar do limite de versões, a mais antiga é apagada. A versão mais recente nunca é apagada. Versões trocadas por outro aparelho ficam à parte, até 10, e não contam no limite escolhido.</value>
   </data>
   <data name="Backups_RetentionByDaysNote" xml:space="preserve">
-    <value>Backups mais antigos que o limite escolhido são apagados. A versão mais recente nunca é apagada.</value>
+    <value>Backups mais antigos que o limite escolhido são apagados. A versão mais recente nunca é apagada. Versões trocadas por outro aparelho ficam à parte, até 10, e não contam no limite escolhido.</value>
   </data>
   <data name="Backups_Checking" xml:space="preserve">
     <value>Conferindo os backups antigos. Pode levar um minuto…</value>
@@ -433,7 +433,7 @@
     <value>Recuperar backup</value>
   </data>
   <data name="BackupRecovery_HelperText" xml:space="preserve">
-    <value>Backups são gerados automaticamente quando o cofre muda: no máximo um por hora, além do mais recente. Restaurar sempre cria um arquivo novo - o cofre original nunca é sobrescrito.</value>
+    <value>Backups são gerados automaticamente quando o cofre muda: no máximo um por hora, além do mais recente. Restaurar sempre cria um arquivo novo - o cofre original nunca é sobrescrito. Versões trocadas por outro aparelho ficam à parte, até 10, e não contam no limite escolhido.</value>
   </data>
   <data name="BackupRecovery_EmptyTitle" xml:space="preserve">
     <value>Nenhum backup por aqui</value>
@@ -473,6 +473,9 @@
   </data>
   <data name="BackupRecovery_ForeignLabel" xml:space="preserve">
     <value>Pode ser de outro cofre ou de outro aparelho</value>
+  </data>
+  <data name="BackupRecovery_ReplacedLabel" xml:space="preserve">
+    <value>Guardada quando o arquivo mudou em outro aparelho. Não conta no limite de backups.</value>
   </data>
   <data name="ItemEditor_UserLabel" xml:space="preserve">
     <value>USUÁRIO</value>
@@ -1045,7 +1048,7 @@
     <value>O app guarda cópias de como o cofre estava antes das suas mudanças, para você poder voltar atrás. É no máximo uma versão por hora: ficam a de antes de uma sequência de mudanças e a mais recente. Marcar um favorito não gera versão.</value>
   </data>
   <data name="Help_VaultBackups_Text2" xml:space="preserve">
-    <value>Aqui você decide quantas dessas cópias ficam guardadas. "Por quantidade" guarda um número fixo de versões. "Por tempo" guarda as dos últimos dias que você escolher. A cópia mais recente nunca é apagada, aconteça o que acontecer.</value>
+    <value>Aqui você decide quantas dessas cópias ficam guardadas. "Por quantidade" guarda um número fixo de versões. "Por tempo" guarda as dos últimos dias que você escolher. A cópia mais recente nunca é apagada, aconteça o que acontecer. Versões trocadas por outro aparelho ficam à parte, até 10, e não contam no limite escolhido.</value>
   </data>
   <data name="Help_VaultBackups_Text3" xml:space="preserve">
     <value>Esses backups ficam neste aparelho e se perdem com ele. Para isso existe "Salvar cópia do cofre em…", em Editar cofre. A cópia abre com a senha mestra que valia quando foi feita.</value>
@@ -1111,7 +1114,7 @@
     <value>Como estas cópias aparecem aqui</value>
   </data>
   <data name="Help_BackupRecovery_Text1" xml:space="preserve">
-    <value>O app guarda cópias de como o cofre estava antes das suas mudanças: no máximo uma versão por hora, ficando a de antes de uma sequência de mudanças e a mais recente. Marcar um favorito não gera versão. Elas ficam numa pasta privada do app, neste aparelho, e se perdem com ele. Para ter uma cópia fora, use "Salvar cópia do cofre em…", em Editar cofre. Quantas versões ficam é o que você escolheu lá, na parte de Backups.</value>
+    <value>O app guarda cópias de como o cofre estava antes das suas mudanças: no máximo uma versão por hora, ficando a de antes de uma sequência de mudanças e a mais recente. Marcar um favorito não gera versão. Elas ficam numa pasta privada do app, neste aparelho, e se perdem com ele. Para ter uma cópia fora, use "Salvar cópia do cofre em…", em Editar cofre. Quantas versões ficam é o que você escolheu lá, na parte de Backups. Versões trocadas por outro aparelho ficam à parte, até 10, e não contam no limite escolhido.</value>
   </data>
   <data name="Help_BackupRecovery_VisualCaption1" xml:space="preserve">
     <value>Cada cópia vira um cartão como este, com a data e a hora em que foi guardada.</value>
@@ -1298,5 +1301,209 @@
   </data>
   <data name="Copy_TestMayBeTheVault" xml:space="preserve">
     <value>O arquivo abre, mas é igual ao cofre que está aberto e pode ser ele mesmo, não uma cópia. Confira onde ele está guardado.</value>
+  </data>
+  <data name="Conflict_Title" xml:space="preserve">
+    <value>O cofre mudou em outro aparelho</value>
+  </data>
+  <data name="Conflict_SavedUnknownTime" xml:space="preserve">
+    <value>Este arquivo foi salvo por outro aparelho.</value>
+  </data>
+  <data name="Conflict_SavedJustNow" xml:space="preserve">
+    <value>Este arquivo foi salvo há menos de 1 minuto por outro aparelho.</value>
+  </data>
+  <data name="Conflict_SavedMinuteAgo" xml:space="preserve">
+    <value>Este arquivo foi salvo há 1 minuto por outro aparelho.</value>
+  </data>
+  <data name="Conflict_SavedMinutesAgo" xml:space="preserve">
+    <value>Este arquivo foi salvo há {0} minutos por outro aparelho.</value>
+  </data>
+  <data name="Conflict_SavedHourAgo" xml:space="preserve">
+    <value>Este arquivo foi salvo há 1 hora por outro aparelho.</value>
+  </data>
+  <data name="Conflict_SavedHoursAgo" xml:space="preserve">
+    <value>Este arquivo foi salvo há {0} horas por outro aparelho.</value>
+  </data>
+  <data name="Conflict_SavedDayAgo" xml:space="preserve">
+    <value>Este arquivo foi salvo há 1 dia por outro aparelho.</value>
+  </data>
+  <data name="Conflict_SavedDaysAgo" xml:space="preserve">
+    <value>Este arquivo foi salvo há {0} dias por outro aparelho.</value>
+  </data>
+  <data name="Conflict_PendingOne" xml:space="preserve">
+    <value>Sua alteração ainda não foi gravada:</value>
+  </data>
+  <data name="Conflict_PendingMany" xml:space="preserve">
+    <value>Suas {0} alterações ainda não foram gravadas:</value>
+  </data>
+  <data name="Conflict_ChangePassword" xml:space="preserve">
+    <value>senha alterada</value>
+  </data>
+  <data name="Conflict_ChangeUser" xml:space="preserve">
+    <value>usuário alterado</value>
+  </data>
+  <data name="Conflict_ChangeName" xml:space="preserve">
+    <value>nome alterado</value>
+  </data>
+  <data name="Conflict_ChangeUrl" xml:space="preserve">
+    <value>site alterado</value>
+  </data>
+  <data name="Conflict_ChangeNotes" xml:space="preserve">
+    <value>anotações alteradas</value>
+  </data>
+  <data name="Conflict_ChangeFavorite" xml:space="preserve">
+    <value>favorito alterado</value>
+  </data>
+  <data name="Conflict_ChangeNewItem" xml:space="preserve">
+    <value>item novo</value>
+  </data>
+  <data name="Conflict_ChangeDeleted" xml:space="preserve">
+    <value>item excluído</value>
+  </data>
+  <data name="Conflict_UnnamedItem" xml:space="preserve">
+    <value>Item sem nome</value>
+  </data>
+  <data name="Conflict_MergeButton" xml:space="preserve">
+    <value>Juntar as duas versões</value>
+  </data>
+  <data name="Conflict_MergeSubtitleOne" xml:space="preserve">
+    <value>Fica o que o outro aparelho salvou, mais a sua alteração.</value>
+  </data>
+  <data name="Conflict_MergeSubtitleMany" xml:space="preserve">
+    <value>Fica o que o outro aparelho salvou, mais as suas {0} alterações.</value>
+  </data>
+  <data name="Conflict_SaveElsewhereButton" xml:space="preserve">
+    <value>Guardar o meu em outro arquivo</value>
+  </data>
+  <data name="Conflict_SaveElsewhereSubtitle" xml:space="preserve">
+    <value>Você fica com dois cofres para comparar.</value>
+  </data>
+  <data name="Conflict_DiscardButtonOne" xml:space="preserve">
+    <value>Descartar a minha alteração</value>
+  </data>
+  <data name="Conflict_DiscardButtonMany" xml:space="preserve">
+    <value>Descartar as minhas {0} alterações</value>
+  </data>
+  <data name="Conflict_DiscardHint" xml:space="preserve">
+    <value>Pede confirmação antes.</value>
+  </data>
+  <data name="Conflict_Footer" xml:space="preserve">
+    <value>Este aviso aparece quando o arquivo mudou e há uma alteração sua sem gravar.</value>
+  </data>
+  <data name="Conflict_DiscardConfirmTitle" xml:space="preserve">
+    <value>Descartar?</value>
+  </data>
+  <data name="Conflict_DiscardConfirmOne" xml:space="preserve">
+    <value>A sua alteração será perdida. Isso não dá para desfazer.</value>
+  </data>
+  <data name="Conflict_DiscardConfirmMany" xml:space="preserve">
+    <value>As suas {0} alterações serão perdidas. Isso não dá para desfazer.</value>
+  </data>
+  <data name="Conflict_DiscardUnopenableOne" xml:space="preserve">
+    <value>O arquivo de fora não abre, então o app volta para a tela de senha. A sua alteração será perdida. O cofre como estava antes dela fica em "Recuperar de um backup".</value>
+  </data>
+  <data name="Conflict_DiscardUnopenableMany" xml:space="preserve">
+    <value>O arquivo de fora não abre, então o app volta para a tela de senha. As suas {0} alterações serão perdidas. O cofre como estava antes delas fica em "Recuperar de um backup".</value>
+  </data>
+  <data name="Conflict_DiscardConfirmAccept" xml:space="preserve">
+    <value>Descartar</value>
+  </data>
+  <data name="Conflict_DiscardConfirmStay" xml:space="preserve">
+    <value>Voltar</value>
+  </data>
+  <data name="Conflict_LeaveIncompleteTitle" xml:space="preserve">
+    <value>Sair sem arrumar o arquivo?</value>
+  </data>
+  <data name="Conflict_LeaveIncompleteMessage" xml:space="preserve">
+    <value>Não dá para ler o cofre agora, e ele pode ter ficado incompleto. As suas alterações estão no outro arquivo. Se faltar algo no cofre, procure a versão anterior em "Recuperar de um backup".</value>
+  </data>
+  <data name="Conflict_LeaveIncompleteAccept" xml:space="preserve">
+    <value>Sair</value>
+  </data>
+  <data name="Conflict_LeaveIncompleteStay" xml:space="preserve">
+    <value>Continuar aqui</value>
+  </data>
+  <data name="Conflict_MergeUnavailableText" xml:space="preserve">
+    <value>O arquivo de fora não abre com a sua senha. Se ele ainda está sincronizando, espere um pouco e tente juntar de novo. Se a senha foi trocada em outro aparelho, guarde o seu em outro arquivo.</value>
+  </data>
+  <data name="Conflict_ReadFailedMessage" xml:space="preserve">
+    <value>Não foi possível ler o arquivo agora. Tente de novo em instantes.</value>
+  </data>
+  <data name="Conflict_StillChangingMessage" xml:space="preserve">
+    <value>O arquivo está mudando neste momento. Espere um pouco e tente de novo.</value>
+  </data>
+  <data name="Conflict_WriteInterruptedMessage" xml:space="preserve">
+    <value>A gravação parou no meio e o arquivo ficou incompleto. As duas versões continuam aqui: tente juntar de novo.</value>
+  </data>
+  <data name="Conflict_WriteUncertainMessage" xml:space="preserve">
+    <value>A gravação deu erro e não dá para ler o arquivo agora. As suas alterações continuam aqui: tente de novo em instantes.</value>
+  </data>
+  <data name="Conflict_SameFileMessage" xml:space="preserve">
+    <value>Esse é o próprio cofre aberto. Escolha outro arquivo.</value>
+  </data>
+  <data name="Conflict_ThisDeviceSuffix" xml:space="preserve">
+    <value> (deste aparelho)</value>
+  </data>
+  <data name="Conflict_MergedToast" xml:space="preserve">
+    <value>As duas versões foram juntadas.</value>
+  </data>
+  <data name="Conflict_MergedKeptToast" xml:space="preserve">
+    <value>As duas versões foram juntadas. O cofre como estava aqui ficou em "Recuperar de um backup".</value>
+  </data>
+  <data name="Conflict_SavedElsewhereToast" xml:space="preserve">
+    <value>As suas alterações foram guardadas no outro arquivo.</value>
+  </data>
+  <data name="Conflict_DiscardedKeptToast" xml:space="preserve">
+    <value>As alterações foram descartadas. O cofre como estava antes delas ficou em "Recuperar de um backup".</value>
+  </data>
+  <data name="Conflict_NotesTitle" xml:space="preserve">
+    <value>Confira no cofre</value>
+  </data>
+  <data name="Conflict_NoteEditedOnBothSides" xml:space="preserve">
+    <value>{0}: está diferente na outra versão. Ficaram os dois; o deste aparelho está como "{0}{1}".</value>
+  </data>
+  <data name="Conflict_NoteEditedItemNotFound" xml:space="preserve">
+    <value>{0}: não foi achado na outra versão. O deste aparelho entrou como "{0}{1}".</value>
+  </data>
+  <data name="Conflict_NoteEditedUnsure" xml:space="preserve">
+    <value>{0}: não deu para saber qual é o mesmo item na outra versão. O deste aparelho entrou como "{0}{1}".</value>
+  </data>
+  <data name="Conflict_NoteRemovalChangedOutside" xml:space="preserve">
+    <value>{0}: não foi excluído, porque está diferente na outra versão.</value>
+  </data>
+  <data name="Conflict_NoteRemovalNotFound" xml:space="preserve">
+    <value>{0}: não foi achado na outra versão; nada foi excluído.</value>
+  </data>
+  <data name="Conflict_NoteRemovalUnsure" xml:space="preserve">
+    <value>{0}: não foi excluído, porque não deu para saber qual é o mesmo item na outra versão.</value>
+  </data>
+  <data name="Conflict_NoteFavoriteNotApplied" xml:space="preserve">
+    <value>{0}: o favorito não foi aplicado.</value>
+  </data>
+  <data name="Conflict_ReloadedToast" xml:space="preserve">
+    <value>O cofre foi atualizado: mudou em outro aparelho.</value>
+  </data>
+  <data name="Conflict_ReloadedKeptToast" xml:space="preserve">
+    <value>O cofre foi atualizado: mudou em outro aparelho. A versão que estava aqui ficou em "Recuperar de um backup".</value>
+  </data>
+  <data name="Conflict_FavoriteNotSavedToast" xml:space="preserve">
+    <value>O favorito não foi salvo: o cofre mudou em outro aparelho.</value>
+  </data>
+  <data name="Conflict_FavoriteNotSavedKeptToast" xml:space="preserve">
+    <value>O favorito não foi salvo: o cofre mudou em outro aparelho. A versão que estava aqui ficou em "Recuperar de um backup".</value>
+  </data>
+  <data name="Conflict_SettingsReloadedMessage" xml:space="preserve">
+    <value>O cofre mudou em outro aparelho e foi atualizado. Confira e salve de novo.</value>
+  </data>
+  <data name="Conflict_SettingsUnopenableMessage" xml:space="preserve">
+    <value>O cofre mudou em outro aparelho e não abre com a senha atual. Nada foi gravado.</value>
+  </data>
+  <data name="Conflict_SettingsUnreadableMessage" xml:space="preserve">
+    <value>O cofre mudou em outro aparelho e não deu para ler agora. Nada foi gravado.</value>
+  </data>
+  <data name="Help_VaultName_Heading1" xml:space="preserve">
+    <value>Em mais de um aparelho</value>
+  </data>
+  <data name="Help_VaultName_Text3" xml:space="preserve">
+    <value>Se você usa o mesmo cofre em mais de um aparelho, o app confere se o arquivo mudou antes de gravar. Se houver uma alteração sua em jogo, ele pergunta o que fazer. Isso reduz o risco de perder alterações, mas não elimina: a nuvem pode entregar aqui uma versão antiga do arquivo. Espere a sincronização terminar antes de editar em outro aparelho.</value>
   </data>
 </root>

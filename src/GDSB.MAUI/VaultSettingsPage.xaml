@@ -597,6 +597,8 @@
             </Grid>
         </ScrollView>
 
+        <views:ToastView x:Name="Toast" />
+
         <!-- Disparado por SettingsSaved, que só ocorre quando a gravação (nome, proteções ou
              senha) deu certo - ver SealOverlayView/LockSealDrawable. -->
         <views:SealOverlayView x:Name="SealOverlay" />

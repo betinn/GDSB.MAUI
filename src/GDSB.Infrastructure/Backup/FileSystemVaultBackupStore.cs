@@ -45,7 +45,8 @@ namespace GDSB.Infrastructure.Backup
             byte[] previousBytes,
             VaultBackupKind kind,
             BackupStoreMode mode = BackupStoreMode.Coalesce,
-            string? copySource = null)
+            string? copySource = null,
+            string? replacedSignature = null)
         {
             lock (_sync)
             {
@@ -54,6 +55,9 @@ namespace GDSB.Infrastructure.Backup
 
                 var meta = LoadMeta(folder) ?? new FolderMeta(originLocation, new Dictionary<string, EntryMeta>());
                 meta = meta with { OriginLocation = originLocation };
+
+                if (mode == BackupStoreMode.Replaced)
+                    return StoreReplaced(folder, meta, vaultName, previousBytes, replacedSignature);
 
                 if (mode == BackupStoreMode.Foreign)
                     return StorePermanent(folder, meta, vaultName, previousBytes, kind, isForeign: true);
@@ -91,8 +95,15 @@ namespace GDSB.Infrastructure.Backup
                 var checks = new OwnerChecks(isSameVault, MaxChecksPerCommit);
                 try
                 {
-                    Coalesce(folder, meta, storedName, checks);
-                    Prune(folder, meta, retention, storedName, checks);
+                    if (meta.Entries.TryGetValue(storedName, out var entry) && entry.IsReplaced)
+                    {
+                        TrimReplaced(folder, meta, checks);
+                    }
+                    else
+                    {
+                        Coalesce(folder, meta, storedName, checks);
+                        Prune(folder, meta, retention, storedName, checks);
+                    }
                 }
                 finally
                 {
@@ -476,6 +487,32 @@ namespace GDSB.Infrastructure.Backup
             return Add(folder, meta, fileName, bytes, entry);
         }
 
+        // Sem signature não se sabe de quem são os backups dali: provada, a entrada responderia por eles na
+        // próxima vez que o app abrisse.
+        private VaultBackupInfo StoreReplaced(string folder, FolderMeta meta, string vaultName, byte[] bytes, string? signature)
+        {
+            var createdAtUtc = _utcNow();
+            var same = meta.Entries.FirstOrDefault(e =>
+                e.Value.IsReplaced && e.Value.IsProven && !e.Value.IsForeign && HasContent(Path.Combine(folder, e.Key), bytes));
+            if (same.Key is not null)
+            {
+                meta.Entries[same.Key] = same.Value with { CreatedAtUtc = createdAtUtc, Sequence = NextSequence(meta) };
+                SaveMetaFile(folder, meta);
+                return InfoFor(folder, meta, same.Key);
+            }
+
+            const string suffix = VaultBackupNaming.ReplacedMark + VaultBackupNaming.RollingSuffix;
+            var fileName = VaultBackupNaming.BuildName($"{vaultName}.GDSBX", suffix, createdAtUtc);
+            var entry = new EntryMeta(vaultName, VaultBackupKind.Rolling, createdAtUtc)
+            {
+                IsReplaced = true,
+                ReplacedSignature = signature,
+                IsProven = signature is not null,
+            };
+
+            return Add(folder, meta, UniqueFileName(folder, fileName, suffix), bytes, entry);
+        }
+
         private VaultBackupInfo StoreTransient(string folder, FolderMeta meta, string vaultName, byte[] bytes)
         {
             var createdAtUtc = _utcNow();
@@ -533,15 +570,15 @@ namespace GDSB.Infrastructure.Backup
             meta.Entries.Remove(latestName);
         }
 
-        // Regras: só entradas Rolling comprovadamente deste cofre ocupam vaga e só elas saem; LegacyV1 e o
-        // que é de outro cofre nunca são podados. Nos dois modos vale o teto rígido (HardCeiling) e o piso
-        // de nunca apagar a versão mais recente, que é a recém-guardada mesmo que o relógio diga outra
-        // coisa. Nada sai antes de as vagas estarem cheias: se as conferências acabarem primeiro, o que é
-        // mais velho espera a próxima gravação, e a lista pode passar do limite até lá.
+        // Regras: só entradas Rolling comprovadamente deste cofre ocupam vaga e só elas saem; LegacyV1, o
+        // que é de outro cofre e as versões substituídas (ver TrimReplaced) não entram. Nos dois modos vale
+        // o teto rígido (HardCeiling) e o piso de nunca apagar a versão mais recente, que é a recém-guardada
+        // mesmo que o relógio diga outra coisa. Nada sai antes de as vagas estarem cheias: se as conferências
+        // acabarem primeiro, o que é mais velho espera a próxima gravação, e a lista pode passar do limite
+        // até lá.
         private void Prune(string folder, FolderMeta meta, BackupRetentionPolicy retention, string storedName, OwnerChecks checks)
         {
-            foreach (var orphan in meta.Entries.Where(e => !File.Exists(Path.Combine(folder, e.Key))).Select(e => e.Key).ToList())
-                meta.Entries.Remove(orphan);
+            ForgetMissing(folder, meta);
 
             // OrderBy é estável: a recém-guardada vai para a frente e o resto fica como estava.
             var rollingByRecency = RollingByRecency(folder, meta).OrderByDescending(e => e.Key == storedName).ToList();
@@ -552,10 +589,44 @@ namespace GDSB.Infrastructure.Backup
             // Dentro do prazo ninguém empurra ninguém, e não há o que conferir, a não ser no teto.
             var isCeilingAtStake = rollingByRecency.Count(e => IsInTime(e.Value)) > BackupRetentionPolicy.HardCeiling;
 
+            LeaveOnly(
+                folder,
+                meta,
+                rollingByRecency.Where(e => e.Value.IsProven || isCeilingAtStake || !IsInTime(e.Value)),
+                entry => PlacesFor(retention, IsInTime(entry)),
+                checks);
+        }
+
+        // A recém-guardada é a de maior Sequence: nunca é ela que sai.
+        private static void TrimReplaced(string folder, FolderMeta meta, OwnerChecks checks)
+        {
+            ForgetMissing(folder, meta);
+            LeaveOnly(
+                folder,
+                meta,
+                ByRecency(folder, meta, e => e.IsReplaced && !e.IsForeign).ToList(),
+                _ => BackupRetentionPolicy.ReplacedLimit,
+                checks);
+        }
+
+        private static void ForgetMissing(string folder, FolderMeta meta)
+        {
+            foreach (var orphan in meta.Entries.Where(e => !File.Exists(Path.Combine(folder, e.Key))).Select(e => e.Key).ToList())
+                meta.Entries.Remove(orphan);
+        }
+
+        // candidates vem do mais novo para o mais velho; placesUpTo diz quantas vagas há até cada um.
+        private static void LeaveOnly(
+            string folder,
+            FolderMeta meta,
+            IEnumerable<KeyValuePair<string, EntryMeta>> candidates,
+            Func<EntryMeta, int> placesUpTo,
+            OwnerChecks checks)
+        {
             var kept = 0;
-            foreach (var (fileName, entry) in rollingByRecency.Where(e => e.Value.IsProven || isCeilingAtStake || !IsInTime(e.Value)))
+            foreach (var (fileName, entry) in candidates)
             {
-                var hasPlace = kept < PlacesFor(retention, IsInTime(entry));
+                var hasPlace = kept < placesUpTo(entry);
                 var isProven = Prove(folder, meta, fileName, checks);
                 if (isProven is null && hasPlace)
                     return;
@@ -584,23 +655,21 @@ namespace GDSB.Infrastructure.Backup
             return Math.Clamp(retention.Count, 1, BackupRetentionPolicy.HardCeiling);
         }
 
-        // A ordem é a de gravação; a data só decide entre entradas de versões anteriores do app, que não
-        // a registravam.
+        // Os backups comuns: os que a rajada e a retenção enxergam.
         private static IEnumerable<KeyValuePair<string, EntryMeta>> RollingByRecency(string folder, FolderMeta meta) =>
-            meta.Entries
-                .Where(e => e.Value.Kind == VaultBackupKind.Rolling
-                    && !e.Value.IsForeign
-                    && File.Exists(Path.Combine(folder, e.Key)))
-                .OrderByDescending(e => e.Value.Sequence)
-                .ThenByDescending(e => e.Value.CreatedAtUtc);
+            ByRecency(folder, meta, e => e.Kind == VaultBackupKind.Rolling && !e.IsForeign && !e.IsReplaced);
 
         private static List<VaultBackupInfo> InfosByRecency(string folder, FolderMeta meta, Func<EntryMeta, bool> isWanted) =>
+            ByRecency(folder, meta, isWanted).Select(e => InfoFor(folder, meta, e.Key)).ToList();
+
+        // A ordem é a de gravação; a data só decide entre entradas de versões anteriores do app, que não
+        // a registravam.
+        private static IEnumerable<KeyValuePair<string, EntryMeta>> ByRecency(
+            string folder, FolderMeta meta, Func<EntryMeta, bool> isWanted) =>
             meta.Entries
                 .Where(e => isWanted(e.Value) && File.Exists(Path.Combine(folder, e.Key)))
                 .OrderByDescending(e => e.Value.Sequence)
-                .ThenByDescending(e => e.Value.CreatedAtUtc)
-                .Select(e => InfoFor(folder, meta, e.Key))
-                .ToList();
+                .ThenByDescending(e => e.Value.CreatedAtUtc);
 
         private static long NextSequence(FolderMeta meta) =>
             meta.Entries.Values.Select(e => e.Sequence).DefaultIfEmpty().Max() + 1;
@@ -615,6 +684,8 @@ namespace GDSB.Infrastructure.Backup
             {
                 IsForeign = entry.IsForeign,
                 IsFromElsewhere = entry.IsFromElsewhere,
+                IsReplaced = entry.IsReplaced,
+                ReplacedSignature = entry.ReplacedSignature,
             };
         }
 
@@ -660,7 +731,7 @@ namespace GDSB.Infrastructure.Backup
             if (meta is null)
                 return null;
 
-            RecoverForeignMarks(meta);
+            RecoverMarks(meta);
             AdoptUnlisted(folder, meta);
             PromoteAbandonedTransients(folder, meta);
             return meta;
@@ -697,10 +768,16 @@ namespace GDSB.Infrastructure.Backup
                 : null;
 
         // Uma versão anterior do app regrava o meta.json sem as marcas que não conhece; a do nome fica.
-        private static void RecoverForeignMarks(FolderMeta meta)
+        private static void RecoverMarks(FolderMeta meta)
         {
-            foreach (var (name, entry) in meta.Entries.Where(e => !e.Value.IsForeign && VaultBackupNaming.IsForeignName(e.Key)).ToList())
-                meta.Entries[name] = entry with { IsForeign = true };
+            foreach (var (name, entry) in meta.Entries.ToList())
+            {
+                meta.Entries[name] = entry with
+                {
+                    IsForeign = entry.IsForeign || VaultBackupNaming.IsForeignName(name),
+                    IsReplaced = entry.IsReplaced || VaultBackupNaming.IsReplacedName(name),
+                };
+            }
         }
 
         // Processo que morreu, ou disco que encheu, entre pôr um backup na pasta e registrá-lo: pode ser
@@ -741,6 +818,7 @@ namespace GDSB.Infrastructure.Backup
             return new EntryMeta(vaultName, kind, createdAtUtc ?? File.GetLastWriteTimeUtc(Path.Combine(folder, currentFileName)))
             {
                 IsForeign = VaultBackupNaming.IsForeignName(fileName),
+                IsReplaced = VaultBackupNaming.IsReplacedName(fileName),
             };
         }
 
@@ -874,6 +952,12 @@ namespace GDSB.Infrastructure.Backup
 
             // Versão deste cofre que outro aparelho pôs no arquivo (ver BackupStoreMode.FromElsewhere).
             public bool IsFromElsewhere { get; init; }
+
+            // Versão que saiu da tela porque o arquivo mudou por fora (ver BackupStoreMode.Replaced).
+            public bool IsReplaced { get; init; }
+
+            // Assinatura do arquivo de que a versão substituída saiu.
+            public string? ReplacedSignature { get; init; }
 
             // O backup é comprovadamente do dono do endereço. Falta no que versões anteriores guardaram, por
             // endereço e sem conferir, e no que só se achou na pasta: esses são conferidos antes de sair.

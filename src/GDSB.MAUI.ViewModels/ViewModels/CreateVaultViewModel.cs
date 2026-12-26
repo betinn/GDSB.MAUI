@@ -141,7 +141,8 @@ namespace GDSB.MAUI.ViewModels
                     },
                 };
 
-                await Task.Run(() => _profileFileService.Save(location, profile, enteredPassword, SaveOptions.NewFile));
+                var signature = await Task.Run(
+                    () => _profileFileService.Save(location, profile, enteredPassword, SaveOptions.NewFile));
                 _externalCopies.Forget(location);
 
                 // Um cofre novo nunca deve herdar o atalho de biometria de outro que o usuário
@@ -184,6 +185,7 @@ namespace GDSB.MAUI.ViewModels
                     ["Profile"] = profile,
                     ["Location"] = location,
                     ["Password"] = enteredPassword,
+                    ["Signature"] = signature,
                 });
             }
             catch (Exception)

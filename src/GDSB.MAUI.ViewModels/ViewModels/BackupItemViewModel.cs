@@ -59,5 +59,12 @@ namespace GDSB.MAUI.ViewModels
         public bool HasOtherOrigin => Info.IsForeign || Info.IsFromElsewhere;
 
         public string OtherOriginLabel => _localization.Get("BackupRecovery_ForeignLabel");
+
+        public bool IsReplaced => Info.IsReplaced;
+
+        // Um rótulo só por cartão: ser de outra origem é o que a pessoa precisa saber primeiro.
+        public bool HasReplacedLabel => IsReplaced && !HasOtherOrigin;
+
+        public string ReplacedLabel => _localization.Get("BackupRecovery_ReplacedLabel");
     }
 }

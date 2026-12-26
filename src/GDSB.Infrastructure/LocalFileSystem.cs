@@ -38,6 +38,20 @@ namespace GDSB.Infrastructure
             }
         }
 
+        public DateTime? GetLastModifiedUtc(string location)
+        {
+            try
+            {
+                // Arquivo ausente responde 1601 e mtime zerado responde 1970: os dois são "não se sabe".
+                var modified = File.GetLastWriteTimeUtc(location);
+                return modified > DateTime.UnixEpoch ? modified : null;
+            }
+            catch (Exception)
+            {
+                return null;
+            }
+        }
+
         public byte[] ReadAllBytes(string location) => File.ReadAllBytes(location);
 
         public byte[] ReadPrefix(string location, int maxBytes)

@@ -13,8 +13,8 @@ public partial class VaultSettingsPage : ContentPage
 
     private bool _isShowing;
 
-    // Janela em que Stopped foi assinado: a propriedade Window já pode estar nula quando a página sai.
-    private Window? _subscribedWindow;
+    // Guardada para desassinar nela mesma: Window já pode estar nula quando a página sai.
+    private Window? _followedWindow;
 
 #if WINDOWS
     private Platforms.Windows.WindowCloseGuard? _closeGuard;
@@ -28,17 +28,18 @@ public partial class VaultSettingsPage : ContentPage
         BindingContext = _viewModel;
         _viewModel.SettingsSaved += OnSettingsSaved;
         _viewModel.Copy.PropertyChanged += OnCopyPropertyChanged;
+        _viewModel.ToastRequested += OnToastRequested;
     }
 
     // O painel de ajuda só atende enquanto esta página está à vista: com Shell, a página anterior
     // continua carregada na pilha, e sem isso o "?" de uma tela abriria o painel da outra também.
-    protected override void OnAppearing()
+    protected override async void OnAppearing()
     {
         base.OnAppearing();
         HelpSheet.StartListening();
         _isShowing = true;
         FollowWindow();
-        HoldWindowWhileSaving();
+        await _viewModel.CheckOutsideChangeAsync();
     }
 
     protected override void OnDisappearing()
@@ -47,7 +48,6 @@ public partial class VaultSettingsPage : ContentPage
         HelpSheet.StopListening();
         _isShowing = false;
         FollowWindow();
-        HoldWindowWhileSaving();
 
         // Com o seletor de arquivos aberto a tela não foi deixada: o que está no campo fica.
         if (!_viewModel.Copy.IsBusy)
@@ -62,22 +62,7 @@ public partial class VaultSettingsPage : ContentPage
         base.OnPropertyChanged(propertyName);
 
         if (_isShowing && propertyName == nameof(Window))
-        {
             FollowWindow();
-            HoldWindowWhileSaving();
-        }
-    }
-
-    // Stopped, e não Deactivated: no Windows, Deactivated dispara só de clicar em outra janela.
-    private void FollowWindow()
-    {
-        if (_subscribedWindow is not null)
-            _subscribedWindow.Stopped -= OnWindowStopped;
-
-        _subscribedWindow = _isShowing ? Window : null;
-
-        if (_subscribedWindow is not null)
-            _subscribedWindow.Stopped += OnWindowStopped;
     }
 
     private void OnWindowStopped(object? sender, EventArgs e) => MaskTestPassword();
@@ -93,10 +78,31 @@ public partial class VaultSettingsPage : ContentPage
         return true;
     }
 
-    // Fechar a janela no meio da gravação poderia deixar o arquivo do cofre pela metade.
-    private void HoldWindowWhileSaving()
+    // Só enquanto a página está à vista: conferir o arquivo na volta ao app e segurar a janela.
+    private void FollowWindow()
     {
+        if (_followedWindow is { } previous)
+        {
+            previous.Stopped -= OnWindowStopped;
+            previous.Resumed -= OnWindowReturned;
 #if WINDOWS
+            previous.Activated -= OnWindowReturned;
+#endif
+        }
+
+        _followedWindow = _isShowing ? Window : null;
+        if (_followedWindow is { } current)
+        {
+            // Stopped, e não Deactivated: no Windows, Deactivated dispara só de clicar em outra janela.
+            current.Stopped += OnWindowStopped;
+            current.Resumed += OnWindowReturned;
+#if WINDOWS
+            current.Activated += OnWindowReturned;
+#endif
+        }
+
+#if WINDOWS
+        // Fechar a janela no meio da gravação poderia deixar o arquivo do cofre pela metade.
         _closeGuard?.Dispose();
         _closeGuard = _isShowing
             ? Platforms.Windows.WindowCloseGuard.Attach(Window, () => !_viewModel.IsSaving)
@@ -104,13 +110,17 @@ public partial class VaultSettingsPage : ContentPage
 #endif
     }
 
-    // S2325 ("make static") é falso positivo: SealOverlay é um elemento nomeado do XAML (campo de
-    // instância gerado por InitializeComponent), mas o Sonar não resolve esse tipo de campo
-    // gerado - mesmo caso de VaultPage.OnSecretUpdated e de HasErrorMessage/CanInteract em
+    private async void OnWindowReturned(object? sender, EventArgs e) => await _viewModel.CheckOutsideChangeAsync();
+
+    // S2325 ("make static") é falso positivo: SealOverlay e Toast são elementos nomeados do XAML
+    // (campos de instância gerados por InitializeComponent), mas o Sonar não resolve esse tipo de
+    // campo gerado - mesmo caso de VaultPage.OnSecretUpdated e de HasErrorMessage/CanInteract em
     // VaultSettingsViewModel.
 #pragma warning disable S2325
     private async void OnSettingsSaved(object? sender, EventArgs e)
         => await SealOverlay.PlayAsync(LockSealMode.Update, _localization.Get("Seal_SettingsSaved"), 620);
+
+    private async void OnToastRequested(object? sender, string message) => await Toast.ShowAsync(message);
 #pragma warning restore S2325
 
     // Idem: daqui para baixo só se mexe em elementos nomeados do XAML.

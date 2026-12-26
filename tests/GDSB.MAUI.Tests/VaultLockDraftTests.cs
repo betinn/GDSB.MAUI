@@ -34,13 +34,14 @@ namespace GDSB.MAUI.Tests
         {
             _session.Start(new VaultSettings { AutoLockMinutes = 2 });
             var localization = new FakeLocalizationService();
+            var access = TestServices.Access(_files);
             var viewModel = new VaultViewModel(
                 new VaultInteractions(_clipboard, _alerts, new FakeAppLauncherService()),
-                _files,
+                access,
                 _navigation,
                 new VaultLifecycle(_session, _idleLock, _drafts),
                 localization,
-                new ItemEditorViewModel(new PasswordGeneratorViewModel(_preferences, localization), localization), TestServices.Copies());
+                new ItemEditorViewModel(new PasswordGeneratorViewModel(_preferences, localization), localization), TestServices.Conflict(access, localization));
             viewModel.ApplyQueryAttributes(new Dictionary<string, object>
             {
                 ["Profile"] = _profile,

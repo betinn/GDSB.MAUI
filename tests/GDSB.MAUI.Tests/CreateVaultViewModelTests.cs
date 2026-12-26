@@ -157,6 +157,7 @@ namespace GDSB.MAUI.Tests
             Assert.Equal("Meu Cofre", save.Profile.Nome);
             var navigation = Assert.Single(sut.NavigationService.NavigateToRootCalls);
             Assert.Equal("VaultPage", navigation.Route);
+            Assert.Equal("assinatura-1", navigation.Parameters!["Signature"]);
         }
 
         [Fact]

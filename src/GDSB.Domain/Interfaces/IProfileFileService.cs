@@ -21,8 +21,24 @@ namespace GDSB.Domain.Interfaces
         ProfileOpenResult Peek(string location, string password);
 
         // Grava sempre em v2, guardando antes o que havia no destino. options nulo é SaveOptions.Default.
-        // Lança se não der para ler o destino, para guardar a cópia ou para gravar.
-        void Save(string location, Profile profile, string password, SaveOptions? options = null);
+        // Lança se não der para ler o destino, para guardar a cópia ou para gravar, e
+        // VaultChangedOutsideException se o destino não tiver o conteúdo de options.ExpectedSignature.
+        // Devolve a assinatura do que foi gravado.
+        string Save(string location, Profile profile, string password, SaveOptions? options = null);
+
+        // Assinatura do conteúdo que está no destino agora, sem senha e sem alterar nada. Lança
+        // IOException se a leitura falhar.
+        string ReadSignature(string location);
+
+        // Guarda como backup a versão que vai sair da tela porque o arquivo mudou por fora, sem ler nem
+        // gravar o cofre (ver BackupStoreMode.Replaced). signature é a do conteúdo do arquivo de que
+        // profile saiu: a mesma versão, sem alterações, não é guardada duas vezes. Nunca apaga um backup
+        // comum. Se lançar, a versão não foi guardada.
+        void KeepVersion(string location, Profile profile, string password, string signature);
+
+        // Diz se o que está no destino agora é resto de uma gravação do próprio app que deu erro, sem
+        // senha e sem alterar nada. Lança IOException se a leitura falhar.
+        OwnWriteState InspectOwnWrite(string location);
 
         // Confere, com a senha que ainda abre os backups, quais dos guardados por versões anteriores do app
         // são deste cofre. Chame ANTES do Save que troca a senha: depois dele os antigos não abrem mais, e

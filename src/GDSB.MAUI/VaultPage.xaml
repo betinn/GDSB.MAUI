@@ -347,14 +347,10 @@
         <!-- Depois dos dois layouts: cobre também a lista e a engrenagem do layout largo. -->
         <views:UnsavedChangesView IsVisible="{Binding IsConfirmingClose}" />
 
+        <views:VaultConflictView BindingContext="{Binding Conflict}" />
+
         <!-- Toast de feedback (copiar usuário/senha etc.) - controlado via ToastRequested no code-behind. -->
-        <Border x:Name="ToastBorder" BackgroundColor="{StaticResource SurfaceCardDark}"
-                Stroke="{StaticResource SuccessBrush}" StrokeShape="RoundRectangle 12"
-                Padding="18,12" HorizontalOptions="Center" VerticalOptions="End" Margin="16,0,16,28"
-                MaximumWidthRequest="420" Opacity="0" InputTransparent="True">
-            <Label x:Name="ToastLabel" TextColor="{StaticResource TextPrimaryDark}" FontSize="14"
-                   FontFamily="OpenSansSemibold" LineBreakMode="WordWrap" />
-        </Border>
+        <views:ToastView x:Name="Toast" />
 
         <!-- Disparado por SecretCreated / SecretUpdated / SecretDeleted, que só ocorrem quando a
              gravação no arquivo deu certo - ver SealOverlayView/LockSealDrawable. -->

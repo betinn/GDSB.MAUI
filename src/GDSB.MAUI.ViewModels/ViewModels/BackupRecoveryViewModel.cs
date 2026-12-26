@@ -216,7 +216,7 @@ namespace GDSB.MAUI.ViewModels
                 }
 
                 var isOverItself = item.Info.OriginLocation == location && !item.Info.IsForeign;
-                await RestoreToAsync(location, result.Profile, password, isOverItself);
+                var signature = await RestoreToAsync(location, result.Profile, password, isOverItself);
 
                 PendingRestoreItem = null;
                 RestorePassword = string.Empty;
@@ -237,6 +237,7 @@ namespace GDSB.MAUI.ViewModels
                     ["Profile"] = result.Profile,
                     ["Location"] = location,
                     ["Password"] = password,
+                    ["Signature"] = signature,
                 });
             }
             catch (Exception)
@@ -249,7 +250,8 @@ namespace GDSB.MAUI.ViewModels
             }
         }
 
-        private async Task RestoreToAsync(string location, Profile profile, string password, bool isOverItself)
+        // Devolve a assinatura do que foi gravado.
+        private async Task<string> RestoreToAsync(string location, Profile profile, string password, bool isOverItself)
         {
             // Antes de tudo: depois da gravação já não há o que comparar.
             var keepsCopyState = isOverItself
@@ -260,12 +262,13 @@ namespace GDSB.MAUI.ViewModels
             if (isOverItself)
                 await ProveBackupsAsync(location, profile, password);
 
-            await Task.Run(() =>
+            return await Task.Run(() =>
             {
-                _profileFileService.Save(
+                var signature = _profileFileService.Save(
                     location, profile, password, isOverItself ? SaveOptions.RestoreOverItself : SaveOptions.NewFile);
 
                 RecordRestore(location, keepsCopyState);
+                return signature;
             });
         }
 

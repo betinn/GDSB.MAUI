@@ -110,6 +110,7 @@ namespace GDSB.MAUI.Tests
             var navigate = Assert.Single(sut.NavigationService.NavigateToRootCalls);
             Assert.Equal("VaultPage", navigate.Route);
             Assert.Equal("content://restored-vault", navigate.Parameters!["Location"]);
+            Assert.Equal("assinatura-1", navigate.Parameters!["Signature"]);
 
             Assert.False(sut.ViewModel.IsRestoring);
         }
@@ -258,6 +259,33 @@ namespace GDSB.MAUI.Tests
             sut.ViewModel.Initialize();
 
             Assert.True(Assert.Single(sut.ViewModel.Backups).HasOtherOrigin);
+        }
+
+        // Um rótulo só por cartão: o de outra origem vale mais.
+        [Theory]
+        [InlineData(true, false, false, true)]
+        [InlineData(true, true, false, false)]
+        [InlineData(true, false, true, false)]
+        [InlineData(false, false, false, false)]
+        public void AVersionReplacedByAnotherDeviceSaysSoUnlessItIsFromElsewhere(
+            bool isReplaced, bool isForeign, bool isFromElsewhere, bool saysSo)
+        {
+            var sut = new Sut();
+            var info = sut.AddBackup();
+            sut.BackupStore.Items[^1] = info with
+            {
+                IsReplaced = isReplaced,
+                IsForeign = isForeign,
+                IsFromElsewhere = isFromElsewhere,
+            };
+
+            sut.ViewModel.Initialize();
+
+            var card = Assert.Single(sut.ViewModel.Backups);
+            Assert.Equal(isReplaced, card.IsReplaced);
+            Assert.Equal(saysSo, card.HasReplacedLabel);
+            Assert.Equal(isForeign || isFromElsewhere, card.HasOtherOrigin);
+            Assert.Equal("BackupRecovery_ReplacedLabel", card.ReplacedLabel);
         }
 
         [Fact]

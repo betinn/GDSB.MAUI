@@ -13,16 +13,12 @@ public partial class VaultPage : ContentPage
     // pixels e fecharia com quase nenhum arrasto.
     private const double SheetDismissFractionThreshold = 0.28;
     private const double SheetDismissMinThreshold = 80;
-    // O aviso de cópia traz o nome do item e o prazo da área de transferência: precisa de tempo
-    // para ser lido.
-    private static readonly TimeSpan ToastDuration = TimeSpan.FromSeconds(3.5);
     private static readonly Color EditorScrimColor = Color.FromRgba(0, 0, 0, 0.6);
 
     private readonly VaultViewModel _viewModel;
     private readonly ILocalizationService _localization;
-    private CancellationTokenSource? _toastCts;
 
-    // Janela em que Stopped foi assinado: guardada porque a propriedade Window já pode estar nula
+    // Janela em que os eventos foram assinados: guardada porque a propriedade Window já pode estar nula
     // quando a página sai, e a janela vive mais que a página.
     private Window? _subscribedWindow;
 
@@ -50,6 +46,7 @@ public partial class VaultPage : ContentPage
         _viewModel.PropertyChanged += OnViewModelPropertyChanged;
         _viewModel.FocusSearchRequested += OnFocusSearchRequested;
         _viewModel.CloseAppRequested += OnCloseAppRequested;
+        _viewModel.Conflict.PropertyChanged += OnConflictPropertyChanged;
     }
 
     protected override void OnSizeAllocated(double width, double height)
@@ -58,7 +55,7 @@ public partial class VaultPage : ContentPage
         _viewModel.OnSizeChanged(width);
     }
 
-    protected override void OnAppearing()
+    protected override async void OnAppearing()
     {
         base.OnAppearing();
 
@@ -75,6 +72,8 @@ public partial class VaultPage : ContentPage
         // (Unlock/CreateVault) - fecha explicitamente ao entrar no cofre.
         Platforms.Android.KeyboardDismissal.Hide();
 #endif
+
+        await _viewModel.CheckOutsideChangeAsync();
     }
 
     protected override void OnDisappearing()
@@ -115,7 +114,13 @@ public partial class VaultPage : ContentPage
         UnsubscribeWindow();
         _subscribedWindow = Window;
         if (_subscribedWindow is not null)
+        {
             _subscribedWindow.Stopped += OnWindowStopped;
+            _subscribedWindow.Resumed += OnWindowReturned;
+#if WINDOWS
+            _subscribedWindow.Activated += OnWindowReturned;
+#endif
+        }
 
 #if WINDOWS
         // Só enquanto o cofre está à vista: nas outras telas a janela fecha direto.
@@ -134,10 +139,16 @@ public partial class VaultPage : ContentPage
             return;
 
         _subscribedWindow.Stopped -= OnWindowStopped;
+        _subscribedWindow.Resumed -= OnWindowReturned;
+#if WINDOWS
+        _subscribedWindow.Activated -= OnWindowReturned;
+#endif
         _subscribedWindow = null;
     }
 
     private void OnWindowStopped(object? sender, EventArgs e) => _viewModel.HideSecrets();
+
+    private async void OnWindowReturned(object? sender, EventArgs e) => await _viewModel.CheckOutsideChangeAsync();
 
     // A pessoa mandou fechar, foi perguntada e respondeu: agora fecha de verdade.
     private void OnCloseAppRequested(object? sender, EventArgs e)
@@ -154,8 +165,8 @@ public partial class VaultPage : ContentPage
 
     private void OnFocusSearchRequested(object? sender, EventArgs e)
     {
-        // Com a pergunta aberta o campo de busca está coberto.
-        if (_viewModel.IsConfirmingClose)
+        // Com a pergunta ou o aviso de conflito abertos o campo de busca está coberto.
+        if (_viewModel.IsConfirmingClose || _viewModel.Conflict.IsOpen)
             return;
 
         // Os dois layouts existem ao mesmo tempo na árvore - só o visível recebe o foco.
@@ -200,32 +211,11 @@ public partial class VaultPage : ContentPage
     }
 #endif
 
-    private async void OnToastRequested(object? sender, string message)
-    {
-        if (_toastCts is not null)
-            await _toastCts.CancelAsync();
-        var cts = new CancellationTokenSource();
-        _toastCts = cts;
-
-        ToastLabel.Text = message;
-        await ToastBorder.FadeToAsync(1, 120);
-
-        try
-        {
-            await Task.Delay(ToastDuration, cts.Token);
-            await ToastBorder.FadeToAsync(0, 220);
-        }
-        catch (TaskCanceledException)
-        {
-            // Um novo toast chegou antes do delay acabar - a chamada nova assume o fade-out.
-        }
-    }
-
     // Os três selos, por cima da lista já atualizada. Só chegam aqui quando a gravação no
     // arquivo deu certo - ver os eventos correspondentes no VaultViewModel.
-    // S2325 ("make static") é falso positivo: SealOverlay é um elemento nomeado do XAML (campo de
-    // instância gerado por InitializeComponent), mas o Sonar não resolve esse tipo de campo
-    // gerado - mesmo caso de HasErrorMessage/CanInteract em VaultSettingsViewModel.
+    // S2325 ("make static") é falso positivo: SealOverlay e Toast são elementos nomeados do XAML
+    // (campos de instância gerados por InitializeComponent), mas o Sonar não resolve esse tipo de
+    // campo gerado - mesmo caso de HasErrorMessage/CanInteract em VaultSettingsViewModel.
 #pragma warning disable S2325
     private async void OnSecretCreated(object? sender, EventArgs e)
         => await SealOverlay.PlayAsync(LockSealMode.Create, _localization.Get("Seal_SecretCreated"), 760);
@@ -235,6 +225,8 @@ public partial class VaultPage : ContentPage
 
     private async void OnSecretDeleted(object? sender, EventArgs e)
         => await SealOverlay.PlayAsync(LockSealMode.Delete, _localization.Get("Seal_SecretDeleted"), 740);
+
+    private async void OnToastRequested(object? sender, string message) => await Toast.ShowAsync(message);
 #pragma warning restore S2325
 
     // Fechar pelo "X", pelo toque no scrim ou salvando não mexe em TranslationY - só o próprio
@@ -249,6 +241,19 @@ public partial class VaultPage : ContentPage
         // O painel de ajuda fica por cima de tudo: aberto, esconderia a pergunta.
         if (e.PropertyName == nameof(VaultViewModel.IsConfirmingClose) && _viewModel.IsConfirmingClose)
             HelpSheet.Hide();
+    }
+
+    private void OnConflictPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(VaultConflictViewModel.IsOpen) || !_viewModel.Conflict.IsOpen)
+            return;
+
+        HelpSheet.Hide();
+
+#if ANDROID
+        // Com o teclado aberto o aviso ficaria espremido no que sobra da tela.
+        Platforms.Android.KeyboardDismissal.Hide();
+#endif
     }
 
     private async void OnEditorSheetPanUpdated(object? sender, PanUpdatedEventArgs e)

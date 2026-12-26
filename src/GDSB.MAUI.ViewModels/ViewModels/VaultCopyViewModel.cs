@@ -280,14 +280,14 @@ namespace GDSB.MAUI.ViewModels
 
         private bool IsLockingOrDue => _isLocking || _idleLockService.IsLockPending;
 
-        // Dentro do Write: nenhuma gravação do cofre acontece enquanto ele é copiado, e a contagem é
+        // Dentro do Use: nenhuma gravação do cofre acontece enquanto ele é copiado, e a contagem é
         // zerada antes que a próxima possa somar.
         private (VaultCopyResult Result, bool StaysOnDevice) CopyAndRecord(
             OpenVault vault, Profile profile, string destination)
         {
             VaultCopyResult? result = null;
             var staysOnDevice = false;
-            vault.Write(secret =>
+            vault.Use(secret =>
             {
                 result = _copyService.Copy(vault.Location, destination, secret, profile);
                 if (result.Destination == VaultCopyDestinationState.Incomplete)

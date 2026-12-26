@@ -49,7 +49,29 @@ namespace GDSB.MAUI.Tests.Fakes
             OnProveBackups?.Invoke();
         }
 
-        public void Save(string location, Profile profile, string password, SaveOptions? options = null)
+        // Vazio por padrão: nenhum arquivo em disco a conferir.
+        public Func<string, string> ReadSignatureHandler { get; set; } = _ => string.Empty;
+
+        public string ReadSignature(string location) => ReadSignatureHandler(location);
+
+        public List<(string Location, Profile Profile, string Password, string Signature)> KeepVersionCalls { get; } = new();
+
+        public Exception? KeepVersionException { get; set; }
+
+        public void KeepVersion(string location, Profile profile, string password, string signature)
+        {
+            if (KeepVersionException is not null)
+                throw KeepVersionException;
+
+            KeepVersionCalls.Add((location, profile, password, signature));
+        }
+
+        // Por padrão nenhuma gravação deixou resto.
+        public Func<string, OwnWriteState> InspectOwnWriteHandler { get; set; } = _ => OwnWriteState.None;
+
+        public OwnWriteState InspectOwnWrite(string location) => InspectOwnWriteHandler(location);
+
+        public string Save(string location, Profile profile, string password, SaveOptions? options = null)
         {
             OnSave?.Invoke(profile);
 
@@ -58,6 +80,7 @@ namespace GDSB.MAUI.Tests.Fakes
 
             SaveCalls.Add((location, profile, password));
             SaveOptionsCalls.Add(options);
+            return $"assinatura-{SaveCalls.Count}";
         }
     }
 }

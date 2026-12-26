@@ -282,6 +282,8 @@ namespace GDSB.MAUI.ViewModels.Resources
 
         public static string BackupRecovery_ForeignLabel => ResourceManager.GetString("BackupRecovery_ForeignLabel", resourceCulture);
 
+        public static string BackupRecovery_ReplacedLabel => ResourceManager.GetString("BackupRecovery_ReplacedLabel", resourceCulture);
+
         public static string ItemEditor_UserLabel => ResourceManager.GetString("ItemEditor_UserLabel", resourceCulture);
 
         public static string ItemEditor_PasswordLabel => ResourceManager.GetString("ItemEditor_PasswordLabel", resourceCulture);
@@ -831,5 +833,141 @@ namespace GDSB.MAUI.ViewModels.Resources
         public static string Copy_TestIsTheVault => ResourceManager.GetString("Copy_TestIsTheVault", resourceCulture);
 
         public static string Copy_TestMayBeTheVault => ResourceManager.GetString("Copy_TestMayBeTheVault", resourceCulture);
+
+        public static string Conflict_Title => ResourceManager.GetString("Conflict_Title", resourceCulture);
+
+        public static string Conflict_SavedUnknownTime => ResourceManager.GetString("Conflict_SavedUnknownTime", resourceCulture);
+
+        public static string Conflict_SavedJustNow => ResourceManager.GetString("Conflict_SavedJustNow", resourceCulture);
+
+        public static string Conflict_SavedMinuteAgo => ResourceManager.GetString("Conflict_SavedMinuteAgo", resourceCulture);
+
+        public static string Conflict_SavedMinutesAgo => ResourceManager.GetString("Conflict_SavedMinutesAgo", resourceCulture);
+
+        public static string Conflict_SavedHourAgo => ResourceManager.GetString("Conflict_SavedHourAgo", resourceCulture);
+
+        public static string Conflict_SavedHoursAgo => ResourceManager.GetString("Conflict_SavedHoursAgo", resourceCulture);
+
+        public static string Conflict_SavedDayAgo => ResourceManager.GetString("Conflict_SavedDayAgo", resourceCulture);
+
+        public static string Conflict_SavedDaysAgo => ResourceManager.GetString("Conflict_SavedDaysAgo", resourceCulture);
+
+        public static string Conflict_PendingOne => ResourceManager.GetString("Conflict_PendingOne", resourceCulture);
+
+        public static string Conflict_PendingMany => ResourceManager.GetString("Conflict_PendingMany", resourceCulture);
+
+        public static string Conflict_ChangePassword => ResourceManager.GetString("Conflict_ChangePassword", resourceCulture);
+
+        public static string Conflict_ChangeUser => ResourceManager.GetString("Conflict_ChangeUser", resourceCulture);
+
+        public static string Conflict_ChangeName => ResourceManager.GetString("Conflict_ChangeName", resourceCulture);
+
+        public static string Conflict_ChangeUrl => ResourceManager.GetString("Conflict_ChangeUrl", resourceCulture);
+
+        public static string Conflict_ChangeNotes => ResourceManager.GetString("Conflict_ChangeNotes", resourceCulture);
+
+        public static string Conflict_ChangeFavorite => ResourceManager.GetString("Conflict_ChangeFavorite", resourceCulture);
+
+        public static string Conflict_ChangeNewItem => ResourceManager.GetString("Conflict_ChangeNewItem", resourceCulture);
+
+        public static string Conflict_ChangeDeleted => ResourceManager.GetString("Conflict_ChangeDeleted", resourceCulture);
+
+        public static string Conflict_UnnamedItem => ResourceManager.GetString("Conflict_UnnamedItem", resourceCulture);
+
+        public static string Conflict_MergeButton => ResourceManager.GetString("Conflict_MergeButton", resourceCulture);
+
+        public static string Conflict_MergeSubtitleOne => ResourceManager.GetString("Conflict_MergeSubtitleOne", resourceCulture);
+
+        public static string Conflict_MergeSubtitleMany => ResourceManager.GetString("Conflict_MergeSubtitleMany", resourceCulture);
+
+        public static string Conflict_SaveElsewhereButton => ResourceManager.GetString("Conflict_SaveElsewhereButton", resourceCulture);
+
+        public static string Conflict_SaveElsewhereSubtitle => ResourceManager.GetString("Conflict_SaveElsewhereSubtitle", resourceCulture);
+
+        public static string Conflict_DiscardButtonOne => ResourceManager.GetString("Conflict_DiscardButtonOne", resourceCulture);
+
+        public static string Conflict_DiscardButtonMany => ResourceManager.GetString("Conflict_DiscardButtonMany", resourceCulture);
+
+        public static string Conflict_DiscardHint => ResourceManager.GetString("Conflict_DiscardHint", resourceCulture);
+
+        public static string Conflict_Footer => ResourceManager.GetString("Conflict_Footer", resourceCulture);
+
+        public static string Conflict_DiscardConfirmTitle => ResourceManager.GetString("Conflict_DiscardConfirmTitle", resourceCulture);
+
+        public static string Conflict_DiscardConfirmOne => ResourceManager.GetString("Conflict_DiscardConfirmOne", resourceCulture);
+
+        public static string Conflict_DiscardConfirmMany => ResourceManager.GetString("Conflict_DiscardConfirmMany", resourceCulture);
+
+        public static string Conflict_DiscardUnopenableOne => ResourceManager.GetString("Conflict_DiscardUnopenableOne", resourceCulture);
+
+        public static string Conflict_DiscardUnopenableMany => ResourceManager.GetString("Conflict_DiscardUnopenableMany", resourceCulture);
+
+        public static string Conflict_DiscardConfirmAccept => ResourceManager.GetString("Conflict_DiscardConfirmAccept", resourceCulture);
+
+        public static string Conflict_DiscardConfirmStay => ResourceManager.GetString("Conflict_DiscardConfirmStay", resourceCulture);
+
+        public static string Conflict_LeaveIncompleteTitle => ResourceManager.GetString("Conflict_LeaveIncompleteTitle", resourceCulture);
+
+        public static string Conflict_LeaveIncompleteMessage => ResourceManager.GetString("Conflict_LeaveIncompleteMessage", resourceCulture);
+
+        public static string Conflict_LeaveIncompleteAccept => ResourceManager.GetString("Conflict_LeaveIncompleteAccept", resourceCulture);
+
+        public static string Conflict_LeaveIncompleteStay => ResourceManager.GetString("Conflict_LeaveIncompleteStay", resourceCulture);
+
+        public static string Conflict_MergeUnavailableText => ResourceManager.GetString("Conflict_MergeUnavailableText", resourceCulture);
+
+        public static string Conflict_ReadFailedMessage => ResourceManager.GetString("Conflict_ReadFailedMessage", resourceCulture);
+
+        public static string Conflict_StillChangingMessage => ResourceManager.GetString("Conflict_StillChangingMessage", resourceCulture);
+
+        public static string Conflict_WriteInterruptedMessage => ResourceManager.GetString("Conflict_WriteInterruptedMessage", resourceCulture);
+
+        public static string Conflict_WriteUncertainMessage => ResourceManager.GetString("Conflict_WriteUncertainMessage", resourceCulture);
+
+        public static string Conflict_SameFileMessage => ResourceManager.GetString("Conflict_SameFileMessage", resourceCulture);
+
+        public static string Conflict_ThisDeviceSuffix => ResourceManager.GetString("Conflict_ThisDeviceSuffix", resourceCulture);
+
+        public static string Conflict_MergedToast => ResourceManager.GetString("Conflict_MergedToast", resourceCulture);
+
+        public static string Conflict_MergedKeptToast => ResourceManager.GetString("Conflict_MergedKeptToast", resourceCulture);
+
+        public static string Conflict_SavedElsewhereToast => ResourceManager.GetString("Conflict_SavedElsewhereToast", resourceCulture);
+
+        public static string Conflict_DiscardedKeptToast => ResourceManager.GetString("Conflict_DiscardedKeptToast", resourceCulture);
+
+        public static string Conflict_NotesTitle => ResourceManager.GetString("Conflict_NotesTitle", resourceCulture);
+
+        public static string Conflict_NoteEditedOnBothSides => ResourceManager.GetString("Conflict_NoteEditedOnBothSides", resourceCulture);
+
+        public static string Conflict_NoteEditedItemNotFound => ResourceManager.GetString("Conflict_NoteEditedItemNotFound", resourceCulture);
+
+        public static string Conflict_NoteEditedUnsure => ResourceManager.GetString("Conflict_NoteEditedUnsure", resourceCulture);
+
+        public static string Conflict_NoteRemovalChangedOutside => ResourceManager.GetString("Conflict_NoteRemovalChangedOutside", resourceCulture);
+
+        public static string Conflict_NoteRemovalNotFound => ResourceManager.GetString("Conflict_NoteRemovalNotFound", resourceCulture);
+
+        public static string Conflict_NoteRemovalUnsure => ResourceManager.GetString("Conflict_NoteRemovalUnsure", resourceCulture);
+
+        public static string Conflict_NoteFavoriteNotApplied => ResourceManager.GetString("Conflict_NoteFavoriteNotApplied", resourceCulture);
+
+        public static string Conflict_ReloadedToast => ResourceManager.GetString("Conflict_ReloadedToast", resourceCulture);
+
+        public static string Conflict_ReloadedKeptToast => ResourceManager.GetString("Conflict_ReloadedKeptToast", resourceCulture);
+
+        public static string Conflict_FavoriteNotSavedToast => ResourceManager.GetString("Conflict_FavoriteNotSavedToast", resourceCulture);
+
+        public static string Conflict_FavoriteNotSavedKeptToast => ResourceManager.GetString("Conflict_FavoriteNotSavedKeptToast", resourceCulture);
+
+        public static string Conflict_SettingsReloadedMessage => ResourceManager.GetString("Conflict_SettingsReloadedMessage", resourceCulture);
+
+        public static string Conflict_SettingsUnopenableMessage => ResourceManager.GetString("Conflict_SettingsUnopenableMessage", resourceCulture);
+
+        public static string Conflict_SettingsUnreadableMessage => ResourceManager.GetString("Conflict_SettingsUnreadableMessage", resourceCulture);
+
+        public static string Help_VaultName_Heading1 => ResourceManager.GetString("Help_VaultName_Heading1", resourceCulture);
+
+        public static string Help_VaultName_Text3 => ResourceManager.GetString("Help_VaultName_Text3", resourceCulture);
     }
 }

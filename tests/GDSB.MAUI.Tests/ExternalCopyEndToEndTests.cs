@@ -47,17 +47,20 @@ namespace GDSB.MAUI.Tests
             _files.Save(_vaultPath, profile, FirstCode, SaveOptions.NewFile);
 
             var generator = new PasswordGeneratorViewModel(_preferences, _localization);
+            var access = TestServices.Access(_files, _tracker);
             _vault = new VaultViewModel(
                 new VaultInteractions(new FakeClipboardService(), new FakeAlertService(), new FakeAppLauncherService()),
-                _files,
+                access,
                 _navigation,
                 TestServices.Lifecycle(new FakeVaultSessionService()),
                 _localization,
                 new ItemEditorViewModel(generator, _localization),
-                _tracker);
+                TestServices.Conflict(access, _localization));
+            var opened = _files.Open(_vaultPath, FirstCode);
             _vault.ApplyQueryAttributes(new Dictionary<string, object>
             {
-                ["Profile"] = _files.Open(_vaultPath, FirstCode).Profile,
+                ["Profile"] = opened.Profile,
+                ["Signature"] = opened.Signature,
                 ["Location"] = _vaultPath,
                 ["Password"] = FirstCode,
             });
@@ -887,6 +890,8 @@ namespace GDSB.MAUI.Tests
             public bool Exists(string location) => _real.Exists(location);
 
             public long? ReportedSize(string location) => _real.ReportedSize(location);
+
+            public DateTime? GetLastModifiedUtc(string location) => _real.GetLastModifiedUtc(location);
 
             public byte[] ReadAllBytes(string location) => _real.ReadAllBytes(location);
 

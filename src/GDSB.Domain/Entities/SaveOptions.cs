@@ -25,6 +25,10 @@ namespace GDSB.Domain.Entities
         // do mesmo cofre, e o que está no arquivo só conta como versão dele, com prova.
         public bool IsSameVault { get; init; }
 
+        // Assinatura do conteúdo que o app leu ou gravou por último: se o destino tiver outra, o Save
+        // lança VaultChangedOutsideException. Nulo não confere (cofre novo, "Salvar como").
+        public string? ExpectedSignature { get; init; }
+
         public static SaveOptions Default { get; } = new();
 
         public static SaveOptions Keep { get; } = new() { Backup = SaveBackup.Keep };

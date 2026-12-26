@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+  "O cofre mudou em outro aparelho", por cima da página inteira. Só sai por uma das três ações: o
+  toque no fundo é engolido, sem fechar nada. Quem hospeda define BindingContext="{Binding Conflict}".
+-->
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:GDSB.MAUI.ViewModels;assembly=GDSB.MAUI.ViewModels"
+             x:Class="GDSB.MAUI.Views.VaultConflictView"
+             x:DataType="vm:VaultConflictViewModel"
+             IsVisible="{Binding IsOpen}">
+
+    <Grid>
+        <!-- O gesto vazio é o que segura o toque: no Android, um Grid sem gesto o deixa passar para a
+             lista que está atrás. -->
+        <Grid BackgroundColor="#CC03061A" AutomationProperties.IsInAccessibleTree="False">
+            <Grid.GestureRecognizers>
+                <TapGestureRecognizer />
+            </Grid.GestureRecognizers>
+        </Grid>
+
+        <!-- A folga é Padding de um pai, e não Margin do cartão: com a largura máxima atingida, o Windows
+             a descontaria do cartão e cortaria o lado direito. -->
+        <Grid Padding="24" InputTransparent="True" CascadeInputTransparent="False">
+            <Border Style="{StaticResource CardBorderStyle}" StrokeShape="RoundRectangle 20" Padding="0"
+                    VerticalOptions="Center" MaximumWidthRequest="360">
+                <ScrollView x:Name="CardScroll">
+                    <VerticalStackLayout Padding="20" Spacing="12">
+
+                        <!-- O indicador tem lugar fixo: aparecendo no meio do cartão, empurraria os botões. -->
+                        <Grid ColumnDefinitions="*,Auto">
+                            <Path Data="M12,3 L2.5,20 L21.5,20 Z M12,10 L12,14.5 M12,17.5 L12,17.6"
+                                  Stroke="{StaticResource FavoriteGoldBrush}" StrokeThickness="2"
+                                  StrokeLineCap="Round" StrokeLineJoin="Round"
+                                  WidthRequest="24" HeightRequest="24" HorizontalOptions="Start"
+                                  AutomationProperties.IsInAccessibleTree="False" />
+                            <ActivityIndicator Grid.Column="1" IsRunning="{Binding IsBusy}"
+                                               Color="{StaticResource PrimaryDark}" WidthRequest="24" HeightRequest="24" />
+                        </Grid>
+
+                        <Label x:Name="TitleLabel" Text="{Binding Title}" FontSize="18" FontFamily="OpenSansSemibold"
+                               TextColor="{StaticResource TextPrimaryDark}" SemanticProperties.HeadingLevel="Level1" />
+                        <Label Text="{Binding MessageText}" FontSize="14" TextColor="{StaticResource Secondary}" />
+
+                        <Border BackgroundColor="{StaticResource SurfaceDark}" StrokeThickness="0"
+                                StrokeShape="RoundRectangle 12" Padding="12,10">
+                            <VerticalStackLayout Spacing="4" BindableLayout.ItemsSource="{Binding Changes}">
+                                <BindableLayout.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:ConflictChange">
+                                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                                            <Label Text="&#8226;" FontSize="14" TextColor="{StaticResource TextPrimaryDark}"
+                                                   AutomationProperties.IsInAccessibleTree="False" />
+                                            <Label Grid.Column="1" LineBreakMode="WordWrap">
+                                                <Label.FormattedText>
+                                                    <FormattedString>
+                                                        <Span Text="{Binding Name}" FontSize="14" FontFamily="OpenSansSemibold"
+                                                              TextColor="{StaticResource TextPrimaryDark}" />
+                                                        <Span Text=": " FontSize="14" FontFamily="OpenSansSemibold"
+                                                              TextColor="{StaticResource TextPrimaryDark}" />
+                                                        <Span Text="{Binding Description}" FontSize="14" FontFamily="OpenSansRegular"
+                                                              TextColor="{StaticResource TextPrimaryDark}" />
+                                                    </FormattedString>
+                                                </Label.FormattedText>
+                                            </Label>
+                                        </Grid>
+                                    </DataTemplate>
+                                </BindableLayout.ItemTemplate>
+                            </VerticalStackLayout>
+                        </Border>
+
+                        <Label Text="{Binding MergeUnavailableText}" IsVisible="{Binding HasMergeUnavailableText}"
+                               FontSize="13" TextColor="{StaticResource FavoriteGold}" />
+                        <Label Text="{Binding ErrorMessage}" IsVisible="{Binding HasErrorMessage}"
+                               FontSize="13" TextColor="{StaticResource Danger}" />
+
+                        <!-- Altura livre com mínimo, e não a fixa da Style: com fonte grande o texto quebra em
+                             duas linhas. A legenda sai da árvore de acessibilidade porque o Hint já a lê. -->
+                        <VerticalStackLayout Spacing="12">
+                            <VerticalStackLayout.Triggers>
+                                <DataTrigger TargetType="VerticalStackLayout" Binding="{Binding IsBusy}" Value="True">
+                                    <Setter Property="Opacity" Value="0.5" />
+                                </DataTrigger>
+                            </VerticalStackLayout.Triggers>
+
+                            <VerticalStackLayout Spacing="4">
+                                <Button x:Name="MergeButton" Text="{Binding MergeText}" Style="{StaticResource PrimaryActionButtonStyle}"
+                                        HeightRequest="-1" MinimumHeightRequest="50" Padding="14,10" LineBreakMode="WordWrap"
+                                        Command="{Binding MergeCommand}" IsEnabled="{Binding CanInteract}"
+                                        SemanticProperties.Hint="{Binding MergeSubtitle}" />
+                                <Label Text="{Binding MergeSubtitle}" FontSize="12.5" TextColor="{StaticResource Secondary}"
+                                       HorizontalTextAlignment="Center" AutomationProperties.IsInAccessibleTree="False" />
+                            </VerticalStackLayout>
+
+                            <VerticalStackLayout Spacing="4">
+                                <Button x:Name="SaveElsewhereButton" Text="{Binding SaveElsewhereText}"
+                                        Style="{StaticResource SecondaryActionButtonStyle}" TextColor="{StaticResource TextPrimaryDark}"
+                                        HeightRequest="-1" MinimumHeightRequest="46" Padding="14,10" LineBreakMode="WordWrap"
+                                        Command="{Binding SaveElsewhereCommand}" IsEnabled="{Binding CanInteract}"
+                                        SemanticProperties.Hint="{Binding SaveElsewhereSubtitle}" />
+                                <Label Text="{Binding SaveElsewhereSubtitle}" FontSize="12.5" TextColor="{StaticResource Secondary}"
+                                       HorizontalTextAlignment="Center" AutomationProperties.IsInAccessibleTree="False" />
+                            </VerticalStackLayout>
+
+                            <VerticalStackLayout>
+                                <Button x:Name="DiscardButton" Text="{Binding DiscardText}"
+                                        Style="{StaticResource SecondaryActionButtonStyle}" TextColor="{StaticResource Danger}"
+                                        BorderWidth="0" HeightRequest="-1" MinimumHeightRequest="46" Padding="14,10"
+                                        LineBreakMode="WordWrap"
+                                        Command="{Binding DiscardCommand}" IsEnabled="{Binding CanInteract}"
+                                        SemanticProperties.Hint="{Binding DiscardHint}" />
+                                <Label Text="{Binding DiscardHint}" FontSize="12.5" TextColor="{StaticResource Secondary}"
+                                       HorizontalTextAlignment="Center" AutomationProperties.IsInAccessibleTree="False" />
+                            </VerticalStackLayout>
+                        </VerticalStackLayout>
+
+                        <BoxView HeightRequest="1" Color="{StaticResource BorderDark}" />
+                        <Label Text="{Binding FooterText}" FontSize="12.5" TextColor="{StaticResource TextSecondaryDark}" />
+
+                    </VerticalStackLayout>
+                </ScrollView>
+            </Border>
+        </Grid>
+    </Grid>
+</ContentView>

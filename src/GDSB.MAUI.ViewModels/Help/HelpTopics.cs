@@ -86,6 +86,8 @@ namespace GDSB.MAUI.Help
                     HelpBlock.OfText(Tr("Help_VaultName_Text1")),
                     HelpBlock.OfText(Tr("Help_VaultName_Text2")),
                     HelpBlock.OfVisual(HelpVisuals.Ids.SaveAsNewFileCard, Tr("Help_VaultName_VisualCaption")),
+                    HelpBlock.OfHeading(Tr("Help_VaultName_Heading1")),
+                    HelpBlock.OfText(Tr("Help_VaultName_Text3")),
                 ]),
 
             new HelpTopic(

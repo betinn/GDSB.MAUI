@@ -11,13 +11,15 @@ namespace GDSB.MAUI.Tests
         {
             var localization = new FakeLocalizationService();
 
+            var access = TestServices.Access(new FakeProfileFileService());
+
             return new VaultViewModel(
                 new VaultInteractions(new FakeClipboardService(), new FakeAlertService(), new FakeAppLauncherService()),
-                new FakeProfileFileService(),
+                access,
                 new FakeNavigationService(),
                 TestServices.Lifecycle(new FakeVaultSessionService()),
                 localization,
-                new ItemEditorViewModel(new PasswordGeneratorViewModel(new FakePreferencesService(), localization), localization), TestServices.Copies());
+                new ItemEditorViewModel(new PasswordGeneratorViewModel(new FakePreferencesService(), localization), localization), TestServices.Conflict(access, localization));
         }
 
         [Fact]

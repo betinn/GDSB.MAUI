@@ -18,6 +18,10 @@ namespace GDSB.Domain.Interfaces
         // zero desmente uma leitura que veio vazia.
         long? ReportedSize(string location);
 
+        // Quando quem guarda o arquivo diz que ele foi modificado. Null quando não informa (ou informa
+        // zero): nunca uma data inventada. Nunca lança.
+        DateTime? GetLastModifiedUtc(string location);
+
         byte[] ReadAllBytes(string location);
 
         // Até maxBytes bytes do começo do arquivo. Devolve menos SÓ quando o arquivo acaba antes:

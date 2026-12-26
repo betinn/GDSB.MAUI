@@ -26,5 +26,12 @@ namespace GDSB.Domain.Entities
 
         // Versão deste cofre que outro aparelho gravou: "apagar os backups antigos" não a leva.
         public bool IsFromElsewhere { get; init; }
+
+        // Versão que saiu da tela porque o arquivo mudou por fora: não conta na retenção escolhida pela
+        // pessoa (ver BackupStoreMode.Replaced).
+        public bool IsReplaced { get; init; }
+
+        // Assinatura do arquivo de que essa versão saiu. Nula fora de IsReplaced, ou quando não se soube.
+        public string? ReplacedSignature { get; init; }
     }
 }

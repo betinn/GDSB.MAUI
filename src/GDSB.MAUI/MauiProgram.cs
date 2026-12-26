@@ -137,6 +137,7 @@ namespace GDSB.MAUI
             services.AddTransient<UnlockViewModel>();
             services.AddTransient<PasswordGeneratorViewModel>();
             services.AddTransient<ItemEditorViewModel>();
+            services.AddTransient<VaultConflictViewModel>();
             services.AddTransient<VaultViewModel>();
             services.AddTransient<CreateVaultViewModel>();
             services.AddTransient<VaultCopyViewModel>();
