@@ -15,7 +15,9 @@ public partial class TrashListView : ContentView
 #endif
     }
 
+#pragma warning disable S2325 // falso positivo: usa membros de instância que o Sonar não vê
     private VaultViewModel? ViewModel => BindingContext as VaultViewModel;
+#pragma warning restore S2325
 
     // No último card, o menu abriria embaixo de "Esvaziar lixeira", fora da parte visível.
     private void OnMoreOptionsClicked(object? sender, EventArgs e)

@@ -65,6 +65,7 @@ public partial class ToastView : ContentView
         }
     }
 
+#pragma warning disable S2325 // falso positivo: ToastBorder e ToastLabel são gerados do XAML, que o Sonar não vê
     // A coluna do texto é a que cede: um nome comprido quebra em linhas e a ação continua inteira.
     private void ShowWithAction(View? action)
     {
@@ -89,4 +90,5 @@ public partial class ToastView : ContentView
         Host.InputTransparent = true;
         Host.CascadeInputTransparent = false;
     }
+#pragma warning restore S2325
 }

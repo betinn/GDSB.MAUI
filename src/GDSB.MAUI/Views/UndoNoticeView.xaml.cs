@@ -48,7 +48,9 @@ public partial class UndoNoticeView : ToastView
             _holders = Holders.None;
     }
 
+#pragma warning disable S2325 // falso positivo: usa membros de instância que o Sonar não vê
     private void OnShown(object? sender, EventArgs e) => Dispatcher.DispatchDelayed(AnnounceDelay, Announce);
+#pragma warning restore S2325
 
     // O nome do botão vai junto: diz que dá para voltar atrás antes de o aviso sumir.
     private void Announce()

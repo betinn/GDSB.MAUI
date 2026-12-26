@@ -70,10 +70,11 @@ namespace GDSB.Domain.Merge
             var notes = new List<MergeNote>();
             foreach (var change in unmatched)
             {
+                if (change.After is not null && TryClaim(slots, change.After, change.UntouchedLikeAfter))
+                    continue;
+
                 if (change.After is null)
                     notes.Add(RemovalNote(remote, change));
-                else if (TryClaim(slots, change.After, change.UntouchedLikeAfter))
-                    continue;
                 else if (IsOnlyTrashMark(change))
                 {
                     if (!TryJoinTrash(slots, change))
