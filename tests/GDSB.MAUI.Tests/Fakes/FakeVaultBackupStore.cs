@@ -15,7 +15,8 @@ namespace GDSB.MAUI.Tests.Fakes
             byte[] previousBytes,
             VaultBackupKind kind,
             BackupStoreMode mode = BackupStoreMode.Coalesce,
-            string? copySource = null)
+            string? copySource = null,
+            string? replacedSignature = null)
         {
             var info = new VaultBackupInfo(
                 Id: $"{originLocation}::backup",
@@ -24,7 +25,10 @@ namespace GDSB.MAUI.Tests.Fakes
                 OriginLocation: originLocation,
                 Kind: kind,
                 CreatedAtUtc: DateTime.UtcNow,
-                SizeBytes: previousBytes.Length);
+                SizeBytes: previousBytes.Length)
+            {
+                IsReplaced = mode == BackupStoreMode.Replaced,
+            };
             Items.Add(info);
             return info;
         }

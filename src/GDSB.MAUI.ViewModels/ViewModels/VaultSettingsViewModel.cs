@@ -1,10 +1,12 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GDSB.Domain.Entities;
+using GDSB.Domain.Exceptions;
 using GDSB.Domain.Interfaces;
 using GDSB.MAUI.Interfaces;
 using GDSB.MAUI.Services;
 using System.ComponentModel;
+using System.Text.Json;
 
 // VaultPage vive no projeto GDSB.MAUI (host da UI) - este projeto não o referencia (senão viraria
 // uma dependência circular), então a rota do Shell é passada como string literal, não nameof(...).
@@ -44,6 +46,10 @@ namespace GDSB.MAUI.ViewModels
         private readonly WriteGate _writes = new();
 
         private bool _isLocking;
+        private bool _isCheckingOutside;
+
+        // O cofre cujas recargas esta tela está acompanhando.
+        private readonly OpenVaultEvents _vaultEvents;
 
         // Entre abrir o seletor do arquivo novo e decidir copiar: um bloqueio aí interrompe a cópia.
         private bool _isChoosingNewFile;
@@ -79,6 +85,7 @@ namespace GDSB.MAUI.ViewModels
             _idleLockService = protections.IdleLockService;
             _timeProvider = protections.TimeProvider;
             _vaultSessionService = vaultAccess.VaultSessionService;
+            _vaultEvents = new OpenVaultEvents(_vaultSessionService, _idleLockService, OnLocking, OnVaultReloaded);
             _externalCopies = vaultAccess.ExternalCopies;
             _backupStore = backups.Store;
             Copy = backups.Copy;
@@ -98,6 +105,9 @@ namespace GDSB.MAUI.ViewModels
         /// confirmação (modo Update) da VaultPage, nunca numa gravação que falhou.
         /// </summary>
         public event EventHandler? SettingsSaved;
+
+        /// <summary>Aviso discreto de que o cofre foi recarregado ao voltar para o app.</summary>
+        public event EventHandler<string>? ToastRequested;
 
         [ObservableProperty]
         private string vaultName = string.Empty;
@@ -423,29 +433,10 @@ namespace GDSB.MAUI.ViewModels
 
         partial void OnConfirmNewPasswordChanged(string value) => _idleLockService.NotifyActivity();
 
-        // Assinatura só enquanto o cofre está aberto, para os singletons não segurarem esta tela.
-        private void FollowSession()
-        {
-            StopFollowingSession();
-            _idleLockService.Locking += OnLocking;
-            _vaultSessionService.Changed += OnSessionChanged;
-        }
-
-        private void StopFollowingSession()
-        {
-            _idleLockService.Locking -= OnLocking;
-            _vaultSessionService.Changed -= OnSessionChanged;
-        }
-
-        private void OnSessionChanged(object? sender, EventArgs e)
-        {
-            if (!_vaultSessionService.IsOpen)
-                StopFollowingSession();
-        }
-
         private void OnLocking(object? sender, LockingEventArgs e)
         {
             _isLocking = true;
+            _vault?.Freeze();
             BiometricPassword = string.Empty;
             if (_isChoosingNewFile || Copy.IsChoosingDestination)
                 e.ReportSaveAsInterrupted();
@@ -470,7 +461,7 @@ namespace GDSB.MAUI.ViewModels
                 BackupRetentionDays = profile.Settings.BackupRetentionDays;
             }
 
-            _vault = OpenVault.From(query, _vault);
+            _vault = OpenVault.From(query, _vault, _timeProvider);
 
             if (_vault is null)
                 return;
@@ -478,7 +469,7 @@ namespace GDSB.MAUI.ViewModels
             if (_profile is not null)
                 Copy.Attach(_profile, _vault);
 
-            FollowSession();
+            _vaultEvents.Follow(_vault);
             BiometricRefresh = RefreshBiometricQuietlyAsync();
         }
 
@@ -486,6 +477,104 @@ namespace GDSB.MAUI.ViewModels
         public bool IsSaving => IsBusy || Copy.IsSavingCopy;
 
         protected override string MasterCandidate => NewPassword;
+
+        /// <summary>
+        /// A View chama ao voltar o foco e quando a página reaparece. Um arquivo mudado por fora é
+        /// recarregado; o que foi digitado e não salvo fica. Qualquer falha é silenciosa.
+        /// </summary>
+        public async Task CheckOutsideChangeAsync()
+        {
+            if (_isCheckingOutside || !CanInteract || _profile is not { } profile || _vault is not { } vault)
+                return;
+
+            _isCheckingOutside = true;
+            try
+            {
+                if (await vault.CheckAsync(profile, _profileFileService) is { } read)
+                    ToastRequested?.Invoke(this, Localization.Get(read.ReloadedToastKey));
+            }
+            catch (Exception)
+            {
+                // Intencional, ver o comentário do método.
+            }
+            finally
+            {
+                _isCheckingOutside = false;
+            }
+        }
+
+        // Os campos que a pessoa não mexeu acompanham o arquivo, qualquer que seja a tela que o recarregou.
+        private void OnVaultReloaded(object? sender, VaultReloadedEventArgs e)
+        {
+            if (_profile is not { } profile)
+                return;
+
+            var previous = e.PreviousSettings;
+            var current = profile.Settings;
+            VaultName = Follow(VaultName, e.PreviousName, profile.Nome);
+            ClipboardClearEnabled = Follow(ClipboardClearEnabled, previous.ClipboardClearEnabled, current.ClipboardClearEnabled);
+            ClipboardClearSeconds = Follow(ClipboardClearSeconds, previous.ClipboardClearSeconds, current.ClipboardClearSeconds);
+            AutoLockEnabled = Follow(AutoLockEnabled, previous.AutoLockEnabled, current.AutoLockEnabled);
+            AutoLockMinutes = Follow(AutoLockMinutes, previous.AutoLockMinutes, current.AutoLockMinutes);
+            BackupRetentionMode = Follow(BackupRetentionMode, previous.BackupRetentionMode, current.BackupRetentionMode);
+            BackupRetentionCount = Follow(BackupRetentionCount, previous.BackupRetentionCount, current.BackupRetentionCount);
+            BackupRetentionDays = Follow(BackupRetentionDays, previous.BackupRetentionDays, current.BackupRetentionDays);
+            Copy.Refresh();
+
+            // Só quando mudaram: iniciar a sessão de novo recomeça a contagem de inatividade.
+            if (_vaultSessionService.IsOpen
+                && JsonSerializer.Serialize(_vaultSessionService.Settings) != JsonSerializer.Serialize(current))
+                _vaultSessionService.Start(current, _vaultSessionService.File);
+        }
+
+        private static T Follow<T>(T field, T previous, T current) =>
+            EqualityComparer<T>.Default.Equals(field, previous) ? current : field;
+
+        // Nada foi gravado. Recarrega e devolve o que dizer à pessoa.
+        private async Task<string> ReloadRefusedAsync(OpenVault vault, VaultEdit edit)
+        {
+            try
+            {
+                if (await vault.ReloadAsync(_profile!, _profileFileService, edit) is not { } read)
+                    return Localization.Get("Conflict_SettingsUnreadableMessage");
+
+                // A mensagem do campo não fala do backup.
+                if (read.KeptMine)
+                    ToastRequested?.Invoke(this, Localization.Get(read.ReloadedToastKey));
+
+                return Localization.Get("Conflict_SettingsReloadedMessage");
+            }
+            catch (Exception ex)
+            {
+                return Localization.Get(OpenVault.CannotBeOpened(ex)
+                    ? "Conflict_SettingsUnopenableMessage"
+                    : "Conflict_SettingsUnreadableMessage");
+            }
+        }
+
+        // A senha digitada não abriu o arquivo: se ele mudou e nem a senha atual o abre, o problema
+        // não é o que a pessoa digitou.
+        private async Task<string> DescribeRefusedCodeAsync(OpenVault vault)
+        {
+            try
+            {
+                // O arquivo ficou pela metade numa gravação daqui: nenhuma senha o abre.
+                if (await Task.Run(() => _profileFileService.InspectOwnWrite(vault.Location)) == OwnWriteState.Partial)
+                    return GenericSaveErrorMessage;
+
+                await Task.Run(() => vault.ReadOutsideChange(_profileFileService));
+            }
+            catch (Exception ex) when (OpenVault.CannotBeOpened(ex))
+            {
+                return Localization.Get("Conflict_SettingsUnopenableMessage");
+            }
+            catch (Exception)
+            {
+                // Não dá para saber: vale a mensagem de sempre.
+            }
+
+            return WrongCurrentCodeMessage;
+        }
 
         [RelayCommand]
         private Task GoBackAsync()
@@ -516,13 +605,14 @@ namespace GDSB.MAUI.ViewModels
             var previousName = _profile.Nome;
             var location = _vault.Location;
 
+            using var edit = _vault.BeginChange();
             IsBusy = true;
             try
             {
                 _profile.Nome = newName;
                 using (_writes.Enter())
                 {
-                    await SaveCurrentAsync(_vault, _profile, location, () =>
+                    await SaveCurrentAsync(_vault, _profile, () =>
                     {
                         if (newName != previousName)
                             _externalCopies.RecordChange(location);
@@ -537,6 +627,11 @@ namespace GDSB.MAUI.ViewModels
 
                 SettingsSaved?.Invoke(this, EventArgs.Empty);
                 ShowSaveAsNewFileOffer = true;
+            }
+            catch (VaultChangedOutsideException)
+            {
+                _profile.Nome = previousName;
+                NameErrorMessage = await ReloadRefusedAsync(_vault, edit);
             }
             catch (Exception)
             {
@@ -576,6 +671,8 @@ namespace GDSB.MAUI.ViewModels
             var previousSettings = _profile.Settings;
             var saved = false;
 
+            ErrorMessage = null;
+            using var edit = _vault.BeginChange();
             IsBusy = true;
             try
             {
@@ -592,13 +689,18 @@ namespace GDSB.MAUI.ViewModels
 
                 using (_writes.Enter())
                 {
-                    await SaveCurrentAsync(_vault, _profile, _vault.Location);
+                    await SaveCurrentAsync(_vault, _profile);
                     saved = true;
                     _vaultSessionService.Start(_profile.Settings, _vaultSessionService.File);
                 }
 
                 if (!_isLocking)
                     SettingsSaved?.Invoke(this, EventArgs.Empty);
+            }
+            catch (VaultChangedOutsideException)
+            {
+                _profile.Settings = previousSettings;
+                ErrorMessage = await ReloadRefusedAsync(_vault, edit);
             }
             catch (Exception)
             {
@@ -643,6 +745,7 @@ namespace GDSB.MAUI.ViewModels
             var enteredCurrentPassword = CurrentPassword;
             var enteredNewPassword = NewPassword;
 
+            using var edit = vault.BeginChange();
             IsBusy = true;
             try
             {
@@ -654,7 +757,7 @@ namespace GDSB.MAUI.ViewModels
                 }
                 catch (Exception)
                 {
-                    PasswordErrorMessage = WrongCurrentCodeMessage;
+                    PasswordErrorMessage = await DescribeRefusedCodeAsync(vault);
                     return;
                 }
 
@@ -669,11 +772,12 @@ namespace GDSB.MAUI.ViewModels
                     await ProveOldBackupsAsync(vault.Location, profile, enteredCurrentPassword);
                     await Task.Run(() => vault.Rekey(
                         enteredNewPassword,
-                        secret =>
+                        profile,
+                        (secret, options) =>
                         {
-                            // A última versão que abre com a senha antiga não sai pela rajada.
-                            _profileFileService.Save(vault.Location, profile, secret, SaveOptions.Keep);
+                            var signature = _profileFileService.Save(vault.Location, profile, secret, options);
                             _externalCopies.RecordMasterPasswordChange(vault.Location);
+                            return signature;
                         }));
 
                     // Ainda no portão: um bloqueio não pode deixar o atalho selado com a senha antiga.
@@ -701,6 +805,10 @@ namespace GDSB.MAUI.ViewModels
 
                 // Por último: o aviso fica na tela até a pessoa responder.
                 await TellAboutKeptBackupsAsync(keptBackups);
+            }
+            catch (VaultChangedOutsideException)
+            {
+                PasswordErrorMessage = await ReloadRefusedAsync(vault, edit);
             }
             catch (Exception)
             {
@@ -899,18 +1007,18 @@ namespace GDSB.MAUI.ViewModels
             if (!CanInteract)
                 return;
 
+            using var edit = _vault.BeginChange();
             IsBusy = true;
             try
             {
                 // Escolher o próprio cofre aberto é regravá-lo, sem as concessões de um arquivo novo.
-                var isAnotherFile = location != _vault.Location;
                 using (_writes.Enter())
                 {
-                    await SaveCurrentAsync(_vault, _profile, location, () =>
-                    {
-                        if (isAnotherFile)
-                            _externalCopies.StartFrom(_vault.Location, location);
-                    }, isAnotherFile ? SaveOptions.NewFile : null);
+                    var vault = _vault;
+                    if (await Task.Run(() => vault.IsStoredAt(location, _profileFileService)))
+                        await SaveCurrentAsync(_vault, _profile);
+                    else
+                        await SaveToAnotherFileAsync(_vault, _profile, location);
 
                     // Ainda dentro da gravação: o bloqueio espera, e a tela de senha já nasce sem
                     // oferecer o atalho desfeito. O atalho que abre um terceiro cofre fica como está.
@@ -933,6 +1041,10 @@ namespace GDSB.MAUI.ViewModels
                 ShowSaveAsNewFileOffer = false;
 
                 await _navigationService.GoHomeAsync();
+            }
+            catch (VaultChangedOutsideException)
+            {
+                ErrorMessage = await ReloadRefusedAsync(_vault, edit);
             }
             catch (Exception)
             {
@@ -978,12 +1090,21 @@ namespace GDSB.MAUI.ViewModels
             });
         }
 
-        private Task SaveCurrentAsync(
-            OpenVault vault, Profile profile, string location, Action? onSaved = null, SaveOptions? options = null) =>
-            Task.Run(() => vault.Write(secret =>
+        // Grava no cofre aberto, conferindo que ele não mudou por fora.
+        private Task SaveCurrentAsync(OpenVault vault, Profile profile, Action? onSaved = null) =>
+            Task.Run(() => vault.Write(profile, SaveBackup.Default, (secret, options) =>
             {
-                _profileFileService.Save(location, profile, secret, options);
+                var signature = _profileFileService.Save(vault.Location, profile, secret, options);
                 onSaved?.Invoke();
+                return signature;
+            }));
+
+        // Um arquivo recém-escolhido no seletor não tem o que conferir.
+        private Task SaveToAnotherFileAsync(OpenVault vault, Profile profile, string location) =>
+            Task.Run(() => vault.Use(secret =>
+            {
+                _profileFileService.Save(location, profile, secret, SaveOptions.NewFile);
+                _externalCopies.StartFrom(vault.Location, location);
             }));
 
         private void OnCopyPropertyChanged(object? sender, PropertyChangedEventArgs e)

@@ -26,13 +26,14 @@ namespace GDSB.MAUI.Tests
             {
                 var generator = new PasswordGeneratorViewModel(new FakePreferencesService(), LocalizationService);
 
+                var access = TestServices.Access(ProfileFileService);
                 ViewModel = new VaultViewModel(
                     new VaultInteractions(ClipboardService, AlertService, new FakeAppLauncherService()),
-                    ProfileFileService,
+                    access,
                     NavigationService,
                     TestServices.Lifecycle(VaultSessionService),
                     LocalizationService,
-                    new ItemEditorViewModel(generator, LocalizationService), TestServices.Copies());
+                    new ItemEditorViewModel(generator, LocalizationService), TestServices.Conflict(access, LocalizationService));
 
                 Profile.Boxes.Add(Box("Banco"));
                 Profile.Boxes.Add(Box("Email"));

@@ -344,10 +344,10 @@
     <value>30 days</value>
   </data>
   <data name="Backups_RetentionByCountNote" xml:space="preserve">
-    <value>Past the version limit, the oldest one is deleted. The most recent version is never deleted.</value>
+    <value>Past the version limit, the oldest one is deleted. The most recent version is never deleted. Versions replaced by another device are kept separately, up to 10, and don't count toward the limit you chose.</value>
   </data>
   <data name="Backups_RetentionByDaysNote" xml:space="preserve">
-    <value>Backups older than the chosen limit are deleted. The most recent version is never deleted.</value>
+    <value>Backups older than the chosen limit are deleted. The most recent version is never deleted. Versions replaced by another device are kept separately, up to 10, and don't count toward the limit you chose.</value>
   </data>
   <data name="Backups_Checking" xml:space="preserve">
     <value>Checking the old backups. This may take a minute…</value>
@@ -374,7 +374,7 @@
     <value>Recover backup</value>
   </data>
   <data name="BackupRecovery_HelperText" xml:space="preserve">
-    <value>Backups are created automatically when the vault changes: at most one per hour, plus the most recent one. Restoring always creates a new file - the original vault is never overwritten.</value>
+    <value>Backups are created automatically when the vault changes: at most one per hour, plus the most recent one. Restoring always creates a new file - the original vault is never overwritten. Versions replaced by another device are kept separately, up to 10, and don't count toward the limit you chose.</value>
   </data>
   <data name="BackupRecovery_EmptyTitle" xml:space="preserve">
     <value>No backups yet</value>
@@ -414,6 +414,9 @@
   </data>
   <data name="BackupRecovery_ForeignLabel" xml:space="preserve">
     <value>May be from another vault or another device</value>
+  </data>
+  <data name="BackupRecovery_ReplacedLabel" xml:space="preserve">
+    <value>Kept when the file changed on another device. Doesn't count toward the backup limit.</value>
   </data>
   <data name="ItemEditor_UserLabel" xml:space="preserve">
     <value>USERNAME</value>
@@ -986,7 +989,7 @@
     <value>The app keeps copies of how the vault was before your changes, so you can go back. It's at most one version per hour: the one from before a run of changes and the latest one are kept. Marking a favorite doesn't create a version.</value>
   </data>
   <data name="Help_VaultBackups_Text2" xml:space="preserve">
-    <value>Here you decide how many of these copies are kept. "By count" keeps a fixed number of versions. "By time" keeps the ones from however many recent days you choose. The most recent copy is never deleted, no matter what.</value>
+    <value>Here you decide how many of these copies are kept. "By count" keeps a fixed number of versions. "By time" keeps the ones from however many recent days you choose. The most recent copy is never deleted, no matter what. Versions replaced by another device are kept separately, up to 10, and don't count toward the limit you chose.</value>
   </data>
   <data name="Help_VaultBackups_Text3" xml:space="preserve">
     <value>These backups stay on this device and are lost with it. That's what "Save a copy of the vault to…" is for, in Edit vault. The copy opens with the master password that was in use when it was made.</value>
@@ -1052,7 +1055,7 @@
     <value>How these copies show up here</value>
   </data>
   <data name="Help_BackupRecovery_Text1" xml:space="preserve">
-    <value>The app keeps copies of how the vault was before your changes: at most one version per hour, keeping the one from before a run of changes and the latest one. Marking a favorite doesn't create a version. They live in a private folder of the app, on this device, and are lost with it. To have a copy elsewhere, use "Save a copy of the vault to…", in Edit vault. How many versions are kept is what you chose there, under Backups.</value>
+    <value>The app keeps copies of how the vault was before your changes: at most one version per hour, keeping the one from before a run of changes and the latest one. Marking a favorite doesn't create a version. They live in a private folder of the app, on this device, and are lost with it. To have a copy elsewhere, use "Save a copy of the vault to…", in Edit vault. How many versions are kept is what you chose there, under Backups. Versions replaced by another device are kept separately, up to 10, and don't count toward the limit you chose.</value>
   </data>
   <data name="Help_BackupRecovery_VisualCaption1" xml:space="preserve">
     <value>Each copy becomes a card like this one, with the date and time it was saved.</value>
@@ -1239,5 +1242,209 @@
   </data>
   <data name="Copy_TestMayBeTheVault" xml:space="preserve">
     <value>The file opens, but it's identical to the open vault and may be the vault itself, not a copy. Check where it's stored.</value>
+  </data>
+  <data name="Conflict_Title" xml:space="preserve">
+    <value>The vault changed on another device</value>
+  </data>
+  <data name="Conflict_SavedUnknownTime" xml:space="preserve">
+    <value>This file was saved by another device.</value>
+  </data>
+  <data name="Conflict_SavedJustNow" xml:space="preserve">
+    <value>This file was saved less than 1 minute ago by another device.</value>
+  </data>
+  <data name="Conflict_SavedMinuteAgo" xml:space="preserve">
+    <value>This file was saved 1 minute ago by another device.</value>
+  </data>
+  <data name="Conflict_SavedMinutesAgo" xml:space="preserve">
+    <value>This file was saved {0} minutes ago by another device.</value>
+  </data>
+  <data name="Conflict_SavedHourAgo" xml:space="preserve">
+    <value>This file was saved 1 hour ago by another device.</value>
+  </data>
+  <data name="Conflict_SavedHoursAgo" xml:space="preserve">
+    <value>This file was saved {0} hours ago by another device.</value>
+  </data>
+  <data name="Conflict_SavedDayAgo" xml:space="preserve">
+    <value>This file was saved 1 day ago by another device.</value>
+  </data>
+  <data name="Conflict_SavedDaysAgo" xml:space="preserve">
+    <value>This file was saved {0} days ago by another device.</value>
+  </data>
+  <data name="Conflict_PendingOne" xml:space="preserve">
+    <value>Your change hasn't been saved yet:</value>
+  </data>
+  <data name="Conflict_PendingMany" xml:space="preserve">
+    <value>Your {0} changes haven't been saved yet:</value>
+  </data>
+  <data name="Conflict_ChangePassword" xml:space="preserve">
+    <value>password changed</value>
+  </data>
+  <data name="Conflict_ChangeUser" xml:space="preserve">
+    <value>username changed</value>
+  </data>
+  <data name="Conflict_ChangeName" xml:space="preserve">
+    <value>name changed</value>
+  </data>
+  <data name="Conflict_ChangeUrl" xml:space="preserve">
+    <value>website changed</value>
+  </data>
+  <data name="Conflict_ChangeNotes" xml:space="preserve">
+    <value>notes changed</value>
+  </data>
+  <data name="Conflict_ChangeFavorite" xml:space="preserve">
+    <value>favorite changed</value>
+  </data>
+  <data name="Conflict_ChangeNewItem" xml:space="preserve">
+    <value>new item</value>
+  </data>
+  <data name="Conflict_ChangeDeleted" xml:space="preserve">
+    <value>item deleted</value>
+  </data>
+  <data name="Conflict_UnnamedItem" xml:space="preserve">
+    <value>Unnamed item</value>
+  </data>
+  <data name="Conflict_MergeButton" xml:space="preserve">
+    <value>Merge both versions</value>
+  </data>
+  <data name="Conflict_MergeSubtitleOne" xml:space="preserve">
+    <value>Keeps what the other device saved, plus your change.</value>
+  </data>
+  <data name="Conflict_MergeSubtitleMany" xml:space="preserve">
+    <value>Keeps what the other device saved, plus your {0} changes.</value>
+  </data>
+  <data name="Conflict_SaveElsewhereButton" xml:space="preserve">
+    <value>Keep mine in another file</value>
+  </data>
+  <data name="Conflict_SaveElsewhereSubtitle" xml:space="preserve">
+    <value>You end up with two vaults to compare.</value>
+  </data>
+  <data name="Conflict_DiscardButtonOne" xml:space="preserve">
+    <value>Discard my change</value>
+  </data>
+  <data name="Conflict_DiscardButtonMany" xml:space="preserve">
+    <value>Discard my {0} changes</value>
+  </data>
+  <data name="Conflict_DiscardHint" xml:space="preserve">
+    <value>Asks for confirmation first.</value>
+  </data>
+  <data name="Conflict_Footer" xml:space="preserve">
+    <value>This notice appears when the file has changed and you have an unsaved change.</value>
+  </data>
+  <data name="Conflict_DiscardConfirmTitle" xml:space="preserve">
+    <value>Discard?</value>
+  </data>
+  <data name="Conflict_DiscardConfirmOne" xml:space="preserve">
+    <value>Your change will be lost. This can't be undone.</value>
+  </data>
+  <data name="Conflict_DiscardConfirmMany" xml:space="preserve">
+    <value>Your {0} changes will be lost. This can't be undone.</value>
+  </data>
+  <data name="Conflict_DiscardUnopenableOne" xml:space="preserve">
+    <value>The outside file doesn't open, so the app goes back to the password screen. Your change will be lost. The vault as it was before it stays under "Recover from a backup".</value>
+  </data>
+  <data name="Conflict_DiscardUnopenableMany" xml:space="preserve">
+    <value>The outside file doesn't open, so the app goes back to the password screen. Your {0} changes will be lost. The vault as it was before them stays under "Recover from a backup".</value>
+  </data>
+  <data name="Conflict_DiscardConfirmAccept" xml:space="preserve">
+    <value>Discard</value>
+  </data>
+  <data name="Conflict_DiscardConfirmStay" xml:space="preserve">
+    <value>Go back</value>
+  </data>
+  <data name="Conflict_LeaveIncompleteTitle" xml:space="preserve">
+    <value>Leave without fixing the file?</value>
+  </data>
+  <data name="Conflict_LeaveIncompleteMessage" xml:space="preserve">
+    <value>The vault can't be read right now, and it may have been left incomplete. Your changes are in the other file. If something is missing from the vault, look for the previous version under "Recover from a backup".</value>
+  </data>
+  <data name="Conflict_LeaveIncompleteAccept" xml:space="preserve">
+    <value>Leave</value>
+  </data>
+  <data name="Conflict_LeaveIncompleteStay" xml:space="preserve">
+    <value>Stay here</value>
+  </data>
+  <data name="Conflict_MergeUnavailableText" xml:space="preserve">
+    <value>The outside file doesn't open with your password. If it's still syncing, wait a bit and try merging again. If the password was changed on another device, keep yours in another file.</value>
+  </data>
+  <data name="Conflict_ReadFailedMessage" xml:space="preserve">
+    <value>Couldn't read the file right now. Try again in a moment.</value>
+  </data>
+  <data name="Conflict_StillChangingMessage" xml:space="preserve">
+    <value>The file is changing right now. Wait a bit and try again.</value>
+  </data>
+  <data name="Conflict_WriteInterruptedMessage" xml:space="preserve">
+    <value>Saving stopped halfway and the file was left incomplete. Both versions are still here: try merging again.</value>
+  </data>
+  <data name="Conflict_WriteUncertainMessage" xml:space="preserve">
+    <value>Saving failed and the file can't be read right now. Your changes are still here: try again in a moment.</value>
+  </data>
+  <data name="Conflict_SameFileMessage" xml:space="preserve">
+    <value>That's the vault you have open. Choose another file.</value>
+  </data>
+  <data name="Conflict_ThisDeviceSuffix" xml:space="preserve">
+    <value> (this device)</value>
+  </data>
+  <data name="Conflict_MergedToast" xml:space="preserve">
+    <value>The two versions were merged.</value>
+  </data>
+  <data name="Conflict_MergedKeptToast" xml:space="preserve">
+    <value>The two versions were merged. The vault as it was here was kept in "Recover from a backup".</value>
+  </data>
+  <data name="Conflict_SavedElsewhereToast" xml:space="preserve">
+    <value>Your changes were saved to the other file.</value>
+  </data>
+  <data name="Conflict_DiscardedKeptToast" xml:space="preserve">
+    <value>The changes were discarded. The vault as it was before them was kept in "Recover from a backup".</value>
+  </data>
+  <data name="Conflict_NotesTitle" xml:space="preserve">
+    <value>Check your vault</value>
+  </data>
+  <data name="Conflict_NoteEditedOnBothSides" xml:space="preserve">
+    <value>{0}: different in the other version. Both were kept; the one from this device is named "{0}{1}".</value>
+  </data>
+  <data name="Conflict_NoteEditedItemNotFound" xml:space="preserve">
+    <value>{0}: not found in the other version. The one from this device was added as "{0}{1}".</value>
+  </data>
+  <data name="Conflict_NoteEditedUnsure" xml:space="preserve">
+    <value>{0}: couldn't tell which one is the same item in the other version. This device's was added as "{0}{1}".</value>
+  </data>
+  <data name="Conflict_NoteRemovalChangedOutside" xml:space="preserve">
+    <value>{0}: not deleted, because it's different in the other version.</value>
+  </data>
+  <data name="Conflict_NoteRemovalNotFound" xml:space="preserve">
+    <value>{0}: not found in the other version; nothing was deleted.</value>
+  </data>
+  <data name="Conflict_NoteRemovalUnsure" xml:space="preserve">
+    <value>{0}: wasn't deleted, because it couldn't tell which one is the same item in the other version.</value>
+  </data>
+  <data name="Conflict_NoteFavoriteNotApplied" xml:space="preserve">
+    <value>{0}: the favorite wasn't applied.</value>
+  </data>
+  <data name="Conflict_ReloadedToast" xml:space="preserve">
+    <value>The vault was updated: it changed on another device.</value>
+  </data>
+  <data name="Conflict_ReloadedKeptToast" xml:space="preserve">
+    <value>The vault was updated: it changed on another device. The version that was here stays under "Recover from a backup".</value>
+  </data>
+  <data name="Conflict_FavoriteNotSavedToast" xml:space="preserve">
+    <value>The favorite wasn't saved: the vault changed on another device.</value>
+  </data>
+  <data name="Conflict_FavoriteNotSavedKeptToast" xml:space="preserve">
+    <value>The favorite wasn't saved: the vault changed on another device. The version that was here was kept in "Recover from a backup".</value>
+  </data>
+  <data name="Conflict_SettingsReloadedMessage" xml:space="preserve">
+    <value>The vault changed on another device and was updated. Check it and save again.</value>
+  </data>
+  <data name="Conflict_SettingsUnopenableMessage" xml:space="preserve">
+    <value>The vault changed on another device and doesn't open with the current password. Nothing was saved.</value>
+  </data>
+  <data name="Conflict_SettingsUnreadableMessage" xml:space="preserve">
+    <value>The vault changed on another device and couldn't be read right now. Nothing was saved.</value>
+  </data>
+  <data name="Help_VaultName_Heading1" xml:space="preserve">
+    <value>On more than one device</value>
+  </data>
+  <data name="Help_VaultName_Text3" xml:space="preserve">
+    <value>If you use the same vault on more than one device, the app checks whether the file changed before saving. If one of your changes is at stake, it asks you what to do. This lowers the risk of losing changes, but doesn't remove it: the cloud may hand this device an old version of the file. Wait for syncing to finish before editing on another device.</value>
   </data>
 </root>

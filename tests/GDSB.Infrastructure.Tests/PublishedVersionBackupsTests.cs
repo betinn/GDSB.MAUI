@@ -598,6 +598,50 @@ namespace GDSB.Infrastructure.Tests
             Assert.All(_app.BackupsOf(_path), b => Assert.False(b.IsForeign));
         }
 
+        // Guardar a versão que sai da tela não aplica a retenção, nem confere o que a 1.1.0 deixou.
+        [Theory]
+        [InlineData(VaultUnlockCode)]
+        [InlineData(OtherVaultUnlockCode)]
+        public void KeepingTheVersionFromHere_NeverTakesWhatThePublishedVersionLeft(string othersCode)
+        {
+            var ofTheOther = PutTheVaultBackUnderTheBackupsOfAnother(2, 3, othersCode);
+            var profile = OpenWithRetention(BackupRetentionMode.Count, 1);
+            var before = ContentsNow();
+
+            for (var i = 1; i <= 12; i++)
+            {
+                _app.Advance(TimeSpan.FromHours(2));
+                profile.Boxes[0].Obs = $"daqui {i}";
+                _vaults.KeepVersion(_path, profile, VaultUnlockCode, $"versão {i}");
+            }
+
+            Assert.Equal(5, before.Count);
+            Assert.All(ofTheOther.Concat(before), content => Assert.Contains(ContentsNow(), content.SequenceEqual));
+            Assert.Equal(10, _store.List().Count(b => b.IsReplaced));
+            Assert.DoesNotContain(_store.List(), b => b.IsForeign);
+        }
+
+        // Sem conseguir separar os backups de outro cofre, a versão daqui é guardada do mesmo jeito.
+        [Fact]
+        public void KeepingTheVersionFromHere_WhenTheOthersCannotBeSetApart_StillKeepsItAndDeletesNothing()
+        {
+            _app.CreateVault(_path);
+            var profile = _app.Vaults.Open(_path, VaultUnlockCode).Profile;
+            _app.Advance(TimeSpan.FromHours(2));
+            _app.Vaults.Save(_path, profile, VaultUnlockCode);
+            profile.Settings.BackupRetentionMode = BackupRetentionMode.Count;
+            profile.Settings.BackupRetentionCount = 1;
+            var before = ContentsNow();
+            var vaults = _app.NewProfileService(new SabotagedBackupStore(_app.NewStore()) { FailProtect = true });
+            vaults.Open(_path, VaultUnlockCode);
+            var stranger = VaultOf("bia");
+
+            vaults.KeepVersion(_path, stranger, VaultUnlockCode, "a daqui");
+
+            Assert.Equal(before.Count + 1, ContentsNow().Count);
+            Assert.All(before, content => Assert.Contains(ContentsNow(), content.SequenceEqual));
+        }
+
         // Dentro do prazo ninguém empurra ninguém.
         [Fact]
         public void ByDays_BackupsStillInTime_AreNotCheckedAtAll()

@@ -17,6 +17,9 @@ namespace GDSB.Domain.Entities
         // Teto rígido, válido nos dois modos - impede o modo por dias de crescer sem limite.
         public const int HardCeiling = 100;
 
+        // Quantas versões substituídas (BackupStoreMode.Replaced) cabem por endereço, à parte da política.
+        public const int ReplacedLimit = 10;
+
         public static BackupRetentionPolicy From(VaultSettings settings) =>
             new(settings.BackupRetentionMode, settings.BackupRetentionCount, settings.BackupRetentionDays);
     }

@@ -42,6 +42,10 @@ namespace GDSB.Infrastructure.Tests
 
         public CountingCrypto Crypto { get; } = new();
 
+        // Outro aparelho com o app: mesmo arquivo (sincronizado), pasta de backups própria.
+        public ProfileFileService NewOtherDevice() =>
+            NewProfileService(new FileSystemVaultBackupStore(Path.Combine(_base, "outro-aparelho"), () => Now));
+
         public ProfileFileService NewProfileService(IVaultBackupStore store) =>
             new(new LegacyV1FileDecryptionService(), Crypto, Files, store);
 
@@ -157,6 +161,9 @@ namespace GDSB.Infrastructure.Tests
 
         public Action? DuringWrite { get; set; }
 
+        // Grava tudo e só então acusa erro, como um provedor que falha ao fechar o arquivo.
+        public bool FailAfterWriting { get; set; }
+
         // O provedor entrega vazio um arquivo que não está.
         public string? ShownAsEmpty { get; set; }
 
@@ -182,9 +189,17 @@ namespace GDSB.Infrastructure.Tests
 
         public long? ReportedSize(string location) => HidesSizes ? null : _disk.ReportedSize(PathFor(location));
 
+        // Só a leitura do conteúdo falha; o arquivo continua sendo visto.
+        public Exception? ReadError { get; set; }
+
+        public DateTime? GetLastModifiedUtc(string location) => _disk.GetLastModifiedUtc(location);
+
         public byte[] ReadAllBytes(string location)
         {
             ThrowIfUnreadable(location);
+            if (ReadError is not null)
+                throw ReadError;
+
             return location == ShownAsEmpty ? Array.Empty<byte>() : Delivered(location, _disk.ReadAllBytes(PathFor(location)));
         }
 
@@ -224,6 +239,9 @@ namespace GDSB.Infrastructure.Tests
             _disk.WriteAllBytes(path, data);
             if (location == UnreadableNewDocument)
                 UnreadableNewDocument = null;
+
+            if (FailAfterWriting)
+                throw new IOException("falha ao fechar o arquivo");
         }
 
         private string PathFor(string location) => Alias is { } alias && alias.Address == location ? alias.Path : location;
@@ -247,8 +265,8 @@ namespace GDSB.Infrastructure.Tests
 
         public bool DiesBeforeAbandon { get; set; }
 
-        public VaultBackupInfo Store(string originLocation, string vaultName, byte[] previousBytes, VaultBackupKind kind, BackupStoreMode mode = BackupStoreMode.Coalesce, string? copySource = null) =>
-            FailStore ? throw new IOException("sem espaço") : inner.Store(originLocation, vaultName, previousBytes, kind, mode, copySource);
+        public VaultBackupInfo Store(string originLocation, string vaultName, byte[] previousBytes, VaultBackupKind kind, BackupStoreMode mode = BackupStoreMode.Coalesce, string? copySource = null, string? replacedSignature = null) =>
+            FailStore ? throw new IOException("sem espaço") : inner.Store(originLocation, vaultName, previousBytes, kind, mode, copySource, replacedSignature);
 
         public bool FailProtect { get; set; }
 

@@ -1,0 +1,104 @@
+using GDSB.Domain.Entities;
+using GDSB.Domain.Merge;
+using GDSB.MAUI.Services;
+using GDSB.MAUI.Tests.Fakes;
+using Xunit;
+
+namespace GDSB.MAUI.Tests
+{
+    // Quando o conteúdo lido do arquivo pode tomar o lugar do que está em memória.
+    public class OpenVaultTests
+    {
+        private readonly FakeProfileFileService _files = new();
+        private readonly Profile _profile = new() { Nome = "Cofre", Boxes = [new() { BoxName = "Banco", Pass = "um" }] };
+        private readonly OpenVault _vault = new("content://cofre", "senha-do-cofre-123", "lida");
+        private int _reloads;
+
+        public OpenVaultTests()
+        {
+            _files.OpenHandler = (_, _) => new ProfileOpenResult(new Profile { Nome = "De lá" }, false, "de-fora");
+            _vault.TrackBaseline(_profile);
+            _vault.Reloaded += (_, _) => _reloads++;
+        }
+
+        [Fact]
+        public void AReadingIsAdoptedWhenNothingHappenedMeanwhile()
+        {
+            Assert.True(_vault.TryAdopt(_profile, _vault.Reopen(_files)));
+
+            Assert.Equal("De lá", _profile.Nome);
+            Assert.Equal("de-fora", _vault.Signature);
+            Assert.Equal(1, _reloads);
+        }
+
+        [Fact]
+        public void AVersionMissingFromTheFileIsKeptOnceUnderTheSignatureItCameFrom()
+        {
+            _vault.Reopen(_files);
+            Assert.True(_vault.Reopen(_files).KeptMine);
+
+            var kept = Assert.Single(_files.KeepVersionCalls);
+            Assert.Equal("lida", kept.Signature);
+            Assert.Equal("Cofre", kept.Profile.Nome);
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void AReadingOlderThanAChangeIsDiscardedEvenAfterTheChangeEnded(bool wasSaved)
+        {
+            var read = _vault.Reopen(_files);
+
+            using (_vault.BeginChange())
+            {
+                if (wasSaved)
+                    _vault.Write(_profile, SaveBackup.Default, (_, _) => "gravada");
+            }
+
+            AssertRefused(read, own: null);
+            Assert.Equal(wasSaved ? "gravada" : "lida", _vault.Signature);
+        }
+
+        [Fact]
+        public void AReadingMadeDuringAChangeOnlyServesWhoIsMakingIt()
+        {
+            using var mine = _vault.BeginChange();
+            var other = _vault.BeginChange();
+            AssertRefused(_vault.Reopen(_files), mine);
+            other.Dispose();
+            AssertRefused(_vault.Reopen(_files), own: null);
+
+            Assert.True(_vault.TryAdopt(_profile, _vault.Reopen(_files), mine));
+        }
+
+        [Fact]
+        public void NothingIsAdoptedAfterTheLockStarted()
+        {
+            var read = _vault.Reopen(_files);
+            _vault.Freeze();
+
+            AssertRefused(read, own: null);
+        }
+
+        // Alterado enquanto a gravação corria: não foi para o arquivo, e ainda é uma alteração.
+        [Fact]
+        public void WhatChangesDuringAWriteIsNotTakenAsWritten()
+        {
+            _vault.Write(_profile, SaveBackup.Default, (_, _) =>
+            {
+                _profile.Boxes.Add(new SecretBox { BoxName = "Nubank" });
+                return "gravada";
+            });
+
+            Assert.Equal("Nubank", Assert.Single(VaultMerge.Diff(_vault.Baseline, _profile.Boxes)).After!.BoxName);
+        }
+
+        private void AssertRefused(OutsideVersion read, VaultEdit? own)
+        {
+            Assert.False(_vault.TryAdopt(_profile, read, own));
+            Assert.Equal("Cofre", _profile.Nome);
+            Assert.Single(_profile.Boxes);
+            Assert.Equal(0, _reloads);
+        }
+    }
+}

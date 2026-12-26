@@ -88,6 +88,33 @@ namespace GDSB.MAUI.Tests
                 Assert.Contains(LocalizationService.FormatCalls, c => c.Key == key && c.Args.Contains(fileName));
         }
 
+        [Fact]
+        public async Task AFileSentBackForItsPasswordAsksForItEvenWhenTheFingerprintOpensIt()
+        {
+            var sut = new Sut();
+            sut.EnableShortcut();
+
+            await sut.ReceiveAsync(new PickedFile(ShortcutLocation, ShortcutName, RequiresPassword: true));
+
+            Assert.Equal(ShortcutLocation, sut.ViewModel.SelectedVaultLocation);
+            Assert.True(sut.ViewModel.ShowManualUnlock);
+            Assert.False(sut.ViewModel.ShowBiometricUnlock);
+            Assert.Equal(0, sut.BiometricUnlockService.TryUnlockCallCount);
+        }
+
+        [Fact]
+        public async Task AFileSentBackForItsPasswordWaitsForTheHomeScreenWithoutAWarning()
+        {
+            var sut = new Sut();
+            var file = new PickedFile(ShortcutLocation, ShortcutName, RequiresPassword: true);
+            sut.IncomingVaultFileService.Publish(file);
+
+            await sut.ViewModel.NotifyIncomingWhileVaultOpenAsync();
+
+            Assert.Same(file, sut.IncomingVaultFileService.Pending);
+            Assert.Empty(sut.AlertService.Calls);
+        }
+
         // Deixa algo acontecer antes de a navegação para a raiz concluir.
         private sealed class InterruptibleNavigationService(INavigationService inner) : INavigationService
         {

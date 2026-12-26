@@ -1,6 +1,7 @@
 using GDSB.Domain.Entities;
 using GDSB.Domain.Exceptions;
 using GDSB.Domain.Interfaces;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 
@@ -25,6 +26,8 @@ namespace GDSB.Infrastructure
                 : VaultFileInspector.Classify(content);
         }
 
+        public static string SignatureOf(byte[] fileBytes) => Convert.ToHexString(SHA256.HashData(fileBytes));
+
         public static ProfileOpenResult Open(
             byte[] fileBytes,
             string password,
@@ -39,7 +42,7 @@ namespace GDSB.Infrastructure
                 var profile = JsonSerializer.Deserialize<Profile>(json)
                     ?? throw new InvalidPasswordOrCorruptFileException();
 
-                return new ProfileOpenResult(profile, WasLegacyFormat: false);
+                return new ProfileOpenResult(profile, WasLegacyFormat: false, SignatureOf(fileBytes));
             }
 
             // O que sobra e não é v1 se recusa aqui, antes de qualquer senha: não há segredo a
@@ -52,7 +55,7 @@ namespace GDSB.Infrastructure
             // dependência de sistema de arquivos.
             var legacyContent = Encoding.UTF8.GetString(fileBytes);
             var legacyProfile = legacyFileDecryptionService.GetProfileDecrypted(legacyContent, password);
-            return new ProfileOpenResult(legacyProfile, WasLegacyFormat: true);
+            return new ProfileOpenResult(legacyProfile, WasLegacyFormat: true, SignatureOf(fileBytes));
         }
 
         // Null quando não abre, por qualquer motivo: o leitor v1 acusa senha errada com exceções de

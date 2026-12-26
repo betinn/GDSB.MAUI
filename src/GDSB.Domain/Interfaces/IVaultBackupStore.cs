@@ -12,21 +12,27 @@ namespace GDSB.Domain.Interfaces
         // Só acrescenta, nunca apaga: até a gravação dar certo, o que já existe pode ser a única
         // cópia íntegra. LegacyV1 é sempre permanente, qualquer que seja o mode. copySource só tem
         // valor quando previousBytes é uma versão anterior da cópia do cofre dessa origem (ver
-        // IsLastCopy): é o que deixa DeleteAllFor(copySource) alcançá-la.
+        // IsLastCopy): é o que deixa DeleteAllFor(copySource) alcançá-la. replacedSignature só tem valor
+        // em Replaced: a assinatura do arquivo de que a versão saiu, ou nulo quando não se sabe de quem são
+        // os backups dali, e então ela fica sem prova de dono. O mesmo conteúdo, já guardado e provado como
+        // Replaced, passa a ser o mais recente em vez de ocupar outra vaga.
         VaultBackupInfo Store(
             string originLocation,
             string vaultName,
             byte[] previousBytes,
             VaultBackupKind kind,
             BackupStoreMode mode = BackupStoreMode.Coalesce,
-            string? copySource = null);
+            string? copySource = null,
+            string? replacedSignature = null);
 
         // A gravação que motivou o Store deu certo: junta a rajada, aplica a retenção e descarta a
         // cópia transitória. O próprio stored nunca sai aqui, nem o que é Foreign. isSameVault recebe o
         // conteúdo de um backup sem prova de dono (guardado por uma versão anterior do app, ou achado na
         // pasta sem registro): false, ou uma falha, o torna Foreign. Só o provado ocupa vaga na retenção.
         // É consultado no máximo três vezes; se não bastar para encher as vagas, o que é mais velho fica
-        // até a próxima gravação, ainda que passe do limite.
+        // até a próxima gravação, ainda que passe do limite. O que é Replaced não conta nem sai aqui; quando o
+        // próprio stored é Replaced, é o contrário: retention não se aplica, e só as mais antigas entre as
+        // Replaced além de BackupRetentionPolicy.ReplacedLimit saem.
         void Commit(VaultBackupInfo stored, BackupRetentionPolicy retention, Func<byte[], bool> isSameVault);
 
         // A gravação falhou: nada é apagado e a cópia transitória vira backup.

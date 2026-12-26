@@ -393,7 +393,7 @@ namespace GDSB.MAUI.ViewModels
             if (IsBusy)
                 return true;
 
-            var isBiometricTarget = await IsBiometricTargetAsync(pending.Location);
+            var isBiometricTarget = !pending.RequiresPassword && await IsBiometricTargetAsync(pending.Location);
 
             // Durante a espera, outra chamada pode ter retirado este arquivo ou chegado um mais novo.
             if (IsBusy || !ReferenceEquals(_incomingVaultFileService.Pending, pending))
@@ -430,7 +430,8 @@ namespace GDSB.MAUI.ViewModels
         // tela inicial voltar, a não ser que seja o próprio cofre aberto: aí não há o que avisar.
         public async Task NotifyIncomingWhileVaultOpenAsync()
         {
-            if (_incomingVaultFileService.Pending is not { } pending)
+            // Um arquivo devolvido pelo próprio cofre espera a tela inicial, sem aviso.
+            if (_incomingVaultFileService.Pending is not { RequiresPassword: false } pending)
                 return;
 
             if (pending.Location == _openVaultLocation)
@@ -727,8 +728,9 @@ namespace GDSB.MAUI.ViewModels
                 var result = await Task.Run(() => _profileFileService.Open(location, enteredPassword));
 
                 // Só para leitura nem tenta: a pessoa já foi avisada ao escolher o arquivo.
-                if (result.WasLegacyFormat && request.CanWrite)
-                    await MigrateAsync(location, result.Profile, enteredPassword);
+                var signature = result.WasLegacyFormat && request.CanWrite
+                    ? await MigrateAsync(location, result, enteredPassword)
+                    : result.Signature;
 
                 var file = new PickedFile(location, request.Name, request.CanWrite, request.IsPersistent);
                 await RememberAsShortcutAsync(request, file, result.Profile, enteredPassword, opening);
@@ -739,7 +741,7 @@ namespace GDSB.MAUI.ViewModels
 
                 if (opening.ExpiredReason is null)
                 {
-                    await EnterVaultAsync(file, result.Profile, enteredPassword);
+                    await EnterVaultAsync(file, result.Profile, enteredPassword, signature);
                     opened = true;
                 }
                 else
@@ -799,7 +801,7 @@ namespace GDSB.MAUI.ViewModels
                 await BiometricOptIn.OfferBeforeOpeningAsync(enteredPassword, profile.Settings, opening);
         }
 
-        private async Task EnterVaultAsync(PickedFile file, Profile profile, string enteredPassword)
+        private async Task EnterVaultAsync(PickedFile file, Profile profile, string enteredPassword, string signature)
         {
             // Só agora: com o convite na tela ainda não há cofre aberto para bloquear.
             _vaultSessionService.Start(profile.Settings, file);
@@ -812,6 +814,7 @@ namespace GDSB.MAUI.ViewModels
                 ["Profile"] = profile,
                 ["Location"] = file.Location,
                 ["Password"] = enteredPassword,
+                ["Signature"] = signature,
             });
         }
 
@@ -829,12 +832,14 @@ namespace GDSB.MAUI.ViewModels
         }
 
         // O perfil já foi lido: não conseguir regravar no formato novo (arquivo só de leitura, nuvem
-        // fora do ar) não pode impedir a consulta, muito menos parecer senha errada.
-        private async Task MigrateAsync(string location, Profile profile, string enteredPassword)
+        // fora do ar) não pode impedir a consulta, muito menos parecer senha errada. Devolve a
+        // assinatura do que ficou no arquivo.
+        private async Task<string> MigrateAsync(string location, ProfileOpenResult read, string enteredPassword)
         {
             try
             {
-                await Task.Run(() => _profileFileService.Save(location, profile, enteredPassword));
+                var options = new SaveOptions { ExpectedSignature = read.Signature };
+                return await Task.Run(() => _profileFileService.Save(location, read.Profile, enteredPassword, options));
             }
             catch (Exception)
             {
@@ -842,6 +847,7 @@ namespace GDSB.MAUI.ViewModels
                     null,
                     Localization.Get("Unlock_MigrationFailedMessage"),
                     Localization.Get("Common_Ok"));
+                return read.Signature;
             }
         }
 

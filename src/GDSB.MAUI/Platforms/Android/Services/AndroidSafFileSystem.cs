@@ -10,6 +10,9 @@ namespace GDSB.MAUI.Platforms.Android.Services
     {
         private const string ContentScheme = "content://";
 
+        // Valor de DocumentsContract.Document.COLUMN_LAST_MODIFIED (milissegundos desde 1970).
+        private const string LastModifiedColumn = "last_modified";
+
         private static readonly LocalFileSystem LocalFiles = new();
 
         // False faz o ProfileFileService gravar sem backup, então só sai daqui com prova de que não há
@@ -137,6 +140,37 @@ namespace GDSB.MAUI.Platforms.Android.Services
             catch
             {
                 // Consulta que falha não prova nada: quem chamou fica com a falha da abertura.
+                return null;
+            }
+        }
+
+        // Coluna ausente, nula ou zerada é "não se sabe": há provedor que não a informa.
+        public DateTime? GetLastModifiedUtc(string location)
+        {
+            if (!IsContentUri(location))
+                return LocalFiles.GetLastModifiedUtc(location);
+
+            try
+            {
+                var resolver = global::Android.App.Application.Context.ContentResolver;
+                var uri = global::Android.Net.Uri.Parse(location);
+                if (uri is null)
+                    return null;
+
+                using var cursor = resolver?.Query(uri, new[] { LastModifiedColumn }, null, null, null);
+                if (cursor is null || !cursor.MoveToFirst())
+                    return null;
+
+                var columnIndex = cursor.GetColumnIndex(LastModifiedColumn);
+                if (columnIndex < 0 || cursor.IsNull(columnIndex))
+                    return null;
+
+                var milliseconds = cursor.GetLong(columnIndex);
+                return milliseconds > 0 ? DateTimeOffset.FromUnixTimeMilliseconds(milliseconds).UtcDateTime : null;
+            }
+            catch
+            {
+                // Há provedor que recusa a coluna na consulta: a data é só informativa.
                 return null;
             }
         }

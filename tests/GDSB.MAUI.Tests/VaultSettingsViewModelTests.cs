@@ -107,6 +107,7 @@ namespace GDSB.MAUI.Tests
             sut.VaultSessionService.Start(
                 new VaultSettings { AutoLockMinutes = 2 }, new PickedFile(Location, "Cofre"));
             sut.Load();
+            sut.ProfileFileService.ReadSignatureHandler = location => location;
             sut.FilePickerService.OpenSavePicker = new TaskCompletionSource<string>();
             return (sut, sut.ViewModel.AcceptSaveAsNewFileCommand.ExecuteAsync(null));
         }
@@ -1064,6 +1065,7 @@ namespace GDSB.MAUI.Tests
             var sut = new Sut();
             sut.Load();
             sut.ViewModel.VaultName = "Novo nome";
+            sut.ProfileFileService.ReadSignatureHandler = location => location;
             await sut.ViewModel.SaveNameCommand.ExecuteAsync(null);
             sut.FilePickerService.PickSaveLocationResult = "content://new-vault";
 

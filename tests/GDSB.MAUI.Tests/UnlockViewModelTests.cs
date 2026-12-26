@@ -454,6 +454,27 @@ namespace GDSB.MAUI.Tests
             Assert.Empty(sut.ProfileFileService.SaveCalls);
         }
 
+        [Theory]
+        [InlineData(false, false, "lida")]
+        [InlineData(true, false, "assinatura-1")]
+        [InlineData(true, true, "lida")]
+        public async Task UnlockingHandsTheVaultTheSignatureOfWhatIsInTheFile(bool legacy, bool migrationFails, string expected)
+        {
+            var sut = new Sut();
+            await sut.ViewModel.PickVaultCommand.ExecuteAsync(null);
+            sut.ViewModel.Password = VaultUnlockCode;
+            sut.ProfileFileService.OpenHandler = (_, _) => new ProfileOpenResult(SampleProfile(), legacy, "lida");
+            if (migrationFails)
+                sut.ProfileFileService.SaveException = new IOException("nuvem fora do ar");
+
+            await sut.ViewModel.UnlockCommand.ExecuteAsync(null);
+
+            var navigation = Assert.Single(sut.NavigationService.NavigateToRootCalls);
+            Assert.Equal(expected, navigation.Parameters!["Signature"]);
+            // A migração também não grava por cima de um arquivo que mudou depois de lido.
+            Assert.All(sut.ProfileFileService.SaveOptionsCalls, o => Assert.Equal("lida", o?.ExpectedSignature));
+        }
+
         [Fact]
         public async Task UnlockAsync_LegacyFormat_MigratesBySaving()
         {

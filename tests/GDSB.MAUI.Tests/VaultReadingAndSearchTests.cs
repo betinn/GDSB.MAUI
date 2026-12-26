@@ -23,13 +23,14 @@ namespace GDSB.MAUI.Tests
             {
                 var generator = new PasswordGeneratorViewModel(new FakePreferencesService(), LocalizationService);
 
+                var access = TestServices.Access(ProfileFileService);
                 ViewModel = new VaultViewModel(
                     new VaultInteractions(ClipboardService, new FakeAlertService(), new FakeAppLauncherService()),
-                    ProfileFileService,
+                    access,
                     new FakeNavigationService(),
                     TestServices.Lifecycle(VaultSessionService),
                     LocalizationService,
-                    new ItemEditorViewModel(generator, LocalizationService), TestServices.Copies());
+                    new ItemEditorViewModel(generator, LocalizationService), TestServices.Conflict(access, LocalizationService));
             }
 
             public Sut Load(params SecretBox[] boxes)

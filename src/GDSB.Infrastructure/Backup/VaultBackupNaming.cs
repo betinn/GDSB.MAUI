@@ -18,6 +18,10 @@ namespace GDSB.Infrastructure.Backup
         // meta.json.
         public const string ForeignMark = ".ext";
 
+        // Vem antes de ForeignMark, se houver, no nome de uma versão substituída (BackupStoreMode.Replaced).
+        // Sem ela, a perda do meta.json as poria para disputar vaga com os backups comuns.
+        public const string ReplacedMark = ".sub";
+
         // Cópia de segurança de uma gravação em andamento, ainda fora da lista de backups.
         public const string PendingSuffix = ".pending";
 
@@ -82,13 +86,18 @@ namespace GDSB.Infrastructure.Backup
             fileName.EndsWith(ForeignMark + RollingSuffix, StringComparison.OrdinalIgnoreCase)
             || fileName.EndsWith(ForeignMark + LegacySuffix, StringComparison.OrdinalIgnoreCase);
 
-        // O nome de um backup comum com a marca de outro cofre, e a parte dele que um número de
+        public static bool IsReplacedName(string fileName) =>
+            fileName.EndsWith(ReplacedMark + RollingSuffix, StringComparison.OrdinalIgnoreCase)
+            || fileName.EndsWith(ReplacedMark + ForeignMark + RollingSuffix, StringComparison.OrdinalIgnoreCase);
+
+        // O nome de um backup próprio com a marca de outro cofre, e a parte dele que um número de
         // desempate não pode separar.
         public static (string FileName, string Suffix) ToForeignName(string fileName)
         {
             var suffix = fileName.EndsWith(LegacySuffix, StringComparison.OrdinalIgnoreCase) ? LegacySuffix : RollingSuffix;
             var foreignSuffix = ForeignMark + suffix;
-            return (fileName[..^suffix.Length] + foreignSuffix, foreignSuffix);
+            var stem = fileName[..^suffix.Length];
+            return (stem + foreignSuffix, IsReplacedName(fileName) ? ReplacedMark + foreignSuffix : foreignSuffix);
         }
 
         // Como chamar o que está em location quando não dá para abri-lo: o nome do arquivo. Num

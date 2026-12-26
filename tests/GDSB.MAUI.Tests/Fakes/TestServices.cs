@@ -27,6 +27,14 @@ namespace GDSB.MAUI.Tests.Fakes
                 new FakeTimeProvider(),
                 localization));
 
+        public static VaultAccess Access(IProfileFileService files, ExternalCopyTracker? copies = null) =>
+            new(files, new FakeVaultSessionService(), new IncomingVaultFileService(), copies ?? Copies());
+
+        // Para os testes que não são sobre o conflito.
+        public static VaultConflictViewModel Conflict(VaultAccess access, ILocalizationService localization) =>
+            new(access, new FakeVaultFileSystem(), new FakeFilePickerService(), new FakeAlertService(),
+                IdleLock(new FakeVaultSessionService()), new FakeTimeProvider(), localization);
+
         public static VaultLifecycle Lifecycle(IVaultSessionService session) =>
             new(session, IdleLock(session), new EditorDraftStore());
 

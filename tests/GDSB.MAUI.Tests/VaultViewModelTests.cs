@@ -26,13 +26,14 @@ namespace GDSB.MAUI.Tests
             {
                 var generator = new PasswordGeneratorViewModel(new FakePreferencesService(), LocalizationService);
 
+                var access = TestServices.Access(ProfileFileService);
                 ViewModel = new VaultViewModel(
                     new VaultInteractions(ClipboardService, AlertService, AppLauncherService),
-                    ProfileFileService,
+                    access,
                     NavigationService,
                     TestServices.Lifecycle(VaultSessionService),
                     LocalizationService,
-                    new ItemEditorViewModel(generator, LocalizationService), TestServices.Copies());
+                    new ItemEditorViewModel(generator, LocalizationService), TestServices.Conflict(access, LocalizationService));
             }
 
             public void LoadProfile(Profile profile)
@@ -288,7 +289,7 @@ namespace GDSB.MAUI.Tests
             var vault = Assert.IsType<OpenVault>(navigation.Parameters![OpenVault.NavigationKey]);
             Assert.Equal(Location, vault.Location);
             string? used = null;
-            vault.Write(secret => used = secret);
+            vault.Use(secret => used = secret);
             Assert.Equal(Password, used);
         }
 

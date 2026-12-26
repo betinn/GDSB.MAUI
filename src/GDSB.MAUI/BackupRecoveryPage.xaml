@@ -34,6 +34,8 @@
                     </Label>
                     <Label Text="{Binding OtherOriginLabel}" FontSize="12" TextColor="{StaticResource Secondary}"
                            IsVisible="{Binding HasOtherOrigin}" />
+                    <Label Text="{Binding ReplacedLabel}" FontSize="12" TextColor="{StaticResource Secondary}"
+                           IsVisible="{Binding HasReplacedLabel}" />
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="10" Margin="0,6,0,0">
                         <Button Grid.Column="0" Text="{loc:Tr BackupRecovery_RestoreButton}" Style="{StaticResource SecondaryActionButtonStyle}"
                                 HeightRequest="42"

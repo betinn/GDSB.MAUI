@@ -105,11 +105,15 @@ namespace GDSB.MAUI.Tests
                 TestServices.Backups(_backups, idleLock, _localization),
                 _alerts,
                 _localization);
+            var opened = _files.Open(_vaultPath, CurrentCode);
+
+            // Como a tela do cofre entrega.
+            var vault = new OpenVault(_vaultPath, CurrentCode, opened.Signature);
+            vault.TrackBaseline(opened.Profile);
             settings.ApplyQueryAttributes(new Dictionary<string, object>
             {
-                ["Profile"] = _files.Open(_vaultPath, CurrentCode).Profile,
-                ["Location"] = _vaultPath,
-                ["Password"] = CurrentCode,
+                ["Profile"] = opened.Profile,
+                [OpenVault.NavigationKey] = vault,
             });
             return settings;
         }
@@ -233,6 +237,23 @@ namespace GDSB.MAUI.Tests
             Assert.Equal("ana 1", _files.Open(_vaultPath, lostCode).Profile.Boxes[0].Obs);
             var now = _backups.List().Select(_backups.Read).ToList();
             Assert.All(before, content => Assert.Contains(now, kept => kept.SequenceEqual(content)));
+        }
+
+        // A 1.1.0 não registrava o que gravava: a versão dela só existe no arquivo e na memória.
+        [Fact]
+        public async Task TheVersionThePublishedAppSavedGoesToTheBackupsWhenTheCloudBringsBackAnOlderOne()
+        {
+            LiveInThePublishedVersion("bia", CurrentCode, 2);
+            var settings = OpenSettings();
+            var toasts = new List<string>();
+            settings.ToastRequested += (_, message) => toasts.Add(message);
+            File.WriteAllBytes(_vaultPath, Encrypted(VaultOf("bia", 1), CurrentCode));
+
+            await settings.CheckOutsideChangeAsync();
+
+            Assert.Equal("Conflict_ReloadedKeptToast", Assert.Single(toasts));
+            Assert.Equal(["bia 0", "bia 1", "bia 2"], NotesThatOpenWith(CurrentCode));
+            Assert.Single(_backups.List(), b => b.IsReplaced);
         }
 
         private sealed class NoLegacyFiles : IFileDecryptionService

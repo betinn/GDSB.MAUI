@@ -284,6 +284,8 @@ namespace GDSB.Infrastructure.Tests
 
             public long? ReportedSize(string location) => _disk.ReportedSize(location);
 
+            public DateTime? GetLastModifiedUtc(string location) => null;
+
             public byte[] ReadAllBytes(string location) =>
                 Count(ReadError is null ? _disk.ReadAllBytes(location) : throw ReadError);
 
@@ -318,6 +320,8 @@ namespace GDSB.Infrastructure.Tests
             public bool Exists(string location) => true;
 
             public long? ReportedSize(string location) => length;
+
+            public DateTime? GetLastModifiedUtc(string location) => null;
 
             public byte[] ReadAllBytes(string location) =>
                 throw new InvalidOperationException("O arquivo inteiro não cabe na memória.");

@@ -39,18 +39,21 @@ namespace GDSB.MAUI.Tests
             _files.Save(_location, profile, FirstCode);
 
             var generator = new PasswordGeneratorViewModel(new FakePreferencesService(), _localization);
+            var access = TestServices.Access(_files);
             _vault = new VaultViewModel(
                 new VaultInteractions(new FakeClipboardService(), new FakeAlertService(), new FakeAppLauncherService()),
-                _files,
+                access,
                 _navigation,
                 TestServices.Lifecycle(new FakeVaultSessionService()),
                 _localization,
-                new ItemEditorViewModel(generator, _localization), TestServices.Copies());
+                new ItemEditorViewModel(generator, _localization), TestServices.Conflict(access, _localization));
 
             // Como o desbloqueio entrega o cofre.
+            var opened = _files.Open(_location, FirstCode);
             _arrival = new Dictionary<string, object>
             {
-                ["Profile"] = _files.Open(_location, FirstCode).Profile,
+                ["Profile"] = opened.Profile,
+                ["Signature"] = opened.Signature,
                 ["Location"] = _location,
                 ["Password"] = FirstCode,
             };
@@ -199,6 +202,8 @@ namespace GDSB.MAUI.Tests
         private sealed class FlakyFileSystem : IVaultFileSystem
         {
             public long? ReportedSize(string location) => _inner.ReportedSize(location);
+
+            public DateTime? GetLastModifiedUtc(string location) => null;
 
             private readonly LocalFileSystem _inner = new();
 

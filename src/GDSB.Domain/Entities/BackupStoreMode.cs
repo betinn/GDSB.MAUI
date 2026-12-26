@@ -13,6 +13,10 @@ namespace GDSB.Domain.Entities
         // quem manda apagar não sabe que ela existe.
         FromElsewhere,
 
+        // Versão deste cofre que saiu da tela porque o arquivo mudou por fora. Ocupa vagas próprias: fica
+        // fora da rajada e da retenção escolhida pela pessoa, sem contar nela.
+        Replaced,
+
         // Cópia de segurança de uma gravação que não merece backup: apagada quando a gravação dá
         // certo, vira backup quando ela falha ou o processo morre no meio.
         Transient,
