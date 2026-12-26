@@ -816,9 +816,6 @@
   <data name="Vault_SaveToLocationErrorMessage" xml:space="preserve">
     <value>Não foi possível salvar o cofre nesse local.</value>
   </data>
-  <data name="Vault_ConfirmDeleteMessage" xml:space="preserve">
-    <value>Excluir "{0}" do cofre? Essa ação não pode ser desfeita.</value>
-  </data>
   <data name="Vault_NewItemTitle" xml:space="preserve">
     <value>Novo item</value>
   </data>
@@ -1104,6 +1101,9 @@
   <data name="Help_SecretFavorite_Text2" xml:space="preserve">
     <value>Não muda nada na segurança nem no conteúdo do item - é só uma forma de encontrar mais rápido.</value>
   </data>
+  <data name="Help_SecretFavorite_Text3" xml:space="preserve">
+    <value>Excluir um item move para a Lixeira, que fica no fim dos filtros quando tem item. Ele sai de lá sozinho depois de 30 dias, na próxima vez que você salvar um item.</value>
+  </data>
   <data name="Help_SecretFavorite_VisualCaption" xml:space="preserve">
     <value>É esta estrelinha, que passa a aparecer no cartão do item na lista.</value>
   </data>
@@ -1356,9 +1356,6 @@
   <data name="Conflict_ChangeNewItem" xml:space="preserve">
     <value>item novo</value>
   </data>
-  <data name="Conflict_ChangeDeleted" xml:space="preserve">
-    <value>item excluído</value>
-  </data>
   <data name="Conflict_UnnamedItem" xml:space="preserve">
     <value>Item sem nome</value>
   </data>
@@ -1467,6 +1464,9 @@
   <data name="Conflict_NoteEditedUnsure" xml:space="preserve">
     <value>{0}: não deu para saber qual é o mesmo item na outra versão. O deste aparelho entrou como "{0}{1}".</value>
   </data>
+  <data name="Conflict_NoteEditedButTrashed" xml:space="preserve">
+    <value>{0}: o que existia está na Lixeira. O que você editou aqui entrou como "{0}{1}".</value>
+  </data>
   <data name="Conflict_NoteRemovalChangedOutside" xml:space="preserve">
     <value>{0}: não foi excluído, porque está diferente na outra versão.</value>
   </data>
@@ -1505,5 +1505,62 @@
   </data>
   <data name="Help_VaultName_Text3" xml:space="preserve">
     <value>Se você usa o mesmo cofre em mais de um aparelho, o app confere se o arquivo mudou antes de gravar. Se houver uma alteração sua em jogo, ele pergunta o que fazer. Isso reduz o risco de perder alterações, mas não elimina: a nuvem pode entregar aqui uma versão antiga do arquivo. Espere a sincronização terminar antes de editar em outro aparelho.</value>
+  </data>
+  <data name="Trash_MovedNotice" xml:space="preserve">
+    <value>{0} movido para a Lixeira</value>
+  </data>
+  <data name="Trash_UndoButton" xml:space="preserve">
+    <value>Desfazer</value>
+  </data>
+  <data name="Trash_ChipFormat" xml:space="preserve">
+    <value>Lixeira {0}</value>
+  </data>
+  <data name="Trash_Explanation" xml:space="preserve">
+    <value>A senha continua guardada até o item ser apagado de vez.</value>
+  </data>
+  <data name="Trash_DaysLeftMany" xml:space="preserve">
+    <value>apagado de vez em {0} dias</value>
+  </data>
+  <data name="Trash_DaysLeftOne" xml:space="preserve">
+    <value>apagado de vez em 1 dia</value>
+  </data>
+  <data name="Trash_DueOnNextSave" xml:space="preserve">
+    <value>apagado de vez na próxima vez que você salvar um item</value>
+  </data>
+  <data name="Trash_RestoreButton" xml:space="preserve">
+    <value>Restaurar</value>
+  </data>
+  <data name="Trash_MoreOptions" xml:space="preserve">
+    <value>Mais opções</value>
+  </data>
+  <data name="Trash_DeleteForeverButton" xml:space="preserve">
+    <value>Excluir de vez</value>
+  </data>
+  <data name="Trash_DeleteForeverTitle" xml:space="preserve">
+    <value>Excluir de vez?</value>
+  </data>
+  <data name="Trash_DeleteForeverMessage" xml:space="preserve">
+    <value>"{0}" será apagado do cofre, com a senha. Isso não pode ser desfeito.</value>
+  </data>
+  <data name="Trash_EmptyButton" xml:space="preserve">
+    <value>Esvaziar lixeira</value>
+  </data>
+  <data name="Trash_EmptyTitle" xml:space="preserve">
+    <value>Esvaziar a lixeira?</value>
+  </data>
+  <data name="Trash_EmptyMessageOne" xml:space="preserve">
+    <value>1 item será apagado de vez, com a senha. Isso não pode ser desfeito.</value>
+  </data>
+  <data name="Trash_EmptyMessageMany" xml:space="preserve">
+    <value>{0} itens serão apagados de vez, com as senhas. Isso não pode ser desfeito.</value>
+  </data>
+  <data name="Trash_ChangeMoved" xml:space="preserve">
+    <value>movido para a Lixeira</value>
+  </data>
+  <data name="Trash_ChangeRestored" xml:space="preserve">
+    <value>restaurado</value>
+  </data>
+  <data name="Trash_ChangeDeletedForever" xml:space="preserve">
+    <value>apagado de vez</value>
   </data>
 </root>

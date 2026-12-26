@@ -19,4 +19,9 @@
     <ProjectReference Include="..\..\src\GDSB.MAUI.ViewModels\GDSB.MAUI.ViewModels.csproj" />
   </ItemGroup>
 
+  <!-- O leitor congelado da versão 1.1.0, para abrir com ele o arquivo que o VaultViewModel grava. -->
+  <ItemGroup>
+    <Compile Include="..\GDSB.Infrastructure.Tests\Published110\*.cs" LinkBase="Published110" />
+  </ItemGroup>
+
 </Project>

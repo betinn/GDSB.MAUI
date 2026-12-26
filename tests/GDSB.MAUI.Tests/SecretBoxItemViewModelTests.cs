@@ -14,7 +14,7 @@ namespace GDSB.MAUI.Tests
             var access = TestServices.Access(new FakeProfileFileService());
 
             return new VaultViewModel(
-                new VaultInteractions(new FakeClipboardService(), new FakeAlertService(), new FakeAppLauncherService()),
+                new VaultInteractions(new FakeClipboardService(), new FakeAlertService(), new FakeAppLauncherService(), new FakeUiDispatcher()),
                 access,
                 new FakeNavigationService(),
                 TestServices.Lifecycle(new FakeVaultSessionService()),

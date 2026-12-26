@@ -36,7 +36,7 @@ namespace GDSB.MAUI.Tests
             var localization = new FakeLocalizationService();
             var access = TestServices.Access(_files);
             var viewModel = new VaultViewModel(
-                new VaultInteractions(_clipboard, _alerts, new FakeAppLauncherService()),
+                new VaultInteractions(_clipboard, _alerts, new FakeAppLauncherService(), new FakeUiDispatcher()),
                 access,
                 _navigation,
                 new VaultLifecycle(_session, _idleLock, _drafts),

@@ -49,7 +49,7 @@ namespace GDSB.MAUI.Tests
             var generator = new PasswordGeneratorViewModel(_preferences, _localization);
             var access = TestServices.Access(_files, _tracker);
             _vault = new VaultViewModel(
-                new VaultInteractions(new FakeClipboardService(), new FakeAlertService(), new FakeAppLauncherService()),
+                new VaultInteractions(new FakeClipboardService(), new FakeAlertService(), new FakeAppLauncherService(), new FakeUiDispatcher()),
                 access,
                 _navigation,
                 TestServices.Lifecycle(new FakeVaultSessionService()),
@@ -191,7 +191,7 @@ namespace GDSB.MAUI.Tests
             _vault.Editor.Name = "Loja";
             _vault.Editor.Password = "tres";
             await _vault.SaveItemCommand.ExecuteAsync(null);
-            await _vault.ConfirmDeleteCommand.ExecuteAsync(_vault.Items.Single(i => i.BoxName == "Email"));
+            await _vault.DeleteItemCommand.ExecuteAsync(_vault.Items.Single(i => i.BoxName == "Email"));
 
             settings = await OpenSettingsAsync();
             Assert.Equal(3, Changes);
@@ -625,6 +625,20 @@ namespace GDSB.MAUI.Tests
                 && c.Args.SequenceEqual(new object[] { 2, 3 }));
         }
 
+        // Os dois lados contam só o que não está na Lixeira.
+        [Fact]
+        public async Task ACopyIsNotCalledSmallerBecauseOfWhatIsInTheTrash()
+        {
+            var copyPath = PathOf("copia.GDSBX");
+            await _vault.DeleteItemCommand.ExecuteAsync(_vault.Items.Single(i => i.BoxName == "Email"));
+            var settings = await OpenSettingsAsync();
+            await SaveCopyToAsync(settings, copyPath);
+
+            await TestCopyAsync(settings, copyPath, FirstCode);
+
+            Assert.Equal("Copy_TestOpenedOneFormat", settings.Copy.TestResultText);
+        }
+
         [Fact]
         public async Task TestingAFileThatIsNotAVaultSaysWhatItIs()
         {
@@ -866,6 +880,7 @@ namespace GDSB.MAUI.Tests
                 _picker,
                 _navigation,
                 TestServices.IdleLock(session),
+                _time,
                 _localization);
             recovery.Initialize();
             recovery.BeginRestoreCommand.Execute(Assert.Single(recovery.Backups));

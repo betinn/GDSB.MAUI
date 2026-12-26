@@ -25,7 +25,7 @@ namespace GDSB.MAUI.Tests
                 else
                     p.Boxes.Add(Box("Mercado"));
             });
-            await vault.ConfirmDeleteCommand.ExecuteAsync(Item(vault, "Email"));
+            await vault.DeleteItemCommand.ExecuteAsync(Item(vault, "Email"));
 
             await AnswerAsync(vault, answer);
 
@@ -50,7 +50,7 @@ namespace GDSB.MAUI.Tests
             else
                 ThereChanges(p => Find(p, "Banco").Pass = "de lá");
 
-            await vault.ConfirmDeleteCommand.ExecuteAsync(Item(vault, "Email"));
+            await vault.DeleteItemCommand.ExecuteAsync(Item(vault, "Email"));
             File.WriteAllBytes(_path, complete);
 
             await AnswerAsync(vault, answer);
@@ -128,6 +128,40 @@ namespace GDSB.MAUI.Tests
             Assert.Equal(old, Bytes());
             if (hasRoom)
                 Assert.Single(BackedUp(), p => Find(p, "Banco").Pass == "daqui");
+        }
+
+        // O que se digitava só existe no aviso de desfazer, que some com o bloqueio.
+        [Theory]
+        [InlineData("trash")]
+        [InlineData("undo")]
+        public async Task ALockDuringARefusedTrashChangeAlsoKeepsWhatWasTyped(string change)
+        {
+            var vault = Open();
+            var old = Bytes();
+            await SetPasswordAsync(vault, "Email", "daqui");
+            vault.EditItemCommand.Execute(Item(vault, "Banco"));
+            vault.Editor.Password = "digitada";
+            if (change == "undo")
+                await vault.DeleteItemCommand.ExecuteAsync(null);
+
+            File.WriteAllBytes(_path, old);
+            using var reading = HoldNextRead();
+            var save = change == "undo"
+                ? vault.TrashNotice.UndoCommand.ExecuteAsync(null)
+                : vault.DeleteItemCommand.ExecuteAsync(null);
+            reading.WaitUntilHeld();
+            _time.Advance(TimeSpan.FromMinutes(2));
+            reading.Release();
+            await save.WaitAsync(Patience);
+            await WaitUntilAsync(() => !_session.IsOpen);
+
+            var pending = Assert.Single(_drafts.Pending(_path)!);
+            Assert.Equal(change == "trash", pending.After!.ExcluidoEm is not null);
+            Assert.Equal("digitada", _drafts.Take(_path)?.Password);
+            Assert.False(vault.TrashNotice.IsVisible);
+            Assert.Equal(old, Bytes());
+            Assert.Contains(BackedUp(), p =>
+                Find(p, "Email").Pass == "daqui" && Trashed(p).Contains("Banco") == (change == "undo"));
         }
 
         // ---- guardar o meu em outro arquivo --------------------------------------------------------

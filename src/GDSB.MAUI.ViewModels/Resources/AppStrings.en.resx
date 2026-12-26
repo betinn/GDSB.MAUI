@@ -757,9 +757,6 @@
   <data name="Vault_SaveToLocationErrorMessage" xml:space="preserve">
     <value>Couldn't save the vault to that location.</value>
   </data>
-  <data name="Vault_ConfirmDeleteMessage" xml:space="preserve">
-    <value>Delete "{0}" from the vault? This action can't be undone.</value>
-  </data>
   <data name="Vault_NewItemTitle" xml:space="preserve">
     <value>New item</value>
   </data>
@@ -1045,6 +1042,9 @@
   <data name="Help_SecretFavorite_Text2" xml:space="preserve">
     <value>It doesn't change anything about the item's security or content - it's just a way to find it faster.</value>
   </data>
+  <data name="Help_SecretFavorite_Text3" xml:space="preserve">
+    <value>Deleting an item moves it to Trash, which sits at the end of the filters when it has items. It leaves on its own after 30 days, the next time you save an item.</value>
+  </data>
   <data name="Help_SecretFavorite_VisualCaption" xml:space="preserve">
     <value>This is the little star, which shows up on the item's card in the list.</value>
   </data>
@@ -1297,9 +1297,6 @@
   <data name="Conflict_ChangeNewItem" xml:space="preserve">
     <value>new item</value>
   </data>
-  <data name="Conflict_ChangeDeleted" xml:space="preserve">
-    <value>item deleted</value>
-  </data>
   <data name="Conflict_UnnamedItem" xml:space="preserve">
     <value>Unnamed item</value>
   </data>
@@ -1408,6 +1405,9 @@
   <data name="Conflict_NoteEditedUnsure" xml:space="preserve">
     <value>{0}: couldn't tell which one is the same item in the other version. This device's was added as "{0}{1}".</value>
   </data>
+  <data name="Conflict_NoteEditedButTrashed" xml:space="preserve">
+    <value>{0}: the one that was there is in the Trash. What you edited here was added as "{0}{1}".</value>
+  </data>
   <data name="Conflict_NoteRemovalChangedOutside" xml:space="preserve">
     <value>{0}: not deleted, because it's different in the other version.</value>
   </data>
@@ -1446,5 +1446,62 @@
   </data>
   <data name="Help_VaultName_Text3" xml:space="preserve">
     <value>If you use the same vault on more than one device, the app checks whether the file changed before saving. If one of your changes is at stake, it asks you what to do. This lowers the risk of losing changes, but doesn't remove it: the cloud may hand this device an old version of the file. Wait for syncing to finish before editing on another device.</value>
+  </data>
+  <data name="Trash_MovedNotice" xml:space="preserve">
+    <value>{0} moved to Trash</value>
+  </data>
+  <data name="Trash_UndoButton" xml:space="preserve">
+    <value>Undo</value>
+  </data>
+  <data name="Trash_ChipFormat" xml:space="preserve">
+    <value>Trash {0}</value>
+  </data>
+  <data name="Trash_Explanation" xml:space="preserve">
+    <value>The password is kept until the item is permanently deleted.</value>
+  </data>
+  <data name="Trash_DaysLeftMany" xml:space="preserve">
+    <value>permanently deleted in {0} days</value>
+  </data>
+  <data name="Trash_DaysLeftOne" xml:space="preserve">
+    <value>permanently deleted in 1 day</value>
+  </data>
+  <data name="Trash_DueOnNextSave" xml:space="preserve">
+    <value>permanently deleted the next time you save an item</value>
+  </data>
+  <data name="Trash_RestoreButton" xml:space="preserve">
+    <value>Restore</value>
+  </data>
+  <data name="Trash_MoreOptions" xml:space="preserve">
+    <value>More options</value>
+  </data>
+  <data name="Trash_DeleteForeverButton" xml:space="preserve">
+    <value>Delete permanently</value>
+  </data>
+  <data name="Trash_DeleteForeverTitle" xml:space="preserve">
+    <value>Delete permanently?</value>
+  </data>
+  <data name="Trash_DeleteForeverMessage" xml:space="preserve">
+    <value>"{0}" will be permanently deleted from the vault, along with its password. This can't be undone.</value>
+  </data>
+  <data name="Trash_EmptyButton" xml:space="preserve">
+    <value>Empty Trash</value>
+  </data>
+  <data name="Trash_EmptyTitle" xml:space="preserve">
+    <value>Empty the Trash?</value>
+  </data>
+  <data name="Trash_EmptyMessageOne" xml:space="preserve">
+    <value>1 item will be permanently deleted, along with its password. This can't be undone.</value>
+  </data>
+  <data name="Trash_EmptyMessageMany" xml:space="preserve">
+    <value>{0} items will be permanently deleted, along with their passwords. This can't be undone.</value>
+  </data>
+  <data name="Trash_ChangeMoved" xml:space="preserve">
+    <value>moved to Trash</value>
+  </data>
+  <data name="Trash_ChangeRestored" xml:space="preserve">
+    <value>restored</value>
+  </data>
+  <data name="Trash_ChangeDeletedForever" xml:space="preserve">
+    <value>permanently deleted</value>
   </data>
 </root>

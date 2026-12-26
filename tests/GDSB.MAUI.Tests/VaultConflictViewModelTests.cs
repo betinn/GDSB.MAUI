@@ -52,7 +52,7 @@ namespace GDSB.MAUI.Tests
                 var access = TestServices.Access(Files);
                 var preferences = new FakePreferencesService();
                 Vault = new VaultViewModel(
-                    new VaultInteractions(new FakeClipboardService(), Alerts, new FakeAppLauncherService()),
+                    new VaultInteractions(new FakeClipboardService(), Alerts, new FakeAppLauncherService(), new FakeUiDispatcher()),
                     access,
                     Navigation,
                     new VaultLifecycle(Session, IdleLock, Drafts),
@@ -173,7 +173,7 @@ namespace GDSB.MAUI.Tests
             Assert.Equal("Conflict_DiscardButtonMany", sut.Conflict.DiscardText);
             Assert.Equal(2, Assert.Single(sut.ArgsOf("Conflict_DiscardButtonMany")));
             Assert.Equal(
-                [new ConflictChange("Mercado Livre", "Conflict_ChangeNewItem"), new ConflictChange("Banco", "Conflict_ChangeDeleted")],
+                [new ConflictChange("Mercado Livre", "Conflict_ChangeNewItem"), new ConflictChange("Banco", "Trash_ChangeDeletedForever")],
                 sut.Conflict.Changes);
         }
 

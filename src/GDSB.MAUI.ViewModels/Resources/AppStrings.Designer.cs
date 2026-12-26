@@ -510,8 +510,6 @@ namespace GDSB.MAUI.ViewModels.Resources
 
         public static string Vault_SaveToLocationErrorMessage => ResourceManager.GetString("Vault_SaveToLocationErrorMessage", resourceCulture);
 
-        public static string Vault_ConfirmDeleteMessage => ResourceManager.GetString("Vault_ConfirmDeleteMessage", resourceCulture);
-
         public static string Vault_NewItemTitle => ResourceManager.GetString("Vault_NewItemTitle", resourceCulture);
 
         public static string Vault_UserCopiedToast => ResourceManager.GetString("Vault_UserCopiedToast", resourceCulture);
@@ -702,6 +700,8 @@ namespace GDSB.MAUI.ViewModels.Resources
 
         public static string Help_SecretFavorite_Text2 => ResourceManager.GetString("Help_SecretFavorite_Text2", resourceCulture);
 
+        public static string Help_SecretFavorite_Text3 => ResourceManager.GetString("Help_SecretFavorite_Text3", resourceCulture);
+
         public static string Help_SecretFavorite_VisualCaption => ResourceManager.GetString("Help_SecretFavorite_VisualCaption", resourceCulture);
 
         public static string Help_BackupRecovery_Title => ResourceManager.GetString("Help_BackupRecovery_Title", resourceCulture);
@@ -870,8 +870,6 @@ namespace GDSB.MAUI.ViewModels.Resources
 
         public static string Conflict_ChangeNewItem => ResourceManager.GetString("Conflict_ChangeNewItem", resourceCulture);
 
-        public static string Conflict_ChangeDeleted => ResourceManager.GetString("Conflict_ChangeDeleted", resourceCulture);
-
         public static string Conflict_UnnamedItem => ResourceManager.GetString("Conflict_UnnamedItem", resourceCulture);
 
         public static string Conflict_MergeButton => ResourceManager.GetString("Conflict_MergeButton", resourceCulture);
@@ -944,6 +942,8 @@ namespace GDSB.MAUI.ViewModels.Resources
 
         public static string Conflict_NoteEditedUnsure => ResourceManager.GetString("Conflict_NoteEditedUnsure", resourceCulture);
 
+        public static string Conflict_NoteEditedButTrashed => ResourceManager.GetString("Conflict_NoteEditedButTrashed", resourceCulture);
+
         public static string Conflict_NoteRemovalChangedOutside => ResourceManager.GetString("Conflict_NoteRemovalChangedOutside", resourceCulture);
 
         public static string Conflict_NoteRemovalNotFound => ResourceManager.GetString("Conflict_NoteRemovalNotFound", resourceCulture);
@@ -969,5 +969,43 @@ namespace GDSB.MAUI.ViewModels.Resources
         public static string Help_VaultName_Heading1 => ResourceManager.GetString("Help_VaultName_Heading1", resourceCulture);
 
         public static string Help_VaultName_Text3 => ResourceManager.GetString("Help_VaultName_Text3", resourceCulture);
+
+        public static string Trash_MovedNotice => ResourceManager.GetString("Trash_MovedNotice", resourceCulture);
+
+        public static string Trash_UndoButton => ResourceManager.GetString("Trash_UndoButton", resourceCulture);
+
+        public static string Trash_ChipFormat => ResourceManager.GetString("Trash_ChipFormat", resourceCulture);
+
+        public static string Trash_Explanation => ResourceManager.GetString("Trash_Explanation", resourceCulture);
+
+        public static string Trash_DaysLeftMany => ResourceManager.GetString("Trash_DaysLeftMany", resourceCulture);
+
+        public static string Trash_DaysLeftOne => ResourceManager.GetString("Trash_DaysLeftOne", resourceCulture);
+
+        public static string Trash_DueOnNextSave => ResourceManager.GetString("Trash_DueOnNextSave", resourceCulture);
+
+        public static string Trash_RestoreButton => ResourceManager.GetString("Trash_RestoreButton", resourceCulture);
+
+        public static string Trash_MoreOptions => ResourceManager.GetString("Trash_MoreOptions", resourceCulture);
+
+        public static string Trash_DeleteForeverButton => ResourceManager.GetString("Trash_DeleteForeverButton", resourceCulture);
+
+        public static string Trash_DeleteForeverTitle => ResourceManager.GetString("Trash_DeleteForeverTitle", resourceCulture);
+
+        public static string Trash_DeleteForeverMessage => ResourceManager.GetString("Trash_DeleteForeverMessage", resourceCulture);
+
+        public static string Trash_EmptyButton => ResourceManager.GetString("Trash_EmptyButton", resourceCulture);
+
+        public static string Trash_EmptyTitle => ResourceManager.GetString("Trash_EmptyTitle", resourceCulture);
+
+        public static string Trash_EmptyMessageOne => ResourceManager.GetString("Trash_EmptyMessageOne", resourceCulture);
+
+        public static string Trash_EmptyMessageMany => ResourceManager.GetString("Trash_EmptyMessageMany", resourceCulture);
+
+        public static string Trash_ChangeMoved => ResourceManager.GetString("Trash_ChangeMoved", resourceCulture);
+
+        public static string Trash_ChangeRestored => ResourceManager.GetString("Trash_ChangeRestored", resourceCulture);
+
+        public static string Trash_ChangeDeletedForever => ResourceManager.GetString("Trash_ChangeDeletedForever", resourceCulture);
     }
 }

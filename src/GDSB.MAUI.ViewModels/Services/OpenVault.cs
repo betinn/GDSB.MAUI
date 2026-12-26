@@ -2,6 +2,7 @@ using GDSB.Domain.Entities;
 using GDSB.Domain.Exceptions;
 using GDSB.Domain.Interfaces;
 using GDSB.Domain.Merge;
+using GDSB.Domain.Trash;
 using System.Security.Cryptography;
 using System.Text.Json;
 
@@ -56,6 +57,10 @@ namespace GDSB.MAUI.Services
         // Dois arquivos vazios são iguais sem serem o mesmo.
         private static readonly string EmptyFileSignature = Convert.ToHexString(SHA256.HashData([]));
 
+        // Por quanto tempo um backup próprio dispensa o seguinte. Sem isso, apagar itens um a um encheria
+        // a retenção e expulsaria os backups dos outros dias.
+        private static readonly TimeSpan OwnBackupWindow = TimeSpan.FromHours(1);
+
         // Uma leitura ou gravação do arquivo por vez: assim nenhuma leitura vê uma gravação daqui pela
         // metade. Pode ficar preso pelo tempo de uma leitura da nuvem, e por isso só se pega em
         // segundo plano, sempre antes de _state.
@@ -70,6 +75,10 @@ namespace GDSB.MAUI.Services
 
         private readonly TimeProvider _clock;
         private readonly HashSet<VaultEdit> _edits = [];
+
+        // As versões que Write guardou em backup próprio na última hora. Só se mexe aqui com _file preso.
+        private readonly List<(DateTimeOffset At, IReadOnlyList<SecretBox> Boxes)> _ownBackups = [];
+
         private string _secret;
         private KnownContent _known;
 
@@ -162,7 +171,9 @@ namespace GDSB.MAUI.Services
 
         /// <summary>
         /// Grava no próprio cofre. "save" recebe a senha e as opções já com a assinatura esperada e
-        /// devolve a do que gravou. Uma gravação por vez no mesmo cofre.
+        /// devolve a do que gravou. Uma gravação por vez no mesmo cofre. Quando a Lixeira nasce no
+        /// arquivo ou algo sai dela de vez, a versão anterior ganha um backup que as gravações seguintes
+        /// não substituem (a retenção ainda o apaga), se nenhum da última hora já serve.
         /// </summary>
         public void Write(Profile profile, SaveBackup backup, Func<string, SaveOptions, string> save)
         {
@@ -170,7 +181,13 @@ namespace GDSB.MAUI.Services
             {
                 // Antes de gravar: a base nunca pode ter algo que não foi para o arquivo.
                 var content = KnownContent.Of(profile);
-                Commit(content, save(_secret, Expecting(backup, Signature)));
+                var now = _clock.GetUtcNow();
+                var before = Baseline.Select(entry => entry.Snapshot).ToList();
+                var needsOwn = VaultTrash.NeedsOwnBackup(before, profile.Boxes, RecentOwnBackups(now));
+
+                Commit(content, save(_secret, Expecting(needsOwn ? SaveBackup.Keep : backup, Signature)));
+                if (needsOwn)
+                    _ownBackups.Add((now, before));
             }
         }
 
@@ -185,6 +202,9 @@ namespace GDSB.MAUI.Services
                 var signature = save(newSecret, Expecting(SaveBackup.Keep, Signature));
                 _secret = newSecret;
                 Commit(content, signature);
+
+                // Só abrem com a senha antiga, e quem a troca pode mandar apagá-los.
+                _ownBackups.Clear();
             }
         }
 
@@ -373,7 +393,7 @@ namespace GDSB.MAUI.Services
 
             // Também a versão que só foi lida aqui: ela pode ter o que este aparelho gravou antes, e o outro
             // aparelho pode não ter backup dela.
-            if (known.IsMissingFrom(read.Profile))
+            if (known.IsMissingFrom(read.Profile, _clock.GetUtcNow().UtcDateTime))
                 KeepOnce(files, known);
 
             return new OutsideVersion(read.Profile, read.Signature, IsKept(known)) { Revision = revision };
@@ -421,6 +441,13 @@ namespace GDSB.MAUI.Services
                 return _keptSignature == known.Signature;
         }
 
+        // Um horário à frente de agora é relógio que andou para trás: não dá para saber a idade.
+        private List<IReadOnlyList<SecretBox>> RecentOwnBackups(DateTimeOffset now)
+        {
+            _ownBackups.RemoveAll(backup => backup.At > now || now - backup.At >= OwnBackupWindow);
+            return _ownBackups.ConvertAll(backup => backup.Boxes);
+        }
+
         private static SaveOptions Expecting(SaveBackup backup, string signature) =>
             new() { Backup = backup, ExpectedSignature = signature };
 
@@ -457,8 +484,9 @@ namespace GDSB.MAUI.Services
             };
 
             // A nuvem pode devolver uma versão antiga, e o outro aparelho pode ter partido dela. Só o
-            // favorito diferente não é perda.
-            public bool IsMissingFrom(Profile read)
+            // favorito ou a marca da Lixeira diferente não é perda: a senha continua lá. Mas o item daqui
+            // que lá só está vencido na Lixeira é: a próxima gravação o apaga.
+            public bool IsMissingFrom(Profile read, DateTime nowUtc)
             {
                 if (Boxes is null)
                     return false;
@@ -467,8 +495,11 @@ namespace GDSB.MAUI.Services
                     || JsonSerializer.Serialize(read.Settings) != JsonSerializer.Serialize(Settings))
                     return true;
 
+                var expired = VaultTrash.Expired(read.Boxes, nowUtc);
                 var there = read.Boxes.Select(TextOf).ToHashSet();
-                return Boxes.Any(entry => !there.Contains(TextOf(entry.Snapshot)));
+                var staying = read.Boxes.Except(expired).Select(TextOf).ToHashSet();
+                return Boxes.Any(entry =>
+                    !(VaultTrash.IsInTrash(entry.Snapshot) ? there : staying).Contains(TextOf(entry.Snapshot)));
             }
 
             // Um JSON antigo pode trazer null onde o editor grava vazio.

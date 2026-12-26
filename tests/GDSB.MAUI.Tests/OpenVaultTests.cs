@@ -11,11 +11,13 @@ namespace GDSB.MAUI.Tests
     {
         private readonly FakeProfileFileService _files = new();
         private readonly Profile _profile = new() { Nome = "Cofre", Boxes = [new() { BoxName = "Banco", Pass = "um" }] };
-        private readonly OpenVault _vault = new("content://cofre", "senha-do-cofre-123", "lida");
+        private readonly FakeTimeProvider _time = new();
+        private readonly OpenVault _vault;
         private int _reloads;
 
         public OpenVaultTests()
         {
+            _vault = new OpenVault("content://cofre", "senha-do-cofre-123", "lida", _time);
             _files.OpenHandler = (_, _) => new ProfileOpenResult(new Profile { Nome = "De lá" }, false, "de-fora");
             _vault.TrackBaseline(_profile);
             _vault.Reloaded += (_, _) => _reloads++;
@@ -91,6 +93,97 @@ namespace GDSB.MAUI.Tests
             });
 
             Assert.Equal("Nubank", Assert.Single(VaultMerge.Diff(_vault.Baseline, _profile.Boxes)).After!.BoxName);
+        }
+
+        // ---- o backup que a rajada não substitui ------------------------------------------------
+
+        private DateTime Now => _time.GetUtcNow().UtcDateTime;
+
+        private SaveBackup Write()
+        {
+            var asked = SaveBackup.Default;
+            _vault.Write(_profile, SaveBackup.Default, (_, options) =>
+            {
+                asked = options.Backup;
+                return "gravada";
+            });
+            return asked;
+        }
+
+        private SaveBackup Trash()
+        {
+            _profile.Boxes[0].ExcluidoEm = Now;
+            return Write();
+        }
+
+        private SaveBackup Restore()
+        {
+            _profile.Boxes[0].ExcluidoEm = null;
+            return Write();
+        }
+
+        private SaveBackup Erase()
+        {
+            _profile.Boxes.RemoveAt(0);
+            return Write();
+        }
+
+        [Fact]
+        public void OneOwnBackupServesForAnHourOfDeletingAndUndoing()
+        {
+            Assert.Equal(SaveBackup.Keep, Trash());
+            Assert.Equal(SaveBackup.Default, Restore());
+            _time.Jump(TimeSpan.FromMinutes(59));
+            Assert.Equal(SaveBackup.Default, Trash());
+            Restore();
+            _time.Jump(TimeSpan.FromMinutes(1));
+
+            Assert.Equal(SaveBackup.Keep, Trash());
+        }
+
+        [Fact]
+        public void WithTheClockSetBackAnOldOwnBackupServesForNothing()
+        {
+            Trash();
+            Restore();
+            _time.Jump(TimeSpan.FromMinutes(-10));
+
+            Assert.Equal(SaveBackup.Keep, Trash());
+        }
+
+        [Theory]
+        [InlineData(false, SaveBackup.Default)]
+        [InlineData(true, SaveBackup.Keep)]
+        public void ErasingWhatTheOwnBackupDoesNotHaveMakesAnother(bool wasEdited, SaveBackup expected)
+        {
+            Trash();
+            if (wasEdited)
+            {
+                _profile.Boxes[0].Pass = "dois";
+                Write();
+            }
+
+            Assert.Equal(expected, Erase());
+        }
+
+        [Fact]
+        public void AWriteThatFailsDoesNotCountAsAnOwnBackup()
+        {
+            _profile.Boxes[0].ExcluidoEm = Now;
+            Assert.Throws<IOException>(() =>
+                _vault.Write(_profile, SaveBackup.Default, (_, _) => throw new IOException("disco cheio")));
+
+            Assert.Equal(SaveBackup.Keep, Write());
+        }
+
+        // Os de antes só abrem com a senha antiga e podem ter sido apagados na troca.
+        [Fact]
+        public void AfterThePasswordChangesErasingMakesAnotherOwnBackup()
+        {
+            Trash();
+            _vault.Rekey("outra-senha-456", _profile, (_, _) => "regravada");
+
+            Assert.Equal(SaveBackup.Keep, Erase());
         }
 
         private void AssertRefused(OutsideVersion read, VaultEdit? own)

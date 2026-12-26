@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GDSB.Domain.Entities;
 using GDSB.Domain.Interfaces;
+using GDSB.Domain.Trash;
 using GDSB.MAUI.Interfaces;
 using GDSB.MAUI.Localization;
 using GDSB.MAUI.Services;
@@ -33,6 +34,7 @@ namespace GDSB.MAUI.ViewModels
         private readonly IVaultSessionService _vaultSessionService;
         private readonly IIdleLockService _idleLockService;
         private readonly ExternalCopyTracker _externalCopies;
+        private readonly TimeProvider _clock;
 
         public BackupRecoveryViewModel(
             VaultAccess vaultAccess,
@@ -40,6 +42,7 @@ namespace GDSB.MAUI.ViewModels
             IFilePickerService filePickerService,
             INavigationService navigationService,
             IIdleLockService idleLockService,
+            TimeProvider timeProvider,
             ILocalizationService localizationService)
             : base(localizationService)
         {
@@ -50,6 +53,7 @@ namespace GDSB.MAUI.ViewModels
             _vaultSessionService = vaultAccess.VaultSessionService;
             _idleLockService = idleLockService;
             _externalCopies = vaultAccess.ExternalCopies;
+            _clock = timeProvider;
 
             // LocalizedObject só reemite OnPropertyChanged("") na troca de idioma - suficiente para
             // propriedades calculadas, mas não para os itens já materializados em Backups: cada
@@ -215,6 +219,7 @@ namespace GDSB.MAUI.ViewModels
                     return;
                 }
 
+                RenewExpired(result.Profile);
                 var isOverItself = item.Info.OriginLocation == location && !item.Info.IsForeign;
                 var signature = await RestoreToAsync(location, result.Profile, password, isOverItself);
 
@@ -318,6 +323,15 @@ namespace GDSB.MAUI.ViewModels
             return items.Count == 0 && restoredItems.Count == 0
                 ? (current.Nome ?? "") == (restored.Nome ?? "")
                 : items.Overlaps(restoredItems);
+        }
+
+        // O prazo venceu com o item parado no backup: sem renovar, a primeira edição apagaria de novo o que
+        // a pessoa acabou de recuperar.
+        private void RenewExpired(Profile profile)
+        {
+            var now = _clock.GetUtcNow().UtcDateTime;
+            foreach (var box in VaultTrash.Expired(profile.Boxes, now))
+                box.ExcluidoEm = now;
         }
 
         // Sobre o próprio cofre, a cópia externa dele continua existindo e ficou para trás. A de outro

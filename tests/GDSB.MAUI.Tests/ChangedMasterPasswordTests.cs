@@ -1,6 +1,7 @@
 using GDSB.Domain.Entities;
 using GDSB.Domain.Exceptions;
 using GDSB.Domain.Interfaces;
+using GDSB.Domain.Trash;
 using GDSB.Infrastructure;
 using GDSB.Infrastructure.Encryption.V2;
 using GDSB.MAUI.Services;
@@ -41,7 +42,7 @@ namespace GDSB.MAUI.Tests
             var generator = new PasswordGeneratorViewModel(new FakePreferencesService(), _localization);
             var access = TestServices.Access(_files);
             _vault = new VaultViewModel(
-                new VaultInteractions(new FakeClipboardService(), new FakeAlertService(), new FakeAppLauncherService()),
+                new VaultInteractions(new FakeClipboardService(), new FakeAlertService(), new FakeAppLauncherService(), new FakeUiDispatcher()),
                 access,
                 _navigation,
                 TestServices.Lifecycle(new FakeVaultSessionService()),
@@ -141,9 +142,9 @@ namespace GDSB.MAUI.Tests
 
             Assert.True(Banco(AssertOpensOnlyWith(SecondCode, FirstCode)).Favorito);
 
-            await _vault.ConfirmDeleteCommand.ExecuteAsync(_vault.Items.Single(i => i.BoxName == "Email"));
+            await _vault.DeleteItemCommand.ExecuteAsync(_vault.Items.Single(i => i.BoxName == "Email"));
 
-            Assert.Single(AssertOpensOnlyWith(SecondCode, FirstCode).Boxes);
+            Assert.Single(VaultTrash.Live(AssertOpensOnlyWith(SecondCode, FirstCode).Boxes));
         }
 
         [Fact]

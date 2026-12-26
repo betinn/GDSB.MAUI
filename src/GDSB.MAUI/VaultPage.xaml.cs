@@ -33,9 +33,12 @@ public partial class VaultPage : ContentPage
     private double _sheetPanStart;
     private double _sheetLastTotalY;
 
+    private readonly Thickness _sheetPadding;
+
     public VaultPage(VaultViewModel viewModel, ILocalizationService localization)
     {
         InitializeComponent();
+        _sheetPadding = EditorSheet.Padding;
         _viewModel = viewModel;
         _localization = localization;
         BindingContext = _viewModel;
@@ -47,6 +50,8 @@ public partial class VaultPage : ContentPage
         _viewModel.FocusSearchRequested += OnFocusSearchRequested;
         _viewModel.CloseAppRequested += OnCloseAppRequested;
         _viewModel.Conflict.PropertyChanged += OnConflictPropertyChanged;
+        TrashNoticeView.SizeChanged += OnTrashNoticeSizeChanged;
+        TrashNoticeView.PropertyChanged += OnTrashNoticePropertyChanged;
     }
 
     protected override void OnSizeAllocated(double width, double height)
@@ -241,7 +246,35 @@ public partial class VaultPage : ContentPage
         // O painel de ajuda fica por cima de tudo: aberto, esconderia a pergunta.
         if (e.PropertyName == nameof(VaultViewModel.IsConfirmingClose) && _viewModel.IsConfirmingClose)
             HelpSheet.Hide();
+
+        // Escolher outro filtro também é tocar fora do menu; aberto, ele gastaria o próximo voltar.
+        if (e.PropertyName == nameof(VaultViewModel.IsTrashSelected) && !_viewModel.IsTrashSelected)
+            _viewModel.CloseTrashMenu();
     }
+
+    private void OnTrashNoticeSizeChanged(object? sender, EventArgs e) => MakeRoomForTrashNotice();
+
+    private void OnTrashNoticePropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(IsVisible))
+            MakeRoomForTrashNotice();
+    }
+
+    // Com o aviso à vista, listas e editor terminam acima dele, e o toast comum sobe.
+#pragma warning disable S2325
+    private void MakeRoomForTrashNotice()
+    {
+        var room = TrashNoticeView.IsVisible ? Math.Max(0, TrashNoticeView.Height) : 0;
+        var margin = new Thickness(0, 0, 0, room);
+
+        CompactListHost.Margin = margin;
+        WideListHost.Margin = margin;
+        WideDetailHost.Margin = margin;
+        EditorSheet.Padding = new Thickness(
+            _sheetPadding.Left, _sheetPadding.Top, _sheetPadding.Right, _sheetPadding.Bottom + room);
+        Toast.TranslationY = -Math.Max(0, room - TrashNoticeView.BottomGap);
+    }
+#pragma warning restore S2325
 
     private void OnConflictPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {

@@ -115,9 +115,9 @@ namespace GDSB.MAUI.Tests
             var vault = Open();
             ThereChanges(p => Find(p, "Banco").Pass = "de lá");
 
-            await vault.ConfirmDeleteCommand.ExecuteAsync(Item(vault, "Banco"));
+            await vault.DeleteItemCommand.ExecuteAsync(Item(vault, "Banco"));
 
-            Assert.Equal("Conflict_ChangeDeleted", Assert.Single(vault.Conflict.Changes).Description);
+            Assert.Equal("Trash_ChangeMoved", Assert.Single(vault.Conflict.Changes).Description);
             Assert.Contains(vault.Items, i => i.BoxName == "Banco");
 
             await vault.Conflict.MergeCommand.ExecuteAsync(null);
@@ -351,7 +351,7 @@ namespace GDSB.MAUI.Tests
             await vault.RequestCloseEditorCommand.ExecuteAsync(null);
             await vault.AddNewItemCommand.ExecuteAsync(null);
             await vault.ToggleFavoriteCommand.ExecuteAsync(Item(vault, "Banco"));
-            await vault.ConfirmDeleteCommand.ExecuteAsync(Item(vault, "Email"));
+            await vault.DeleteItemCommand.ExecuteAsync(Item(vault, "Email"));
             await vault.SaveItemCommand.ExecuteAsync(null);
             await vault.OpenVaultSettingsCommand.ExecuteAsync(null);
             await vault.CheckOutsideChangeAsync();
@@ -1203,7 +1203,7 @@ namespace GDSB.MAUI.Tests
             });
 
             if (deletes)
-                await vault.ConfirmDeleteCommand.ExecuteAsync(Item(vault, "Banco"));
+                await vault.DeleteItemCommand.ExecuteAsync(Item(vault, "Banco"));
             else
                 await SetPasswordAsync(vault, "Banco", "daqui");
 
@@ -1310,7 +1310,7 @@ namespace GDSB.MAUI.Tests
         {
             var access = new VaultAccess(_files, _session, _incoming, _tracker);
             var vault = new VaultViewModel(
-                new VaultInteractions(_clipboard, _alerts, new FakeAppLauncherService()),
+                new VaultInteractions(_clipboard, _alerts, new FakeAppLauncherService(), new FakeUiDispatcher()),
                 access,
                 _navigation,
                 new VaultLifecycle(_session, _idleLock, _drafts),

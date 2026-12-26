@@ -7,12 +7,15 @@ namespace GDSB.MAUI.ViewModels
     public sealed class VaultInteractions(
         IClipboardService clipboardService,
         IAlertService alertService,
-        IAppLauncherService appLauncherService)
+        IAppLauncherService appLauncherService,
+        IUiDispatcher uiDispatcher)
     {
         public IClipboardService ClipboardService { get; } = clipboardService;
 
         public IAlertService AlertService { get; } = alertService;
 
         public IAppLauncherService AppLauncherService { get; } = appLauncherService;
+
+        public IUiDispatcher UiDispatcher { get; } = uiDispatcher;
     }
 }

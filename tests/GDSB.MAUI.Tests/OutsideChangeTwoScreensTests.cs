@@ -1,4 +1,5 @@
 using GDSB.Domain.Entities;
+using GDSB.Domain.Trash;
 using GDSB.MAUI.Services;
 using GDSB.MAUI.ViewModels;
 using Xunit;
@@ -26,7 +27,7 @@ namespace GDSB.MAUI.Tests
             {
                 "add" => AddAsync(vault, "Nubank"),
                 "edit" => SetPasswordAsync(vault, "Banco", "daqui"),
-                _ => vault.ConfirmDeleteCommand.ExecuteAsync(Item(vault, "Banco")),
+                _ => vault.DeleteItemCommand.ExecuteAsync(Item(vault, "Banco")),
             };
             reading.Release();
             await Task.WhenAll(check, save).WaitAsync(Patience);
@@ -43,10 +44,125 @@ namespace GDSB.MAUI.Tests
                 "edit" => ["Banco", "Email", "Mercado"],
                 _ => ["Email", "Mercado"],
             };
-            Assert.Equal(expected, Names(stored));
+            Assert.Equal(expected, Live(stored));
+            Assert.Equal(change == "delete" ? ["Banco"] : [], Trashed(stored));
             Assert.Equal(expected, vault.Items.Select(i => i.BoxName));
             if (change == "edit")
                 Assert.Equal("daqui", Find(stored, "Banco").Pass);
+        }
+
+        [Theory]
+        [InlineData("trash")]
+        [InlineData("undo")]
+        [InlineData("restore")]
+        [InlineData("forever")]
+        [InlineData("empty")]
+        public async Task AChangeInTheTrashSurvivesACheckStartedInTheSettings(string change)
+        {
+            PutInTheTrash("Netflix", daysAgo: 3);
+            PutInTheTrash("Orkut", daysAgo: 5);
+            var vault = await OpenForTrashAsync(change);
+            var settings = await OpenSettingsAsync(vault);
+            ThereChanges(p => p.Boxes.Add(Box("Mercado")));
+            using var reading = HoldNextRead();
+            var check = settings.CheckOutsideChangeAsync();
+            reading.WaitUntilHeld();
+
+            var save = ChangeTrashAsync(vault, change);
+            reading.Release();
+            await Task.WhenAll(check, save).WaitAsync(Patience);
+
+            Assert.True(vault.Conflict.IsOpen);
+
+            await vault.Conflict.MergeCommand.ExecuteAsync(null);
+
+            var stored = Stored();
+            string[] live = change switch
+            {
+                "trash" => ["Email", "Mercado"],
+                "restore" => ["Banco", "Email", "Mercado", "Netflix"],
+                _ => ["Banco", "Email", "Mercado"],
+            };
+            string[] trashed = change switch
+            {
+                "trash" => ["Banco", "Netflix", "Orkut"],
+                "undo" => ["Netflix", "Orkut"],
+                "empty" => [],
+                _ => ["Orkut"],
+            };
+            Assert.Equal(live, Live(stored));
+            Assert.Equal(trashed, Trashed(stored));
+            Assert.Equal(live, vault.Items.Select(i => i.BoxName));
+            Assert.Equal(trashed, vault.TrashItems.Select(i => i.Name).Order());
+        }
+
+        // O vencido sai na gravação de outra coisa: recusada, ele volta e sai na próxima, com backup.
+        [Fact]
+        public async Task AnExpiredItemWaitsForTheNextSaveWhenACheckStartedInTheSettings()
+        {
+            PutInTheTrash("Orkut", daysAgo: 40);
+            var vault = Open();
+            var settings = await OpenSettingsAsync(vault);
+            ThereChanges(p => p.Boxes.Add(Box("Mercado")));
+            using var reading = HoldNextRead();
+            var check = settings.CheckOutsideChangeAsync();
+            reading.WaitUntilHeld();
+
+            var save = AddAsync(vault, "Nubank");
+            reading.Release();
+            await Task.WhenAll(check, save).WaitAsync(Patience);
+
+            Assert.Equal("Nubank", Assert.Single(vault.Conflict.Changes).Name);
+
+            await vault.Conflict.MergeCommand.ExecuteAsync(null);
+
+            Assert.Equal(["Banco", "Email", "Mercado", "Nubank"], Live(Stored()));
+            Assert.Equal(["Orkut"], Trashed(Stored()));
+
+            await SetPasswordAsync(vault, "Banco", "daqui");
+
+            Assert.False(vault.Conflict.IsOpen);
+            Assert.Empty(Trashed(Stored()));
+            Assert.Contains(BackedUp(), p => Trashed(p).Contains("Orkut"));
+        }
+
+        [Theory]
+        [InlineData("name")]
+        [InlineData("protections")]
+        public async Task SavingTheSettingsLeavesTheExpiredItemInTheFile(string change)
+        {
+            PutInTheTrash("Orkut", daysAgo: 40);
+            var vault = Open();
+            var settings = await OpenSettingsAsync(vault);
+
+            await ChangeSettingsAsync(settings, change);
+
+            var stored = Stored();
+            Assert.Equal(change == "name" ? "Meu cofre" : "Cofre da Maria", stored.Nome);
+            Assert.Equal(change == "protections" ? 5 : 2, stored.Settings.AutoLockMinutes);
+            Assert.Equal(["Orkut"], Trashed(stored));
+            Assert.Equal(["Orkut"], vault.TrashItems.Select(i => i.Name));
+        }
+
+        // A recarga troca os itens com a pergunta na tela: só sai o que foi perguntado.
+        [Fact]
+        public async Task EmptyingTheTrashAfterAReloadTakesOnlyWhatWasAsked()
+        {
+            PutInTheTrash("Netflix", daysAgo: 3);
+            var vault = Open();
+            var settings = await OpenSettingsAsync(vault);
+            ThereChanges(p => p.Boxes.Add(TrashedBox("Orkut", daysAgo: 5)));
+            _alerts.OpenConfirmation = new TaskCompletionSource<bool>();
+            var emptying = vault.EmptyTrashCommand.ExecuteAsync(null);
+
+            await settings.CheckOutsideChangeAsync();
+            Assert.Equal(2, vault.TrashCount);
+            _alerts.OpenConfirmation.SetResult(true);
+            await emptying.WaitAsync(Patience);
+
+            Assert.False(vault.Conflict.IsOpen);
+            Assert.Equal(["Banco", "Email"], Live(Stored()));
+            Assert.Equal(["Orkut"], Trashed(Stored()));
         }
 
         [Theory]
@@ -85,7 +201,11 @@ namespace GDSB.MAUI.Tests
         // Com a gravação de uma tela pela metade no arquivo, a outra nem o lê.
         [Theory]
         [InlineData("add")]
-        [InlineData("delete")]
+        [InlineData("trash")]
+        [InlineData("undo")]
+        [InlineData("restore")]
+        [InlineData("forever")]
+        [InlineData("empty")]
         [InlineData("star")]
         [InlineData("name")]
         [InlineData("protections")]
@@ -93,7 +213,8 @@ namespace GDSB.MAUI.Tests
         [InlineData("same-file")]
         public async Task NoScreenChecksTheFileWhileTheOtherOneIsSaving(string change)
         {
-            var vault = Open();
+            PutInTheTrash("Netflix", daysAgo: 3);
+            var vault = await OpenForTrashAsync(change);
             var settings = await OpenSettingsAsync(vault);
             settings.ToastRequested += (_, message) => _toasts.Add(message);
             var writing = new HeldRead();
@@ -103,7 +224,7 @@ namespace GDSB.MAUI.Tests
             var save = change switch
             {
                 "add" => AddAsync(vault, "Nubank"),
-                "delete" => vault.ConfirmDeleteCommand.ExecuteAsync(Item(vault, "Banco")),
+                "trash" or "undo" or "restore" or "forever" or "empty" => ChangeTrashAsync(vault, change),
                 "star" => vault.ToggleFavoriteCommand.ExecuteAsync(Item(vault, "Banco")),
                 "same-file" => settings.AcceptSaveAsNewFileCommand.ExecuteAsync(null),
                 _ => ChangeSettingsAsync(settings, change),
@@ -259,6 +380,45 @@ namespace GDSB.MAUI.Tests
                     return settings.ChangePasswordCommand.ExecuteAsync(null);
             }
         }
+
+        // Desfazer precisa de algo que se acabou de excluir.
+        private async Task<VaultViewModel> OpenForTrashAsync(string change)
+        {
+            var vault = Open();
+            _alerts.ConfirmResult = true;
+            if (change == "undo")
+                await ChangeTrashAsync(vault, "trash");
+
+            return vault;
+        }
+
+        private static Task ChangeTrashAsync(VaultViewModel vault, string change) => change switch
+        {
+            "trash" => vault.DeleteItemCommand.ExecuteAsync(Item(vault, "Banco")),
+            "undo" => vault.TrashNotice.UndoCommand.ExecuteAsync(null),
+            "restore" => InTheTrash(vault, "Netflix").RestoreCommand.ExecuteAsync(null),
+            "forever" => InTheTrash(vault, "Netflix").DeleteForeverCommand.ExecuteAsync(null),
+            _ => vault.EmptyTrashCommand.ExecuteAsync(null),
+        };
+
+        private static TrashItemViewModel InTheTrash(VaultViewModel vault, string name) =>
+            vault.TrashItems.Single(i => i.Name == name);
+
+        private void PutInTheTrash(string name, int daysAgo) =>
+            ThereChanges(p => p.Boxes.Add(TrashedBox(name, daysAgo)));
+
+        private SecretBox TrashedBox(string name, int daysAgo)
+        {
+            var box = Box(name);
+            box.ExcluidoEm = _time.GetUtcNow().UtcDateTime.AddDays(-daysAgo);
+            return box;
+        }
+
+        private static IEnumerable<string> Live(Profile profile) =>
+            VaultTrash.Live(profile.Boxes).Select(b => b.BoxName).Order();
+
+        private static IEnumerable<string> Trashed(Profile profile) =>
+            VaultTrash.Trashed(profile.Boxes).Select(b => b.BoxName).Order();
 
         private HeldRead HoldNextRead()
         {

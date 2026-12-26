@@ -1,5 +1,6 @@
 using GDSB.Domain.Entities;
 using GDSB.Domain.Merge;
+using GDSB.Domain.Trash;
 using GDSB.MAUI.Interfaces;
 using GDSB.MAUI.Services;
 using System.Text.Json;
@@ -41,6 +42,9 @@ namespace GDSB.MAUI.ViewModels
         /// </summary>
         public Task CheckOutsideChangeAsync()
         {
+            // O dia pode ter virado com o app aberto.
+            RefreshTrashText();
+
             // Quem chega no meio espera a que já começou, e o aviso aparece uma vez.
             if (_outsideCheck.IsCompleted)
                 _outsideCheck = CheckOutsideNowAsync();
@@ -88,6 +92,7 @@ namespace GDSB.MAUI.ViewModels
             RefreshItems(Rebase());
             OnPropertyChanged(nameof(EditorHeaderTitle));
             OnPropertyChanged(nameof(EditorHeaderInitial));
+            OnPropertyChanged(nameof(ShowItemActions));
         }
 
         // Só quando mudaram: iniciar a sessão de novo recomeça a contagem de inatividade.
@@ -109,13 +114,7 @@ namespace GDSB.MAUI.ViewModels
             }
 
             if (!IsEditingItem)
-            {
-                var kept = SelectedItem is { } item ? Match(item.Box) : null;
-                if (kept is null)
-                    IsConfirmingDelete = false;
-
-                return kept;
-            }
+                return SelectedItem is { } item ? Match(item.Box) : null;
 
             if ((_editingBox is null ? _orphanOriginal : Editor.Original()) is not { } original)
                 return null;
@@ -128,8 +127,9 @@ namespace GDSB.MAUI.ViewModels
             return _editingBox;
         }
 
+        // Na Lixeira não se lê nem se edita: o item que foi para lá conta como não achado.
         private SecretBox? Match(SecretBox wanted) =>
-            _profile?.Boxes.FirstOrDefault(b => SameContent(b, wanted));
+            VaultTrash.Live(_profile?.Boxes ?? []).FirstOrDefault(b => SameContent(b, wanted));
 
         private void CloseEditor()
         {
@@ -138,14 +138,14 @@ namespace GDSB.MAUI.ViewModels
         }
 
         // A gravação foi recusada: guarda o que não entrou. Sem nada a guardar, não há pendência.
-        private void KeepRefused(IReadOnlyList<VaultChange> changes, Func<Task>? afterMerge)
+        private void KeepRefused(IReadOnlyList<VaultChange> changes, AppliedChange change)
         {
             if (changes.Count == 0)
                 return;
 
             _drafts.KeepPending(_vault!.Location, changes);
-            _conflictOwnsEditor = afterMerge is not null;
-            _afterMerge = afterMerge;
+            _conflictOwnsEditor = change.OwnsEditor;
+            _afterMerge = change.AfterMerge;
         }
 
         // Devolve true só se acabou gravado (o favorito, reaplicado sem perguntar).
@@ -159,7 +159,7 @@ namespace GDSB.MAUI.ViewModels
             }
 
             if (change.FavoriteOnly)
-                return await ReapplyFavoriteAsync(changes, change.OnSaved);
+                return await ReapplyFavoriteAsync(changes, change);
 
             await ShowConflictAsync(changes);
             return false;
@@ -189,7 +189,7 @@ namespace GDSB.MAUI.ViewModels
         }
 
         // Só o favorito: sem aviso. Recarrega, reaplica e grava uma vez.
-        private async Task<bool> ReapplyFavoriteAsync(IReadOnlyList<VaultChange> changes, Action onSaved)
+        private async Task<bool> ReapplyFavoriteAsync(IReadOnlyList<VaultChange> changes, AppliedChange change)
         {
             var vault = _vault!;
             OutsideVersion? read = null;
@@ -205,7 +205,7 @@ namespace GDSB.MAUI.ViewModels
                     if (_isLocking)
                         _drafts.KeepPending(vault.Location, changes);
                     else if (read is not null)
-                        applied = await TryApplyStarAsync(vault, _profile!, changes, onSaved);
+                        applied = await TryApplyStarAsync(vault, _profile!, changes, change);
                 }
                 catch (Exception)
                 {
@@ -232,19 +232,20 @@ namespace GDSB.MAUI.ViewModels
         };
 
         private async Task<bool> TryApplyStarAsync(
-            OpenVault vault, Profile profile, IReadOnlyList<VaultChange> changes, Action onSaved)
+            OpenVault vault, Profile profile, IReadOnlyList<VaultChange> changes, AppliedChange change)
         {
             var merged = VaultMerge.Apply(profile.Boxes, changes, Conflict.ThisDeviceSuffix);
-            var applied = merged.Notes.Count == 0 && await TryWriteStarAsync(vault, profile, merged.Boxes);
+            var applied = merged.Notes.Count == 0 && await TryWriteStarAsync(vault, profile, merged.Boxes, change);
             if (applied)
-                onSaved();
+                change.OnSaved();
 
             RefreshItems();
             return applied;
         }
 
         // Os objetos continuam os mesmos, para a seleção e o editor seguirem apontando para eles.
-        private async Task<bool> TryWriteStarAsync(OpenVault vault, Profile profile, IReadOnlyList<SecretBox> merged)
+        private async Task<bool> TryWriteStarAsync(
+            OpenVault vault, Profile profile, IReadOnlyList<SecretBox> merged, AppliedChange change)
         {
             var boxes = profile.Boxes;
             var previous = boxes.Select(Copy).ToList();
@@ -257,7 +258,7 @@ namespace GDSB.MAUI.ViewModels
 
             try
             {
-                await Task.Run(() => WriteToVault(vault, profile, favoriteOnly: true));
+                await Task.Run(() => WriteToVault(vault, profile, change));
             }
             catch (Exception)
             {
@@ -277,7 +278,6 @@ namespace GDSB.MAUI.ViewModels
         private Task ShowConflictAsync(IReadOnlyList<VaultChange> changes)
         {
             HideSecrets();
-            IsConfirmingDelete = false;
             return Conflict.OpenAsync(new PendingConflict(_profile!, _vault!, changes), OnConflictResolved);
         }
 
