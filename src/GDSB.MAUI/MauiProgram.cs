@@ -78,10 +78,14 @@ namespace GDSB.MAUI
             services.AddSingleton<IFilePickerService, Platforms.Android.Services.FilePickerService>();
             services.AddSingleton<IVaultFileSystem, Platforms.Android.Services.AndroidSafFileSystem>();
             services.AddSingleton<IBiometricUnlockService, Platforms.Android.Services.BiometricUnlockService>();
+            services.AddSingleton<IPlatformClipboard, Platforms.Android.Services.PlatformClipboard>();
+            services.AddSingleton<IScreenCaptureBlocker, Platforms.Android.Services.ScreenCaptureBlocker>();
 #elif WINDOWS
             services.AddSingleton<IFilePickerService, Platforms.Windows.Services.FilePickerService>();
             services.AddSingleton<IVaultFileSystem, LocalFileSystem>();
             services.AddSingleton<IBiometricUnlockService, Platforms.Windows.Services.BiometricUnlockService>();
+            services.AddSingleton<IPlatformClipboard, Platforms.Windows.Services.PlatformClipboard>();
+            services.AddSingleton<IScreenCaptureBlocker, Platforms.Windows.Services.ScreenCaptureBlocker>();
 #endif
 
 #pragma warning disable CS0618 // leitor legado obsoleto, usado só por trás de IProfileFileService
@@ -95,7 +99,12 @@ namespace GDSB.MAUI
                 new FileSystemVaultBackupStore(Path.Combine(FileSystem.AppDataDirectory, "vault-backups")));
             services.AddSingleton<IProfileFileService, ProfileFileService>();
 
+            services.AddSingleton(TimeProvider.System);
+            services.AddSingleton<IUiDispatcher, UiDispatcher>();
             services.AddSingleton<IClipboardService, ClipboardService>();
+            services.AddSingleton<IScreenProtectionService, ScreenProtectionService>();
+            services.AddSingleton<MasterPromptSchedule>();
+            services.AddSingleton<EditorDraftStore>();
             services.AddSingleton<IAlertService, AlertService>();
             services.AddSingleton<INavigationService, NavigationService>();
             services.AddSingleton<IIdleLockService, IdleLockService>();
@@ -107,6 +116,7 @@ namespace GDSB.MAUI
             services.AddSingleton<IIncomingVaultFileService, IncomingVaultFileService>();
             services.AddSingleton<VaultAccess>();
             services.AddSingleton<VaultInteractions>();
+            services.AddSingleton<VaultLifecycle>();
         }
 
         private static void RegisterViewModels(IServiceCollection services)
@@ -114,6 +124,8 @@ namespace GDSB.MAUI
             // Transient (não Singleton): cada tela que oferece o opt-in (Unlock, CreateVault)
             // precisa da sua própria instância, com seu próprio TaskCompletionSource pendente.
             services.AddTransient<BiometricOptInCoordinator>();
+            services.AddTransient<UnlockProtections>();
+            services.AddTransient<VaultProtectionServices>();
 
             services.AddTransient<LanguageSelectorViewModel>();
             services.AddTransient<OnboardingViewModel>();

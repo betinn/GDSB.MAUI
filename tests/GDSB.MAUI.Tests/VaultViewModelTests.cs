@@ -30,7 +30,7 @@ namespace GDSB.MAUI.Tests
                     new VaultInteractions(ClipboardService, AlertService, AppLauncherService),
                     ProfileFileService,
                     NavigationService,
-                    VaultSessionService,
+                    TestServices.Lifecycle(VaultSessionService),
                     LocalizationService,
                     new ItemEditorViewModel(generator, LocalizationService));
             }
@@ -200,6 +200,22 @@ namespace GDSB.MAUI.Tests
             Assert.Equal("Vault_CopiedClearSuffix", toastMessage);
             Assert.Equal("Vault_UserCopiedToast", sut.LocalizationService.FormatCalls[0].Key);
             Assert.Equal(new object[] { "Netflix" }, sut.LocalizationService.FormatCalls[0].Args);
+        }
+
+        // Sem o aviso, a pessoa colaria no site o que estava copiado antes.
+        [Fact]
+        public async Task ACopyThatFailedSaysSoInsteadOfClaimingItWorked()
+        {
+            var sut = new Sut();
+            sut.LoadProfile(ProfileWithBoxes(Box("Netflix")));
+            sut.ClipboardService.SetException = new InvalidOperationException("área de transferência ocupada");
+            var toasts = new List<string>();
+            sut.ViewModel.ToastRequested += (_, message) => toasts.Add(message);
+
+            await sut.ViewModel.CopyUserCommand.ExecuteAsync(sut.ViewModel.Items[0]);
+            await sut.ViewModel.CopyPasswordCommand.ExecuteAsync(sut.ViewModel.Items[0]);
+
+            Assert.Equal(new[] { "Vault_CopyFailedToast", "Vault_CopyFailedToast" }, toasts);
         }
 
         [Fact]

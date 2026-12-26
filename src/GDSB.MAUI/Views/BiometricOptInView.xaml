@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:controls="clr-namespace:GDSB.MAUI.Controls"
              xmlns:loc="clr-namespace:GDSB.MAUI.Localization"
              xmlns:vm="clr-namespace:GDSB.MAUI.ViewModels;assembly=GDSB.MAUI.ViewModels"
              x:Class="GDSB.MAUI.Views.BiometricOptInView"
@@ -9,7 +10,15 @@
     <!-- Dialog no lugar de um DisplayAlert nativo, pra manter as cores/estilos do app (o alerta
          do sistema não pode ser tematizado). Reaproveitada tanto no Unlock quanto na criação de
          cofre - quem hospeda define BindingContext="{Binding BiometricOptIn}" na instância. -->
+    <!-- Dois passos no mesmo cartão: o convite (IsVisible) e, com a biometria ligada, o intervalo da
+         senha mestra (IsChoosingInterval). Quem chamou o convite espera o fim do segundo. -->
     <Grid IsVisible="{Binding IsVisible}" BackgroundColor="#CC141414" Padding="32">
+        <Grid.Triggers>
+            <DataTrigger TargetType="Grid" Binding="{Binding IsChoosingInterval}" Value="True">
+                <Setter Property="IsVisible" Value="True" />
+            </DataTrigger>
+        </Grid.Triggers>
+
         <Border Style="{StaticResource CardBorderStyle}" Padding="26" StrokeShape="RoundRectangle 20"
                 VerticalOptions="Center" MaximumWidthRequest="360">
             <VerticalStackLayout Spacing="20">
@@ -22,7 +31,7 @@
                                   HorizontalOptions="Center" VerticalOptions="Center" />
                 </Border>
 
-                <VerticalStackLayout Spacing="8">
+                <VerticalStackLayout Spacing="8" IsVisible="{Binding IsVisible}">
                     <Label Text="{loc:Tr BiometricOptIn_Title}"
                            FontFamily="OpenSansSemibold" FontSize="18"
                            TextColor="{StaticResource TextPrimaryDark}"
@@ -32,13 +41,45 @@
                            HorizontalTextAlignment="Center" />
                 </VerticalStackLayout>
 
-                <VerticalStackLayout Spacing="10">
+                <VerticalStackLayout Spacing="10" IsVisible="{Binding IsVisible}">
                     <Button Text="{loc:Tr BiometricOptIn_AcceptButton}"
                             Style="{StaticResource PrimaryActionButtonStyle}"
                             Command="{Binding AcceptCommand}" />
                     <Button Text="{loc:Tr BiometricOptIn_DeclineButton}"
                             Style="{StaticResource SecondaryActionButtonStyle}"
                             Command="{Binding DeclineCommand}" />
+                </VerticalStackLayout>
+
+                <VerticalStackLayout Spacing="20" IsVisible="{Binding IsChoosingInterval}">
+                    <VerticalStackLayout Spacing="8">
+                        <Label Text="{loc:Tr BiometricOptIn_IntervalTitle}"
+                               FontFamily="OpenSansSemibold" FontSize="18"
+                               TextColor="{StaticResource TextPrimaryDark}"
+                               HorizontalTextAlignment="Center" />
+                        <Label Text="{loc:Tr BiometricOptIn_IntervalBody}"
+                               FontSize="13.5" TextColor="{StaticResource TextSecondaryDark}"
+                               HorizontalTextAlignment="Center" />
+                    </VerticalStackLayout>
+                    <controls:WrapLayout HorizontalOptions="Center">
+                        <controls:SelectableChip Text="{loc:Tr Protections_MasterPromptChipNever}" Style="{StaticResource FilterChipStyle}"
+                                Command="{Binding SelectMasterPromptDaysCommand}" CommandParameter="0"
+                                IsSelected="{Binding MasterPromptDays, Converter={StaticResource EqualsConverter}, ConverterParameter=0}" />
+                        <controls:SelectableChip Text="{loc:Tr Protections_MasterPromptChip7}" Style="{StaticResource FilterChipStyle}"
+                                Command="{Binding SelectMasterPromptDaysCommand}" CommandParameter="7"
+                                IsSelected="{Binding MasterPromptDays, Converter={StaticResource EqualsConverter}, ConverterParameter=7}" />
+                        <controls:SelectableChip Text="{loc:Tr Protections_MasterPromptChip15}" Style="{StaticResource FilterChipStyle}"
+                                Command="{Binding SelectMasterPromptDaysCommand}" CommandParameter="15"
+                                IsSelected="{Binding MasterPromptDays, Converter={StaticResource EqualsConverter}, ConverterParameter=15}" />
+                        <controls:SelectableChip Text="{loc:Tr Protections_MasterPromptChip30}" Style="{StaticResource FilterChipStyle}"
+                                Command="{Binding SelectMasterPromptDaysCommand}" CommandParameter="30"
+                                IsSelected="{Binding MasterPromptDays, Converter={StaticResource EqualsConverter}, ConverterParameter=30}" />
+                        <controls:SelectableChip Text="{loc:Tr Protections_MasterPromptChip90}" Style="{StaticResource FilterChipStyle}"
+                                Command="{Binding SelectMasterPromptDaysCommand}" CommandParameter="90"
+                                IsSelected="{Binding MasterPromptDays, Converter={StaticResource EqualsConverter}, ConverterParameter=90}" />
+                    </controls:WrapLayout>
+                    <Button Text="{loc:Tr BiometricOptIn_IntervalConfirmButton}"
+                            Style="{StaticResource PrimaryActionButtonStyle}"
+                            Command="{Binding ConfirmIntervalCommand}" />
                 </VerticalStackLayout>
 
             </VerticalStackLayout>

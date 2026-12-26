@@ -97,6 +97,10 @@ namespace GDSB.MAUI.Help
                     HelpBlock.OfHeading(Tr("Help_VaultProtections_Heading2")),
                     HelpBlock.OfText(Tr("Help_VaultProtections_Text2")),
                     HelpBlock.OfVisual(HelpVisuals.Ids.ProtectionTimeChips, Tr("Help_VaultProtections_VisualCaption")),
+                    HelpBlock.OfHeading(Tr("Help_VaultProtections_Heading3")),
+                    HelpBlock.OfText(Tr("Help_VaultProtections_Text3")),
+                    HelpBlock.OfHeading(Tr("Help_VaultProtections_Heading4")),
+                    HelpBlock.OfText(Tr("Help_VaultProtections_Text4")),
                 ]),
 
             new HelpTopic(

@@ -245,10 +245,10 @@
     <value>90s</value>
   </data>
   <data name="Protections_AutoLockLabel" xml:space="preserve">
-    <value>Automatic lock</value>
+    <value>Lock after being idle</value>
   </data>
   <data name="Protections_AutoLockWarning" xml:space="preserve">
-    <value>Turning this off leaves the vault open indefinitely in the background.</value>
+    <value>Turning this off keeps the vault open, idle or in the background, until the screen turns off or the computer is locked.</value>
   </data>
   <data name="Protections_AutoLockChip1min" xml:space="preserve">
     <value>1 min</value>
@@ -261,6 +261,54 @@
   </data>
   <data name="Protections_AutoLockChip15min" xml:space="preserve">
     <value>15 min</value>
+  </data>
+  <data name="Protections_IdleLockHint" xml:space="preserve">
+    <value>Any tap or key press restarts the countdown.</value>
+  </data>
+  <data name="Protections_ScreenOffLabel" xml:space="preserve">
+    <value>Locks when the screen turns off</value>
+  </data>
+  <data name="Protections_SessionLockLabel" xml:space="preserve">
+    <value>Locks when you lock the computer</value>
+  </data>
+  <data name="Protections_ScreenOffHint" xml:space="preserve">
+    <value>If the screen comes back within 30 s, no password is needed.</value>
+  </data>
+  <data name="Protections_AlwaysOn" xml:space="preserve">
+    <value>Always on</value>
+  </data>
+  <data name="Protections_BlockCaptureLabel" xml:space="preserve">
+    <value>Block screen captures</value>
+  </data>
+  <data name="Protections_BlockCaptureHint" xml:space="preserve">
+    <value>Also hides the vault in the recent apps list.</value>
+  </data>
+  <data name="Protections_AndroidOnly" xml:space="preserve">
+    <value>Android only.</value>
+  </data>
+  <data name="Protections_SensitiveCopyLabel" xml:space="preserve">
+    <value>A copied password doesn't show up in keyboard suggestions.</value>
+  </data>
+  <data name="Protections_ClipboardHistoryLabel" xml:space="preserve">
+    <value>A copied password stays out of Windows clipboard history and sync.</value>
+  </data>
+  <data name="Protections_MasterPromptLabel" xml:space="preserve">
+    <value>Ask for the master password every</value>
+  </data>
+  <data name="Protections_MasterPromptChipNever" xml:space="preserve">
+    <value>Never</value>
+  </data>
+  <data name="Protections_MasterPromptChip7" xml:space="preserve">
+    <value>7 days</value>
+  </data>
+  <data name="Protections_MasterPromptChip15" xml:space="preserve">
+    <value>15 days</value>
+  </data>
+  <data name="Protections_MasterPromptChip30" xml:space="preserve">
+    <value>30 days</value>
+  </data>
+  <data name="Protections_MasterPromptChip90" xml:space="preserve">
+    <value>90 days</value>
   </data>
   <data name="Backups_SectionLabel" xml:space="preserve">
     <value>BACKUPS</value>
@@ -308,7 +356,7 @@
     <value>When you copy a password or username, the app clears the clipboard after the chosen time.</value>
   </data>
   <data name="CreateVault_AutoLockHelperText" xml:space="preserve">
-    <value>Returns to the password screen if the app stays in the background past the chosen time.</value>
+    <value>Returns to the password screen if the app stays idle or in the background past the chosen time.</value>
   </data>
   <data name="BackupRecovery_Title" xml:space="preserve">
     <value>Recover backup</value>
@@ -541,6 +589,15 @@
   <data name="BiometricOptIn_DeclineButton" xml:space="preserve">
     <value>Not now</value>
   </data>
+  <data name="BiometricOptIn_IntervalTitle" xml:space="preserve">
+    <value>How often should we ask for the master password?</value>
+  </data>
+  <data name="BiometricOptIn_IntervalBody" xml:space="preserve">
+    <value>If you only use biometrics, you can forget the master password, and without it nobody can open the vault. You can change this later in Edit vault.</value>
+  </data>
+  <data name="BiometricOptIn_IntervalConfirmButton" xml:space="preserve">
+    <value>Done</value>
+  </data>
   <data name="HelpSheet_DismissButton" xml:space="preserve">
     <value>Got it</value>
   </data>
@@ -631,6 +688,39 @@
   <data name="Unlock_ButtonBusyText" xml:space="preserve">
     <value>Opening...</value>
   </data>
+  <data name="Unlock_LockedAfterIdleMessage" xml:space="preserve">
+    <value>Locked after {0} min idle. You can change the time in Edit vault › Protections.</value>
+  </data>
+  <data name="Unlock_MasterPromptDueMessage" xml:space="preserve">
+    <value>Today we're asking for the master password so you don't forget it. After that, biometrics work again.</value>
+  </data>
+  <data name="Unlock_BiometricInvalidatedMessage" xml:space="preserve">
+    <value>The biometrics on this device changed, so biometric unlock was turned off. Enter the master password to turn it back on.</value>
+  </data>
+  <data name="Unlock_LockedByScreenOffMessage" xml:space="preserve">
+    <value>Locked because the screen turned off. This protection is always on.</value>
+  </data>
+  <data name="Unlock_LockedBySessionLockMessage" xml:space="preserve">
+    <value>Locked because the computer was locked. This protection is always on.</value>
+  </data>
+  <data name="Unlock_PendingDraftMessage" xml:space="preserve">
+    <value>What you were typing comes back when you open this vault.</value>
+  </data>
+  <data name="Unlock_SaveAsInterruptedMessage" xml:space="preserve">
+    <value>The vault was locked before the new file was saved. If an empty file was left in the place you chose, delete it and save again.</value>
+  </data>
+  <data name="Unlock_CloseWithDraftTitle" xml:space="preserve">
+    <value>Close without saving?</value>
+  </data>
+  <data name="Unlock_CloseWithDraftMessage" xml:space="preserve">
+    <value>You typed things that haven't been saved yet. Open the vault to get them back.</value>
+  </data>
+  <data name="Unlock_CloseWithDraftDiscard" xml:space="preserve">
+    <value>Discard and close</value>
+  </data>
+  <data name="Unlock_CloseWithDraftKeep" xml:space="preserve">
+    <value>Stay here</value>
+  </data>
   <data name="Common_Ok" xml:space="preserve">
     <value>OK</value>
   </data>
@@ -661,6 +751,9 @@
   <data name="Vault_PasswordCopiedToast" xml:space="preserve">
     <value>Password for {0} copied</value>
   </data>
+  <data name="Vault_CopyFailedToast" xml:space="preserve">
+    <value>Couldn't copy. Try again.</value>
+  </data>
   <data name="Vault_CopiedClearSuffix" xml:space="preserve">
     <value>{0} · clears from clipboard in {1} s</value>
   </data>
@@ -684,6 +777,48 @@
   </data>
   <data name="VaultSettings_PasswordChangedFollowUpFailedMessage" xml:space="preserve">
     <value>Your master password has changed: use the new one from now on. A later step failed: check your old backups and biometric unlock.</value>
+  </data>
+  <data name="VaultSettings_BiometricLabel" xml:space="preserve">
+    <value>Biometric unlock</value>
+  </data>
+  <data name="VaultSettings_BiometricUnavailableText" xml:space="preserve">
+    <value>Biometrics aren't available on this device.</value>
+  </data>
+  <data name="VaultSettings_BiometricNotPersistentText" xml:space="preserve">
+    <value>This file was opened without lasting permission, so biometrics can't reopen it.</value>
+  </data>
+  <data name="VaultSettings_BiometricOtherVaultText" xml:space="preserve">
+    <value>Biometrics currently open the vault "{0}". Turning it on here switches to this one.</value>
+  </data>
+  <data name="VaultSettings_BiometricOnText" xml:space="preserve">
+    <value>This vault opens with your biometrics.</value>
+  </data>
+  <data name="VaultSettings_BiometricPromptNextUnlockText" xml:space="preserve">
+    <value>We'll ask for the master password at the next unlock.</value>
+  </data>
+  <data name="VaultSettings_BiometricPromptInOneDayText" xml:space="preserve">
+    <value>We'll ask for the master password again in 1 day, so you don't forget it.</value>
+  </data>
+  <data name="VaultSettings_BiometricPromptInDaysText" xml:space="preserve">
+    <value>We'll ask for the master password again in {0} days, so you don't forget it.</value>
+  </data>
+  <data name="VaultSettings_BiometricNewFingerprintHint" xml:space="preserve">
+    <value>If a new fingerprint is added to this device, biometric unlock for the vault turns off until you enter the master password.</value>
+  </data>
+  <data name="VaultSettings_BiometricTurnOffFailedMessage" xml:space="preserve">
+    <value>Couldn't turn off biometric unlock. It's still on: try again.</value>
+  </data>
+  <data name="VaultSettings_BiometricNewFingerprintWindowsHint" xml:space="preserve">
+    <value>On Windows, adding a new fingerprint doesn't turn off biometric unlock for the vault.</value>
+  </data>
+  <data name="VaultSettings_BiometricPasswordLabel" xml:space="preserve">
+    <value>Enter the master password to turn it on</value>
+  </data>
+  <data name="VaultSettings_BiometricConfirmButton" xml:space="preserve">
+    <value>Confirm</value>
+  </data>
+  <data name="Vault_DraftRecoveredMessage" xml:space="preserve">
+    <value>We recovered what you were typing.</value>
   </data>
   <data name="CreateVault_MinPasswordLengthMessage" xml:space="preserve">
     <value>The master password needs at least {0} characters.</value>
@@ -800,10 +935,22 @@
     <value>Automatic lock</value>
   </data>
   <data name="Help_VaultProtections_Text2" xml:space="preserve">
-    <value>If you leave the app and take a while to come back, it closes the vault and asks for the master password again. It's for when you leave your phone on the table and someone picks it up.</value>
+    <value>The vault closes and asks for the master password again once it has been idle for the time you choose. Any tap or key press restarts the countdown, and time with the app in the background counts too. It also locks when your phone's screen turns off or the computer is locked, even with automatic lock turned off. In that case, if you're back within 30 seconds, you don't need to enter the password.</value>
   </data>
   <data name="Help_VaultProtections_VisualCaption" xml:space="preserve">
     <value>Tap one of the times to choose. Whichever is highlighted is the one in effect.</value>
+  </data>
+  <data name="Help_VaultProtections_Heading3" xml:space="preserve">
+    <value>Screen captures</value>
+  </data>
+  <data name="Help_VaultProtections_Text3" xml:space="preserve">
+    <value>On Android, "Block screen captures" stops screenshots and screen recordings of the app, and also hides the vault in the recent apps list. It's on from the start, and you can turn it off in Edit vault, under Protections. This option isn't available on Windows.</value>
+  </data>
+  <data name="Help_VaultProtections_Heading4" xml:space="preserve">
+    <value>Biometrics and master password</value>
+  </data>
+  <data name="Help_VaultProtections_Text4" xml:space="preserve">
+    <value>In Edit vault, under Protections, you can turn biometric unlock on or off whenever you like. To turn it on, the app asks for the master password. On Android, if a new fingerprint is added to the device, biometric unlock turns off until you enter the master password. On Windows, adding a new fingerprint doesn't turn off biometric unlock for the vault. If you like, you can also choose how often the app asks for the master password again, so you don't forget it. With "Never", it doesn't ask.</value>
   </data>
   <data name="Help_VaultBackups_Title" xml:space="preserve">
     <value>Automatic backups</value>
@@ -930,5 +1077,8 @@
   </data>
   <data name="Onboarding_AdvanceButtonFinish" xml:space="preserve">
     <value>Start</value>
+  </data>
+  <data name="VaultSettings_BiometricReadOnlyText" xml:space="preserve">
+    <value>This vault was opened as read-only, so biometric unlock can't be turned on for it.</value>
   </data>
 </root>

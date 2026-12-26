@@ -1,5 +1,6 @@
 using GDSB.Domain.Entities;
 using GDSB.Domain.Exceptions;
+using GDSB.MAUI.Services;
 using GDSB.MAUI.Tests.Fakes;
 using GDSB.MAUI.ViewModels;
 using Xunit;
@@ -24,23 +25,33 @@ namespace GDSB.MAUI.Tests
             public FakeNavigationService NavigationService { get; } = new();
             public FakeVaultSessionService VaultSessionService { get; } = new();
             public FakeLocalizationService LocalizationService { get; } = new();
+            public FakeTimeProvider Time { get; } = new();
+            public IdleLockService IdleLock { get; }
             public BackupRecoveryViewModel ViewModel { get; }
 
             public Profile Profile { get; } = new() { Nome = "Cofre de teste" };
 
             public Sut()
             {
+                IdleLock = TestServices.IdleLock(VaultSessionService, NavigationService, Time);
                 ViewModel = new BackupRecoveryViewModel(
                     BackupStore,
                     ProfileFileService,
                     FilePickerService,
                     NavigationService,
                     VaultSessionService,
+                    IdleLock,
                     LocalizationService);
 
                 ProfileFileService.OpenHandler = (_, password) => password == VaultUnlockCode
                     ? new ProfileOpenResult(Profile, WasLegacyFormat: false)
                     : throw new InvalidPasswordOrCorruptFileException();
+            }
+
+            public void TurnTheScreenOffFor45Seconds()
+            {
+                IdleLock.NotifyScreenOff();
+                Time.Advance(TimeSpan.FromSeconds(45));
             }
 
             public VaultBackupInfo AddBackup() => BackupStore.Store(Location, Profile.Nome, new byte[] { 1, 2, 3 }, VaultBackupKind.Rolling);
@@ -100,6 +111,49 @@ namespace GDSB.MAUI.Tests
             Assert.Equal("content://restored-vault", navigate.Parameters!["Location"]);
 
             Assert.False(sut.ViewModel.IsRestoring);
+        }
+
+        [Fact]
+        public async Task AScreenTurnedOffWhileChoosingWhereToRestoreNeitherRestoresNorOpens()
+        {
+            var sut = new Sut();
+            sut.AddBackup();
+            sut.ViewModel.Initialize();
+            sut.FilePickerService.OpenSavePicker = new TaskCompletionSource<string>();
+            sut.ViewModel.BeginRestoreCommand.Execute(sut.ViewModel.Backups[0]);
+            sut.ViewModel.RestorePassword = VaultUnlockCode;
+            var restoring = sut.ViewModel.ConfirmRestoreCommand.ExecuteAsync(null);
+            while (sut.FilePickerService.PickSaveLocationCallCount == 0)
+                await Task.Delay(10);
+
+            sut.TurnTheScreenOffFor45Seconds();
+            sut.FilePickerService.OpenSavePicker.SetResult("content://restored-vault");
+            await restoring;
+
+            Assert.Empty(sut.ProfileFileService.SaveCalls);
+            Assert.False(sut.VaultSessionService.IsOpen);
+            Assert.Equal("Unlock_SaveAsInterruptedMessage", sut.ViewModel.RestoreErrorMessage);
+            Assert.Empty(sut.ViewModel.RestorePassword);
+            Assert.True(sut.ViewModel.IsRestoring);
+        }
+
+        [Fact]
+        public async Task AScreenTurnedOffWhileTheBackupIsBeingRestoredLeavesTheVaultClosed()
+        {
+            var sut = new Sut();
+            sut.AddBackup();
+            sut.ViewModel.Initialize();
+            sut.ProfileFileService.OnSave = _ => sut.TurnTheScreenOffFor45Seconds();
+            sut.ViewModel.BeginRestoreCommand.Execute(sut.ViewModel.Backups[0]);
+            sut.ViewModel.RestorePassword = VaultUnlockCode;
+
+            await sut.ViewModel.ConfirmRestoreCommand.ExecuteAsync(null);
+
+            var restored = Assert.Single(sut.ProfileFileService.SaveCalls).Location;
+            Assert.False(sut.VaultSessionService.IsOpen);
+            Assert.Empty(sut.NavigationService.NavigateToRootCalls);
+            Assert.Equal(1, sut.NavigationService.GoHomeCallCount);
+            Assert.Equal(restored, sut.IdleLock.TakeNotice()?.File?.Location);
         }
 
         [Fact]

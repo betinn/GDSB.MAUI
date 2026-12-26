@@ -95,7 +95,8 @@
 
                 <VerticalStackLayout Grid.Row="1" Spacing="32" VerticalOptions="Center">
 
-                    <VerticalStackLayout Spacing="14" HorizontalOptions="Center">
+                    <!-- Some em tela baixa quando há aviso de rascunho (FitBrand no code-behind). -->
+                    <VerticalStackLayout x:Name="BrandBlock" Spacing="14" HorizontalOptions="Center">
                         <!-- A marca de verdade, desenhada pelo BrandMarkDrawable a partir da mesma
                              geometria das animações e do ícone do app. Antes era o emoji 🔒, que muda
                              de desenho a cada plataforma e não aceita a cor da marca. -->
@@ -109,6 +110,40 @@
 
                     <Border Style="{StaticResource CardBorderStyle}" Padding="22" StrokeShape="RoundRectangle 20">
                         <VerticalStackLayout Spacing="16">
+
+                            <Border IsVisible="{Binding HasLockNotice}"
+                                    BackgroundColor="{StaticResource SurfaceElevatedDark}" StrokeThickness="0"
+                                    StrokeShape="RoundRectangle 12" Padding="14,10">
+                                <Label Text="{Binding LockNoticeText}" FontSize="13"
+                                       TextColor="{StaticResource TextPrimaryDark}" />
+                            </Border>
+
+                            <Border IsVisible="{Binding HasScreenLockNotice}"
+                                    BackgroundColor="{StaticResource SurfaceElevatedDark}" StrokeThickness="0"
+                                    StrokeShape="RoundRectangle 12" Padding="14,10">
+                                <VerticalStackLayout>
+                                    <Label Text="{loc:Tr Unlock_LockedByScreenOffMessage}" FontSize="13"
+                                           IsVisible="{OnPlatform Android=True, Default=False}"
+                                           TextColor="{StaticResource TextPrimaryDark}" />
+                                    <Label Text="{loc:Tr Unlock_LockedBySessionLockMessage}" FontSize="13"
+                                           IsVisible="{OnPlatform Android=False, Default=True}"
+                                           TextColor="{StaticResource TextPrimaryDark}" />
+                                </VerticalStackLayout>
+                            </Border>
+
+                            <Border IsVisible="{Binding HasPendingDraft}"
+                                    BackgroundColor="{StaticResource SurfaceElevatedDark}" StrokeThickness="0"
+                                    StrokeShape="RoundRectangle 12" Padding="14,10">
+                                <Label Text="{Binding PendingDraftText}" FontSize="13"
+                                       TextColor="{StaticResource TextPrimaryDark}" />
+                            </Border>
+
+                            <Border IsVisible="{Binding HasPasswordRequiredMessage}"
+                                    BackgroundColor="{StaticResource SurfaceElevatedDark}" StrokeThickness="0"
+                                    StrokeShape="RoundRectangle 12" Padding="14,10">
+                                <Label Text="{Binding PasswordRequiredMessage}" FontSize="13"
+                                       TextColor="{StaticResource TextPrimaryDark}" />
+                            </Border>
 
                             <!-- Com biometria ativa (CanUseBiometric) o campo de senha some por completo:
                                  o único jeito de abrir um cofre é aquele que a biometria mira, ou trocar

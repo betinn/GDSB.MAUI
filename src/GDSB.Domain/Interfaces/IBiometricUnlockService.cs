@@ -1,3 +1,5 @@
+using GDSB.Domain.Entities;
+
 namespace GDSB.Domain.Interfaces
 {
     // Biometria nunca substitui a senha mestra - ela é a única fonte real da chave de criptografia.
@@ -15,10 +17,8 @@ namespace GDSB.Domain.Interfaces
 
         Task<bool> StoreKeyAsync(byte[] derivedKey);
 
-        // null se biometria indisponível, o usuário cancelar/errar, ou a chave do sistema tiver
-        // sido invalidada (ex.: nova digital cadastrada no Android) - a UI cai de volta pro campo
-        // de senha sem tratamento especial.
-        Task<byte[]?> TryUnlockAsync();
+        // StoreKeyAsync com uma chave do sistema já invalidada precisa apagá-la e criar outra.
+        Task<BiometricUnlockResult> TryUnlockAsync();
 
         Task DisableAsync();
     }

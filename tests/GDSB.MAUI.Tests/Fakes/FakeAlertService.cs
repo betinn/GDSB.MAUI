@@ -17,10 +17,13 @@ namespace GDSB.MAUI.Tests.Fakes
         // "Não" por padrão: um teste que não espera pergunta não pode passar por ela sem querer.
         public bool ConfirmResult { get; set; }
 
+        // Preenchida, a pergunta fica na tela até o teste responder.
+        public TaskCompletionSource<bool>? OpenConfirmation { get; set; }
+
         public Task<bool> ConfirmAsync(string? title, string message, string accept, string cancel)
         {
             Confirmations.Add((title, message, accept, cancel));
-            return Task.FromResult(ConfirmResult);
+            return OpenConfirmation?.Task ?? Task.FromResult(ConfirmResult);
         }
     }
 }

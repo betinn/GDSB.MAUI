@@ -21,11 +21,15 @@ namespace GDSB.MAUI.Tests
             public FakeAlertService AlertService { get; } = new();
             public FakeVaultSessionService VaultSessionService { get; } = new();
             public FakeLocalizationService LocalizationService { get; } = new();
+            public FakeTimeProvider Time { get; } = new();
+            public IdleLockService IdleLock { get; }
             public CreateVaultViewModel ViewModel { get; }
 
             public Sut()
             {
-                var biometricOptIn = new BiometricOptInCoordinator(BiometricUnlockService, AlertService, PreferencesService, LocalizationService);
+                IdleLock = TestServices.IdleLock(VaultSessionService, NavigationService, Time);
+                var biometricOptIn = TestServices.OptIn(
+                    BiometricUnlockService, AlertService, PreferencesService, LocalizationService, Time, IdleLock);
                 ViewModel = new CreateVaultViewModel(
                     new VaultAccess(ProfileFileService, VaultSessionService, new IncomingVaultFileService()),
                     FilePickerService,
@@ -35,6 +39,52 @@ namespace GDSB.MAUI.Tests
                     LocalizationService,
                     biometricOptIn);
             }
+        }
+
+        [Fact]
+        public async Task AScreenTurnedOffWithTheOfferOpenLeavesTheNewVaultClosed()
+        {
+            var sut = new Sut();
+            sut.BiometricUnlockService.IsAvailable = true;
+            sut.ViewModel.VaultName = "Meu Cofre";
+            sut.ViewModel.Password = StrongUnlockCode;
+            sut.ViewModel.ConfirmPassword = StrongUnlockCode;
+            var creating = sut.ViewModel.CreateVaultCommand.ExecuteAsync(null);
+            while (!sut.ViewModel.BiometricOptIn.IsVisible)
+                await Task.Delay(10);
+
+            sut.IdleLock.NotifyScreenOff();
+            sut.Time.Advance(TimeSpan.FromSeconds(45));
+            sut.ViewModel.BiometricOptIn.DeclineCommand.Execute(null);
+            await creating;
+
+            Assert.Single(sut.ProfileFileService.SaveCalls);
+            Assert.False(sut.VaultSessionService.IsOpen);
+            Assert.Empty(sut.NavigationService.NavigateToRootCalls);
+            Assert.Equal(1, sut.NavigationService.GoHomeCallCount);
+            var notice = sut.IdleLock.TakeNotice();
+            Assert.Equal(LockReason.ScreenOff, notice?.Reason);
+            Assert.Equal(sut.FilePickerService.PickSaveLocationResult, notice?.File?.Location);
+        }
+
+        [Fact]
+        public async Task AScreenTurnedOffWhileTheNewVaultIsBeingSavedLeavesItClosed()
+        {
+            var sut = new Sut();
+            sut.ViewModel.VaultName = "Meu Cofre";
+            sut.ViewModel.Password = StrongUnlockCode;
+            sut.ViewModel.ConfirmPassword = StrongUnlockCode;
+            sut.ProfileFileService.OnSave = _ =>
+            {
+                sut.IdleLock.NotifyScreenOff();
+                sut.Time.Advance(TimeSpan.FromSeconds(45));
+            };
+
+            await sut.ViewModel.CreateVaultCommand.ExecuteAsync(null);
+
+            Assert.Single(sut.ProfileFileService.SaveCalls);
+            Assert.False(sut.VaultSessionService.IsOpen);
+            Assert.Equal(LockReason.ScreenOff, sut.IdleLock.TakeNotice()?.Reason);
         }
 
         [Fact]

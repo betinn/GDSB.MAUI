@@ -16,7 +16,7 @@ namespace GDSB.MAUI.Tests
 
             public Sut()
             {
-                Coordinator = new BiometricOptInCoordinator(BiometricUnlockService, AlertService, PreferencesService, LocalizationService);
+                Coordinator = TestServices.OptIn(BiometricUnlockService, AlertService, PreferencesService, LocalizationService);
             }
         }
 
@@ -95,6 +95,7 @@ namespace GDSB.MAUI.Tests
             Assert.True(sut.Coordinator.IsVisible);
 
             sut.Coordinator.AcceptCommand.Execute(null);
+            sut.Coordinator.ConfirmIntervalCommand.Execute(null);
             await offerTask;
 
             Assert.False(sut.Coordinator.IsVisible);

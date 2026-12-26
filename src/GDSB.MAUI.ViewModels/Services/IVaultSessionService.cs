@@ -1,4 +1,5 @@
 using GDSB.Domain.Entities;
+using GDSB.MAUI.Interfaces;
 
 namespace GDSB.MAUI.Services
 {
@@ -10,7 +11,14 @@ namespace GDSB.MAUI.Services
     {
         VaultSettings Settings { get; }
 
-        void Start(VaultSettings settings);
+        bool IsOpen { get; }
+
+        /// <summary>O arquivo do cofre aberto, para a tela de senha não o esquecer num bloqueio.</summary>
+        PickedFile? File { get; }
+
+        event EventHandler? Changed;
+
+        void Start(VaultSettings settings, PickedFile? file = null);
 
         void Clear();
     }

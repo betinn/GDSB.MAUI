@@ -304,10 +304,10 @@
     <value>90s</value>
   </data>
   <data name="Protections_AutoLockLabel" xml:space="preserve">
-    <value>Bloqueio automático</value>
+    <value>Bloquear depois de ficar parado</value>
   </data>
   <data name="Protections_AutoLockWarning" xml:space="preserve">
-    <value>Desligar deixa o cofre aberto indefinidamente em segundo plano.</value>
+    <value>Desligar deixa o cofre aberto, parado ou em segundo plano, até a tela apagar ou o computador ser travado.</value>
   </data>
   <data name="Protections_AutoLockChip1min" xml:space="preserve">
     <value>1 min</value>
@@ -320,6 +320,54 @@
   </data>
   <data name="Protections_AutoLockChip15min" xml:space="preserve">
     <value>15 min</value>
+  </data>
+  <data name="Protections_IdleLockHint" xml:space="preserve">
+    <value>Qualquer toque ou tecla reinicia a contagem.</value>
+  </data>
+  <data name="Protections_ScreenOffLabel" xml:space="preserve">
+    <value>Bloqueia ao apagar a tela</value>
+  </data>
+  <data name="Protections_SessionLockLabel" xml:space="preserve">
+    <value>Bloqueia ao travar o computador</value>
+  </data>
+  <data name="Protections_ScreenOffHint" xml:space="preserve">
+    <value>Se a tela voltar em até 30 s, não pede a senha.</value>
+  </data>
+  <data name="Protections_AlwaysOn" xml:space="preserve">
+    <value>Sempre ligado</value>
+  </data>
+  <data name="Protections_BlockCaptureLabel" xml:space="preserve">
+    <value>Impedir capturas de tela</value>
+  </data>
+  <data name="Protections_BlockCaptureHint" xml:space="preserve">
+    <value>Também esconde o cofre na lista de apps recentes.</value>
+  </data>
+  <data name="Protections_AndroidOnly" xml:space="preserve">
+    <value>Só no Android.</value>
+  </data>
+  <data name="Protections_SensitiveCopyLabel" xml:space="preserve">
+    <value>A senha copiada não aparece nas sugestões do teclado.</value>
+  </data>
+  <data name="Protections_ClipboardHistoryLabel" xml:space="preserve">
+    <value>A senha copiada fica fora do histórico e da sincronização do Windows.</value>
+  </data>
+  <data name="Protections_MasterPromptLabel" xml:space="preserve">
+    <value>Pedir a senha mestra a cada</value>
+  </data>
+  <data name="Protections_MasterPromptChipNever" xml:space="preserve">
+    <value>Nunca</value>
+  </data>
+  <data name="Protections_MasterPromptChip7" xml:space="preserve">
+    <value>7 dias</value>
+  </data>
+  <data name="Protections_MasterPromptChip15" xml:space="preserve">
+    <value>15 dias</value>
+  </data>
+  <data name="Protections_MasterPromptChip30" xml:space="preserve">
+    <value>30 dias</value>
+  </data>
+  <data name="Protections_MasterPromptChip90" xml:space="preserve">
+    <value>90 dias</value>
   </data>
   <data name="Backups_SectionLabel" xml:space="preserve">
     <value>BACKUPS</value>
@@ -367,7 +415,7 @@
     <value>Ao copiar uma senha ou usuário, o app apaga o valor da área de transferência depois do tempo escolhido.</value>
   </data>
   <data name="CreateVault_AutoLockHelperText" xml:space="preserve">
-    <value>Volta pra tela de senha se o app ficar em segundo plano além do tempo escolhido.</value>
+    <value>Volta pra tela de senha se o app ficar parado ou em segundo plano além do tempo escolhido.</value>
   </data>
   <data name="BackupRecovery_Title" xml:space="preserve">
     <value>Recuperar backup</value>
@@ -600,6 +648,15 @@
   <data name="BiometricOptIn_DeclineButton" xml:space="preserve">
     <value>Agora não</value>
   </data>
+  <data name="BiometricOptIn_IntervalTitle" xml:space="preserve">
+    <value>De quanto em quanto tempo pedir a senha mestra?</value>
+  </data>
+  <data name="BiometricOptIn_IntervalBody" xml:space="preserve">
+    <value>Quem só usa a biometria pode esquecer a senha mestra, e sem ela ninguém abre o cofre. Dá para mudar depois em Editar cofre.</value>
+  </data>
+  <data name="BiometricOptIn_IntervalConfirmButton" xml:space="preserve">
+    <value>Pronto</value>
+  </data>
   <data name="HelpSheet_DismissButton" xml:space="preserve">
     <value>Entendi</value>
   </data>
@@ -690,6 +747,39 @@
   <data name="Unlock_ButtonBusyText" xml:space="preserve">
     <value>Abrindo...</value>
   </data>
+  <data name="Unlock_LockedAfterIdleMessage" xml:space="preserve">
+    <value>Bloqueado depois de {0} min parado. O tempo muda em Editar cofre › Proteções.</value>
+  </data>
+  <data name="Unlock_MasterPromptDueMessage" xml:space="preserve">
+    <value>Hoje pedimos a senha mestra, para você não esquecer dela. Depois a biometria volta a valer.</value>
+  </data>
+  <data name="Unlock_BiometricInvalidatedMessage" xml:space="preserve">
+    <value>A biometria deste aparelho mudou, por isso o desbloqueio por biometria foi desligado. Digite a senha mestra para ligar de novo.</value>
+  </data>
+  <data name="Unlock_LockedByScreenOffMessage" xml:space="preserve">
+    <value>Bloqueado porque a tela apagou. Essa proteção fica sempre ligada.</value>
+  </data>
+  <data name="Unlock_LockedBySessionLockMessage" xml:space="preserve">
+    <value>Bloqueado porque o computador foi travado. Essa proteção fica sempre ligada.</value>
+  </data>
+  <data name="Unlock_PendingDraftMessage" xml:space="preserve">
+    <value>O que você estava digitando volta quando você abrir este cofre.</value>
+  </data>
+  <data name="Unlock_SaveAsInterruptedMessage" xml:space="preserve">
+    <value>O cofre foi bloqueado antes de salvar o arquivo novo. Se um arquivo vazio ficou no lugar escolhido, apague-o e salve de novo.</value>
+  </data>
+  <data name="Unlock_CloseWithDraftTitle" xml:space="preserve">
+    <value>Fechar sem salvar?</value>
+  </data>
+  <data name="Unlock_CloseWithDraftMessage" xml:space="preserve">
+    <value>Você digitou coisas que ainda não foram salvas. Abra o cofre para recuperá-las.</value>
+  </data>
+  <data name="Unlock_CloseWithDraftDiscard" xml:space="preserve">
+    <value>Descartar e fechar</value>
+  </data>
+  <data name="Unlock_CloseWithDraftKeep" xml:space="preserve">
+    <value>Continuar aqui</value>
+  </data>
   <data name="Common_Ok" xml:space="preserve">
     <value>Ok</value>
   </data>
@@ -720,6 +810,9 @@
   <data name="Vault_PasswordCopiedToast" xml:space="preserve">
     <value>Senha de {0} copiada</value>
   </data>
+  <data name="Vault_CopyFailedToast" xml:space="preserve">
+    <value>Não foi possível copiar. Tente de novo.</value>
+  </data>
   <data name="Vault_CopiedClearSuffix" xml:space="preserve">
     <value>{0} · sai da área de transferência em {1} s</value>
   </data>
@@ -743,6 +836,48 @@
   </data>
   <data name="VaultSettings_PasswordChangedFollowUpFailedMessage" xml:space="preserve">
     <value>A senha mestra já mudou: use a nova a partir de agora. Uma etapa seguinte falhou: confira os backups antigos e a biometria.</value>
+  </data>
+  <data name="VaultSettings_BiometricLabel" xml:space="preserve">
+    <value>Desbloqueio por biometria</value>
+  </data>
+  <data name="VaultSettings_BiometricUnavailableText" xml:space="preserve">
+    <value>Este aparelho não tem biometria disponível.</value>
+  </data>
+  <data name="VaultSettings_BiometricNotPersistentText" xml:space="preserve">
+    <value>Este arquivo foi aberto sem permissão duradoura, então a biometria não consegue reabri-lo.</value>
+  </data>
+  <data name="VaultSettings_BiometricOtherVaultText" xml:space="preserve">
+    <value>A biometria hoje abre o cofre "{0}". Ligar aqui troca para este.</value>
+  </data>
+  <data name="VaultSettings_BiometricOnText" xml:space="preserve">
+    <value>Este cofre abre com a sua biometria.</value>
+  </data>
+  <data name="VaultSettings_BiometricPromptNextUnlockText" xml:space="preserve">
+    <value>Vamos pedir a senha mestra no próximo desbloqueio.</value>
+  </data>
+  <data name="VaultSettings_BiometricPromptInOneDayText" xml:space="preserve">
+    <value>Pedimos a senha mestra de novo em 1 dia, para você não esquecer.</value>
+  </data>
+  <data name="VaultSettings_BiometricPromptInDaysText" xml:space="preserve">
+    <value>Pedimos a senha mestra de novo em {0} dias, para você não esquecer.</value>
+  </data>
+  <data name="VaultSettings_BiometricNewFingerprintHint" xml:space="preserve">
+    <value>Se uma digital nova for cadastrada no aparelho, a biometria do cofre desliga até você digitar a senha mestra.</value>
+  </data>
+  <data name="VaultSettings_BiometricTurnOffFailedMessage" xml:space="preserve">
+    <value>Não deu para desligar a biometria. Ela continua valendo: tente de novo.</value>
+  </data>
+  <data name="VaultSettings_BiometricNewFingerprintWindowsHint" xml:space="preserve">
+    <value>No Windows, cadastrar uma digital nova não desliga a biometria do cofre.</value>
+  </data>
+  <data name="VaultSettings_BiometricPasswordLabel" xml:space="preserve">
+    <value>Digite a senha mestra para ligar</value>
+  </data>
+  <data name="VaultSettings_BiometricConfirmButton" xml:space="preserve">
+    <value>Confirmar</value>
+  </data>
+  <data name="Vault_DraftRecoveredMessage" xml:space="preserve">
+    <value>Recuperamos o que você estava digitando.</value>
   </data>
   <data name="CreateVault_MinPasswordLengthMessage" xml:space="preserve">
     <value>A senha mestra precisa ter pelo menos {0} caracteres.</value>
@@ -859,10 +994,22 @@
     <value>Bloqueio automático</value>
   </data>
   <data name="Help_VaultProtections_Text2" xml:space="preserve">
-    <value>Se você sair do app e demorar para voltar, ele fecha o cofre e pede a senha mestra de novo. Serve para o caso de você deixar o celular na mesa e alguém pegar.</value>
+    <value>O cofre fecha e pede a senha mestra de novo quando fica parado pelo tempo que você escolher. Qualquer toque ou tecla reinicia a contagem, e o tempo com o app em segundo plano também conta. Ele também bloqueia quando a tela do celular apaga ou o computador é travado, mesmo com o bloqueio automático desligado. Nesse caso, se você voltar em até 30 segundos, não precisa digitar a senha.</value>
   </data>
   <data name="Help_VaultProtections_VisualCaption" xml:space="preserve">
     <value>Toque em um dos tempos para escolher. O que estiver colorido é o que está valendo.</value>
+  </data>
+  <data name="Help_VaultProtections_Heading3" xml:space="preserve">
+    <value>Capturas de tela</value>
+  </data>
+  <data name="Help_VaultProtections_Text3" xml:space="preserve">
+    <value>No Android, "Impedir capturas de tela" não deixa fotografar nem gravar a tela do app, e também esconde o cofre na lista de apps recentes. Já vem ligado, e você pode desligar em Editar cofre, na parte de Proteções. No Windows essa opção não está disponível.</value>
+  </data>
+  <data name="Help_VaultProtections_Heading4" xml:space="preserve">
+    <value>Biometria e senha mestra</value>
+  </data>
+  <data name="Help_VaultProtections_Text4" xml:space="preserve">
+    <value>Em Editar cofre, na parte de Proteções, você liga ou desliga o desbloqueio por biometria quando quiser. Para ligar, o app pede a senha mestra. No Android, se uma digital nova for cadastrada no aparelho, a biometria desliga até você digitar a senha mestra. No Windows, cadastrar uma digital nova não desliga a biometria do cofre. Se quiser, escolha também de quanto em quanto tempo o app volta a pedir a senha mestra, para você não esquecer dela. Com "Nunca", ele não faz esse pedido.</value>
   </data>
   <data name="Help_VaultBackups_Title" xml:space="preserve">
     <value>Backups automáticos</value>
@@ -989,5 +1136,8 @@
   </data>
   <data name="Onboarding_AdvanceButtonFinish" xml:space="preserve">
     <value>Começar</value>
+  </data>
+  <data name="VaultSettings_BiometricReadOnlyText" xml:space="preserve">
+    <value>Este cofre foi aberto só para leitura, então a biometria não pode ser ligada para ele.</value>
   </data>
 </root>

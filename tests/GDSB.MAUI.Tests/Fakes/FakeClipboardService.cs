@@ -8,12 +8,17 @@ namespace GDSB.MAUI.Tests.Fakes
 
         public Exception? SetException { get; set; }
 
-        public Task SetTextAsync(string text)
+        public List<bool> SensitiveCalls { get; } = new();
+
+        public Task OnResumeAsync() => Task.CompletedTask;
+
+        public Task SetTextAsync(string text, bool sensitive = false)
         {
             if (SetException is not null)
                 throw SetException;
 
             Calls.Add(text);
+            SensitiveCalls.Add(sensitive);
             return Task.CompletedTask;
         }
     }
