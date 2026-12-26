@@ -24,7 +24,7 @@ namespace GDSB.MAUI.Platforms.Android
         private bool _expectsScreenOn;
         private bool _expectsUserPresent;
 
-        private ScreenStateReceiver(IIdleLockService idleLockService, KeyguardManager? keyguard, PowerManager? power)
+        public ScreenStateReceiver(IIdleLockService idleLockService, KeyguardManager? keyguard, PowerManager? power)
         {
             _idleLockService = idleLockService;
             _keyguard = keyguard;

@@ -767,13 +767,7 @@ namespace GDSB.MAUI.ViewModels
                 _profile?.Boxes.Add(box);
 
             var saved = await PersistAsync(
-                () =>
-                {
-                    if (before is null)
-                        _profile?.Boxes.Remove(box);
-                    else
-                        CopyFields(before, box);
-                },
+                () => UndoEdit(box, before),
                 () =>
                 {
                     IsEditorOpen = false;
@@ -807,6 +801,15 @@ namespace GDSB.MAUI.ViewModels
 
             if (exit is not null)
                 await exit();
+        }
+
+        // "before" nulo: o item era novo.
+        private void UndoEdit(SecretBox box, SecretBox? before)
+        {
+            if (before is null)
+                _profile?.Boxes.Remove(box);
+            else
+                CopyFields(before, box);
         }
 
         private static SecretBox Copy(SecretBox source)

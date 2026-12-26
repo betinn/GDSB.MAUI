@@ -46,6 +46,8 @@ namespace GDSB.MAUI.Platforms.Windows
         }
 
         // handledEventsToo: botões, listas e campos consomem o evento antes de ele chegar à raiz.
+        // S2325: os tratadores são métodos desta instância.
+#pragma warning disable S2325
         private void ListenToInput(UIElement root)
         {
             var pointer = new PointerEventHandler(OnPointer);
@@ -54,6 +56,7 @@ namespace GDSB.MAUI.Platforms.Windows
             root.AddHandler(UIElement.PointerMovedEvent, new PointerEventHandler(OnPointerMoved), true);
             root.AddHandler(UIElement.KeyDownEvent, new KeyEventHandler(OnKeyDown), true);
         }
+#pragma warning restore S2325
 
         private void OnPointer(object sender, PointerRoutedEventArgs e) => _idleLockService.NotifyActivity();
 

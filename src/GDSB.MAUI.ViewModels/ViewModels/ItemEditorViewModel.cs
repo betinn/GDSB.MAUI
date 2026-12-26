@@ -147,6 +147,9 @@ namespace GDSB.MAUI.ViewModels
             Favorito = Favorito,
         };
 
+        // Escreve em propriedades geradas por [ObservableProperty], que o Sonar não vê como dado de
+        // instância (S2325).
+#pragma warning disable S2325
         internal void Restore(EditorDraft draft)
         {
             Name = draft.Name;
@@ -156,6 +159,7 @@ namespace GDSB.MAUI.ViewModels
             Obs = draft.Obs;
             Favorito = draft.Favorito;
         }
+#pragma warning restore S2325
 
         internal bool Validate()
         {

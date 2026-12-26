@@ -333,9 +333,6 @@ namespace GDSB.MAUI.ViewModels
                 return;
             }
 
-            // Cancelar, ou desligar o interruptor, com o arquivo ainda sendo conferido.
-            bool GaveUp() => !IsAskingMasterPassword || BiometricPassword.Length == 0;
-
             IsBusy = true;
             try
             {
@@ -346,12 +343,12 @@ namespace GDSB.MAUI.ViewModels
                 }
                 catch (Exception)
                 {
-                    if (!GaveUp())
+                    if (!GaveUpBiometric)
                         BiometricErrorMessage = WrongCurrentCodeMessage;
                     return;
                 }
 
-                if (_isLocking || GaveUp())
+                if (_isLocking || GaveUpBiometric)
                     return;
 
                 if (!await BiometricOptIn.StoreAsync(entered))
@@ -374,6 +371,12 @@ namespace GDSB.MAUI.ViewModels
                 IsBusy = false;
             }
         }
+
+        // Cancelou, ou desligou o interruptor, com o arquivo ainda sendo conferido. Mesma razão das
+        // outras supressões de S2325 desta tela.
+#pragma warning disable S2325
+        private bool GaveUpBiometric => !IsAskingMasterPassword || BiometricPassword.Length == 0;
+#pragma warning restore S2325
 
         [RelayCommand]
         private void SelectMasterPromptDays(string days)
