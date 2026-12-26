@@ -645,6 +645,23 @@ namespace GDSB.Infrastructure.Tests
             Assert.False(File.Exists(_destination));
         }
 
+        [Fact]
+        public void AnItemSentToTheTrashByAnotherDeviceAfterOpening_IsNotCopiedAsIfNothingChanged()
+        {
+            _app.CreateVault(_source);
+            var opened = _app.Vaults.Open(_source, VaultUnlockCode).Profile;
+            var otherDevice = _app.NewOtherDevice();
+            var there = otherDevice.Open(_source, VaultUnlockCode);
+            there.Profile.Boxes[0].ExcluidoEm = _app.Now;
+            otherDevice.Save(
+                _source, there.Profile, VaultUnlockCode, new SaveOptions { ExpectedSignature = there.Signature });
+
+            var result = _app.Copies.Copy(_source, _destination, VaultUnlockCode, opened);
+
+            AssertResult(VaultCopyStatus.SourceChanged, VaultCopyDestinationState.Untouched, result);
+            Assert.False(File.Exists(_destination));
+        }
+
         [Theory]
         [InlineData(false)]
         [InlineData(true)]

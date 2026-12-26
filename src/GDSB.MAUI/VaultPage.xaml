@@ -3,7 +3,6 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:views="clr-namespace:GDSB.MAUI.Views"
              xmlns:behaviors="clr-namespace:GDSB.MAUI.Behaviors"
-             xmlns:controls="clr-namespace:GDSB.MAUI.Controls"
              xmlns:loc="clr-namespace:GDSB.MAUI.Localization"
              xmlns:vm="clr-namespace:GDSB.MAUI.ViewModels;assembly=GDSB.MAUI.ViewModels"
              x:Class="GDSB.MAUI.VaultPage"
@@ -192,7 +191,7 @@
                             Command="{Binding OpenVaultSettingsCommand}"
                             SemanticProperties.Description="{loc:Tr VaultSettings_Title}" />
                 </Grid>
-                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" IsVisible="{Binding IsVaultListVisible}">
                     <Border Grid.Column="0" BackgroundColor="{StaticResource SurfaceCardDark}" Stroke="{StaticResource BorderDarkBrush}"
                             StrokeShape="RoundRectangle 12" Padding="14,0" HeightRequest="44">
                         <Grid ColumnDefinitions="*,Auto">
@@ -214,19 +213,13 @@
                             Command="{Binding AddNewItemCommand}"
                             SemanticProperties.Description="{loc:Tr Vault_NewItemTitle}" />
                 </Grid>
-                <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="8">
-                    <controls:SelectableChip Grid.Column="0" Text="{loc:Tr Vault_FilterAllChip}" Style="{StaticResource FilterChipStyle}"
-                            Command="{Binding SetFilterAllCommand}" IsSelected="{Binding IsAllFilterSelected}" />
-                    <controls:SelectableChip Grid.Column="1" Text="{loc:Tr Vault_FilterFavoritesChip}" Style="{StaticResource FilterChipStyle}"
-                            Command="{Binding SetFilterFavoritesCommand}" IsSelected="{Binding FilterFavoritesOnly}" />
-                    <Label Grid.Column="2" Text="{Binding SearchResultCountText}" IsVisible="{Binding HasSearchResultCount}"
-                           Style="{StaticResource ResultCountStyle}" />
-                </Grid>
+                <views:VaultFilterBar />
             </VerticalStackLayout>
 
-            <Grid Grid.Row="1">
-                <CollectionView Margin="16,10" ItemsSource="{Binding Items}"
+            <Grid x:Name="CompactListHost" Grid.Row="1">
+                <CollectionView Margin="16,10" ItemsSource="{Binding Items}" IsVisible="{Binding IsVaultListVisible}"
                                 ItemTemplate="{StaticResource SecretBoxCardTemplate}" />
+                <views:TrashListView Padding="16,10,16,0" IsVisible="{Binding IsTrashSelected}" />
                 <ScrollView IsVisible="{Binding IsListEmpty}">
                     <VerticalStackLayout Padding="28,32" Spacing="8">
                         <Label Text="{Binding EmptyListTitle}" Style="{StaticResource EmptyStateTitleStyle}" />
@@ -288,7 +281,7 @@
                                 Command="{Binding OpenVaultSettingsCommand}"
                                 SemanticProperties.Description="{loc:Tr VaultSettings_Title}" />
                     </Grid>
-                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" IsVisible="{Binding IsVaultListVisible}">
                         <Border Grid.Column="0" BackgroundColor="{StaticResource SurfaceCardDark}" Stroke="{StaticResource BorderDarkBrush}"
                                 StrokeShape="RoundRectangle 12" Padding="14,0" HeightRequest="42">
                             <Grid ColumnDefinitions="*,Auto">
@@ -308,18 +301,12 @@
                                 Command="{Binding AddNewItemCommand}"
                                 SemanticProperties.Description="{loc:Tr Vault_NewItemTitle}" />
                     </Grid>
-                    <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="8">
-                        <controls:SelectableChip Grid.Column="0" Text="{loc:Tr Vault_FilterAllChip}" Style="{StaticResource FilterChipStyle}"
-                                Command="{Binding SetFilterAllCommand}" IsSelected="{Binding IsAllFilterSelected}" />
-                        <controls:SelectableChip Grid.Column="1" Text="{loc:Tr Vault_FilterFavoritesChip}" Style="{StaticResource FilterChipStyle}"
-                                Command="{Binding SetFilterFavoritesCommand}" IsSelected="{Binding FilterFavoritesOnly}" />
-                        <Label Grid.Column="2" Text="{Binding SearchResultCountText}" IsVisible="{Binding HasSearchResultCount}"
-                               Style="{StaticResource ResultCountStyle}" />
-                    </Grid>
+                    <views:VaultFilterBar />
                 </VerticalStackLayout>
-                <Grid Grid.Row="1">
-                    <CollectionView Margin="12,10" ItemsSource="{Binding Items}"
+                <Grid x:Name="WideListHost" Grid.Row="1">
+                    <CollectionView Margin="12,10" ItemsSource="{Binding Items}" IsVisible="{Binding IsVaultListVisible}"
                                     ItemTemplate="{StaticResource SecretBoxRowTemplate}" />
+                    <views:TrashListView Padding="12,10,12,0" IsVisible="{Binding IsTrashSelected}" />
                     <ScrollView IsVisible="{Binding IsListEmpty}">
                         <VerticalStackLayout Padding="28,32" Spacing="8">
                             <Label Text="{Binding EmptyListTitle}" Style="{StaticResource EmptyStateTitleStyle}" />
@@ -332,17 +319,25 @@
             <BoxView Grid.Column="0" HorizontalOptions="End" WidthRequest="1"
                      Color="{StaticResource BorderDark}" />
 
-            <Grid Grid.Column="1" Padding="44">
+            <Grid x:Name="WideDetailHost" Grid.Column="1" Padding="44">
                 <ScrollView IsVisible="{Binding ShowItemEditor}">
                     <!-- Fill, e não Start: com Start o formulário era medido pelo conteúdo e saía espremido. -->
                     <views:ItemEditorView MaximumWidthRequest="560" HorizontalOptions="Fill" />
                 </ScrollView>
-                <Label Text="{loc:Tr Vault_EmptyEditorState}" IsVisible="{Binding ShowEmptyState}"
-                       TextColor="{StaticResource TextSecondaryDark}" FontSize="14"
-                       HorizontalOptions="Center" VerticalOptions="Center" />
+                <!-- Na Lixeira não há item para selecionar nem "novo item" para criar. InputTransparent porque,
+                     no Windows, um Grid vazio segura o clique que iria para o editor atrás dele. -->
+                <Grid IsVisible="{Binding IsVaultListVisible}" InputTransparent="True">
+                    <Label Text="{loc:Tr Vault_EmptyEditorState}" IsVisible="{Binding ShowEmptyState}"
+                           TextColor="{StaticResource TextSecondaryDark}" FontSize="14"
+                           HorizontalOptions="Center" VerticalOptions="Center" />
+                </Grid>
             </Grid>
 
         </Grid>
+
+        <!-- Antes das perguntas, que cobrem a página inteira. O code-behind reserva o espaço dele nas
+             listas e no editor, para nada ficar embaixo sem dar para rolar. -->
+        <views:UndoNoticeView x:Name="TrashNoticeView" BindingContext="{Binding TrashNotice}" />
 
         <!-- Depois dos dois layouts: cobre também a lista e a engrenagem do layout largo. -->
         <views:UnsavedChangesView IsVisible="{Binding IsConfirmingClose}" />

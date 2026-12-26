@@ -28,7 +28,7 @@ namespace GDSB.MAUI.Tests
 
                 var access = TestServices.Access(ProfileFileService);
                 ViewModel = new VaultViewModel(
-                    new VaultInteractions(ClipboardService, AlertService, new FakeAppLauncherService()),
+                    new VaultInteractions(ClipboardService, AlertService, new FakeAppLauncherService(), new FakeUiDispatcher()),
                     access,
                     NavigationService,
                     TestServices.Lifecycle(VaultSessionService),
@@ -398,7 +398,7 @@ namespace GDSB.MAUI.Tests
             var deleted = 0;
             sut.ViewModel.SecretDeleted += (_, _) => deleted++;
 
-            await sut.ViewModel.ConfirmDeleteCommand.ExecuteAsync(sut.ViewModel.SelectedItem!);
+            await sut.ViewModel.DeleteItemCommand.ExecuteAsync(sut.ViewModel.SelectedItem!);
 
             Assert.Equal(new[] { "Banco", "Email" }, sut.Profile.Boxes.Select(b => b.BoxName));
             Assert.Equal(2, sut.ViewModel.Items.Count);
@@ -601,7 +601,7 @@ namespace GDSB.MAUI.Tests
             foreach (var path in AllExits)
                 sut.Leave(path);
             await sut.ViewModel.ToggleFavoriteCommand.ExecuteAsync(sut.Item("Email"));
-            await sut.ViewModel.ConfirmDeleteCommand.ExecuteAsync(sut.Item("Email"));
+            await sut.ViewModel.DeleteItemCommand.ExecuteAsync(sut.Item("Email"));
 
             Assert.False(sut.ViewModel.CanCloseApp());
             Assert.False(sut.ViewModel.IsConfirmingClose);

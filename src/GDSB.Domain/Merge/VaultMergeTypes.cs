@@ -10,6 +10,7 @@ namespace GDSB.Domain.Merge
     }
 
     // Uma alteração feita neste aparelho: Before nulo é item novo, After nulo é item excluído.
+    // Mandar para a Lixeira é uma edição (After com ExcluidoEm); After nulo é a exclusão definitiva.
     public sealed record VaultChange(SecretBox? Before, SecretBox? After)
     {
         // Quantos itens que este aparelho não alterou são idênticos a Before (ou a After). A mescla
@@ -20,6 +21,9 @@ namespace GDSB.Domain.Merge
 
         // Quantos outros itens deste aparelho, alterados ou não, têm ou tinham o nome de Before.
         public int OthersNamedLikeBefore { get; init; }
+
+        // Itens não alterados que estão na Lixeira e têm o mesmo texto de After.
+        public int UntouchedTrashedTwins { get; init; }
 
         public override string ToString() => nameof(VaultChange);
     }
@@ -47,6 +51,10 @@ namespace GDSB.Domain.Merge
 
         // Excluído aqui, mas há mais de um item com esse nome: o que está no arquivo foi mantido.
         RemovalUnsureWhich,
+
+        // Editado aqui, e o de mesmo nome no arquivo está na Lixeira: ficaram o de lá, na Lixeira, e o
+        // daqui, com o sufixo.
+        EditedButTrashed,
     }
 
     // BoxName é o nome que o item tem neste aparelho (sem o sufixo). Nunca leva outro campo.

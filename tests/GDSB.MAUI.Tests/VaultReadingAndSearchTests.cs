@@ -25,7 +25,7 @@ namespace GDSB.MAUI.Tests
 
                 var access = TestServices.Access(ProfileFileService);
                 ViewModel = new VaultViewModel(
-                    new VaultInteractions(ClipboardService, new FakeAlertService(), new FakeAppLauncherService()),
+                    new VaultInteractions(ClipboardService, new FakeAlertService(), new FakeAppLauncherService(), new FakeUiDispatcher()),
                     access,
                     new FakeNavigationService(),
                     TestServices.Lifecycle(VaultSessionService),
@@ -180,7 +180,7 @@ namespace GDSB.MAUI.Tests
         {
             var sut = WithLargePassword();
 
-            await sut.ViewModel.ConfirmDeleteCommand.ExecuteAsync(sut.ViewModel.SelectedItem!);
+            await sut.ViewModel.DeleteItemCommand.ExecuteAsync(sut.ViewModel.SelectedItem!);
 
             AssertLargePasswordClosed(sut);
         }
@@ -382,7 +382,7 @@ namespace GDSB.MAUI.Tests
             var changed = new List<string?>();
             sut.ViewModel.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
 
-            await sut.ViewModel.ConfirmDeleteCommand.ExecuteAsync(sut.Item("Banco"));
+            await sut.ViewModel.DeleteItemCommand.ExecuteAsync(sut.Item("Banco"));
 
             Assert.Contains(nameof(VaultViewModel.IsListEmpty), changed);
             Assert.Contains(nameof(VaultViewModel.EmptyListTitle), changed);

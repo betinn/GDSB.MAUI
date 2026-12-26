@@ -28,7 +28,7 @@ namespace GDSB.MAUI.Tests
 
                 var access = TestServices.Access(ProfileFileService);
                 ViewModel = new VaultViewModel(
-                    new VaultInteractions(ClipboardService, AlertService, AppLauncherService),
+                    new VaultInteractions(ClipboardService, AlertService, AppLauncherService, new FakeUiDispatcher()),
                     access,
                     NavigationService,
                     TestServices.Lifecycle(VaultSessionService),
@@ -172,16 +172,16 @@ namespace GDSB.MAUI.Tests
         }
 
         [Fact]
-        public async Task ConfirmDeleteAsync_RemovesItemAndPersists()
+        public async Task DeletingAnItem_TakesItOffTheListAndSaves()
         {
             var sut = new Sut();
             var profile = ProfileWithBoxes(Box("Netflix"));
             sut.LoadProfile(profile);
             var item = sut.ViewModel.Items[0];
 
-            await sut.ViewModel.ConfirmDeleteCommand.ExecuteAsync(item);
+            await sut.ViewModel.DeleteItemCommand.ExecuteAsync(item);
 
-            Assert.Empty(profile.Boxes);
+            Assert.NotNull(Assert.Single(profile.Boxes).ExcluidoEm);
             Assert.Empty(sut.ViewModel.Items);
             Assert.Single(sut.ProfileFileService.SaveCalls);
         }

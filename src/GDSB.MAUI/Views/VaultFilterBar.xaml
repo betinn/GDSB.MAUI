@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+  Filtros da lista do cofre, os mesmos nos dois layouts. A fila quebra em vez de rolar: o que não cabe
+  vai para a linha de baixo e continua à vista, inclusive com a fonte do sistema grande.
+-->
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:controls="clr-namespace:GDSB.MAUI.Controls"
+             xmlns:loc="clr-namespace:GDSB.MAUI.Localization"
+             xmlns:vm="clr-namespace:GDSB.MAUI.ViewModels;assembly=GDSB.MAUI.ViewModels"
+             x:Class="GDSB.MAUI.Views.VaultFilterBar"
+             x:DataType="vm:VaultViewModel">
+
+    <controls:WrapLayout>
+        <controls:SelectableChip Text="{loc:Tr Vault_FilterAllChip}" Style="{StaticResource FilterChipStyle}"
+                                 HeightRequest="-1" MinimumHeightRequest="32"
+                                 Command="{Binding SetFilterAllCommand}" IsSelected="{Binding IsAllFilterSelected}" />
+        <controls:SelectableChip Text="{loc:Tr Vault_FilterFavoritesChip}" Style="{StaticResource FilterChipStyle}"
+                                 HeightRequest="-1" MinimumHeightRequest="32"
+                                 Command="{Binding SetFilterFavoritesCommand}" IsSelected="{Binding FilterFavoritesOnly}" />
+        <controls:SelectableChip Text="{Binding TrashChipText}" Style="{StaticResource FilterChipStyle}"
+                                 HeightRequest="-1" MinimumHeightRequest="32" IsVisible="{Binding HasTrash}"
+                                 Command="{Binding SetFilterTrashCommand}" IsSelected="{Binding IsTrashSelected}" />
+        <!-- A altura mínima é a do chip, para a contagem ficar no meio da linha. -->
+        <Label Text="{Binding SearchResultCountText}" IsVisible="{Binding HasSearchResultCount}"
+               Style="{StaticResource ResultCountStyle}" VerticalTextAlignment="Center" MinimumHeightRequest="32" />
+    </controls:WrapLayout>
+</ContentView>

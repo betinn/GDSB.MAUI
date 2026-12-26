@@ -33,7 +33,7 @@ para PR cuja base é `seis-propostas/**`.
 | 4 | Bloqueio de verdade | M4 | ✅ aberto | [betinn/GDSB.MAUI#42](https://github.com/betinn/GDSB.MAUI/pull/42) |
 | 5 | Cópia que sobrevive ao aparelho | M5 | ✅ aberto | [betinn/GDSB.MAUI#43](https://github.com/betinn/GDSB.MAUI/pull/43) |
 | 6 | Avisar antes de sobrescrever | N4 | ✅ aberto | [betinn/GDSB.MAUI#44](https://github.com/betinn/GDSB.MAUI/pull/44) |
-| 7 | Excluir com volta (lixeira) | M3 | — | — |
+| 7 | Excluir com volta (lixeira) | M3 | ✅ aberto | [betinn/GDSB.MAUI#45](https://github.com/betinn/GDSB.MAUI/pull/45) |
 
 ### Regra acima de todas
 
@@ -180,6 +180,24 @@ antigo. **Nunca abrir, mover ou gravar um cofre real do dono**: teste usa cofre 
 **Fase 7 — lixeira**
 - Marca por item (`SecretBox.ExcluidoEm`, omitida quando nula), não lista separada: a versão 1.1.0
   ignora a chave e o item reaparece como normal, em vez de se perder.
+- O leitor da 1.1.0 está congelado em `tests/GDSB.Infrastructure.Tests/Published110`, copiado do commit
+  `fdc8b94`. Não o atualize: ele existe para provar que o aparelho desatualizado continua abrindo.
+- Regra de prazo mora em `VaultTrash` (Domain). Data ilegível, no futuro ou anterior a 26/12/2026 é relógio
+  errado e nunca vence. Fora isso, relógio errado em mais de 30 dias, para qualquer lado, ainda pode fazer o prazo
+  vencer cedo; resta o backup.
+- O vencido só sai quando a pessoa **salva um item** no editor, como o card diz. Excluir, restaurar, desfazer, excluir
+  de vez, favorito, "Editar cofre" e junção de versões não o apagam: quem restaura um vencido pode querer os outros.
+- Primeira marca no arquivo e exclusão definitiva pedem `SaveBackup.Keep`, salvo se um `Keep` da última hora
+  já tem tudo o que sai (`VaultTrash.NeedsOwnBackup`): um por exclusão expulsaria os backups de outros dias.
+- Restaurar um backup renova a marca do que já venceu.
+- Limites conhecidos, nenhum com perda de item gravado:
+  - `AnnounceMergedTrashAsync`: com um gêmeo idêntico já na Lixeira, juntar versões pode anunciar o gêmeo no lugar do
+    item cuja exclusão foi recusada, e o que se digitava nele some com o aviso. Correção: exigir que a data do achado
+    não seja anterior à daqui.
+  - Um conflito ao restaurar um item esconde o aviso de "Desfazer" de outro, com o que se digitava nele.
+  - Se a nuvem devolve uma marca mais antiga do mesmo item, ele pode voltar já vencido sem o aviso de versão guardada.
+    O card avisa, e há backup antes de apagar.
+  - Salvar no editor sem mudar nada, ou só a estrela, não leva os vencidos.
 
 ### Armadilhas desta rodada
 

@@ -150,6 +150,7 @@ namespace GDSB.MAUI.Help
                     HelpBlock.OfText(Tr("Help_SecretFavorite_Text1")),
                     HelpBlock.OfText(Tr("Help_SecretFavorite_Text2")),
                     HelpBlock.OfVisual(HelpVisuals.Ids.FavoriteStar, Tr("Help_SecretFavorite_VisualCaption")),
+                    HelpBlock.OfText(Tr("Help_SecretFavorite_Text3")),
                 ]),
 
             new HelpTopic(

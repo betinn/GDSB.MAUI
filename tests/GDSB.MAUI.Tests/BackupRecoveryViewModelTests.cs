@@ -42,6 +42,7 @@ namespace GDSB.MAUI.Tests
                     FilePickerService,
                     NavigationService,
                     IdleLock,
+                    Time,
                     LocalizationService);
 
                 ProfileFileService.OpenHandler = (_, password) => password == VaultUnlockCode

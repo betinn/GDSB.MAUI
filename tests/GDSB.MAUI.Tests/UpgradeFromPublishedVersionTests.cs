@@ -223,6 +223,7 @@ namespace GDSB.MAUI.Tests
                 _picker,
                 _navigation,
                 TestServices.IdleLock(_session),
+                new FakeTimeProvider(),
                 _localization);
             recovery.Initialize();
             var newestOfTheLost = recovery.Backups.OrderBy(b => b.Info.CreatedAtUtc).ElementAt(1);

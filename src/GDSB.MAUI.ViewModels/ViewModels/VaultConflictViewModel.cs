@@ -4,6 +4,7 @@ using GDSB.Domain.Entities;
 using GDSB.Domain.Exceptions;
 using GDSB.Domain.Interfaces;
 using GDSB.Domain.Merge;
+using GDSB.Domain.Trash;
 using GDSB.MAUI.Interfaces;
 using GDSB.MAUI.Localization;
 using GDSB.MAUI.Services;
@@ -694,10 +695,12 @@ namespace GDSB.MAUI.ViewModels
                 return Localization.Get("Conflict_ChangeNewItem");
 
             if (change.After is not { } after)
-                return Localization.Get("Conflict_ChangeDeleted");
+                return Localization.Get("Trash_ChangeDeletedForever");
 
+            var isInTrash = VaultTrash.IsInTrash(after);
             var fields = new (bool Changed, string Key)[]
             {
+                (isInTrash != VaultTrash.IsInTrash(before), isInTrash ? "Trash_ChangeMoved" : "Trash_ChangeRestored"),
                 (Differs(before.Pass, after.Pass), "Conflict_ChangePassword"),
                 (Differs(before.User, after.User), "Conflict_ChangeUser"),
                 (Differs(before.BoxName, after.BoxName), "Conflict_ChangeName"),
@@ -716,6 +719,7 @@ namespace GDSB.MAUI.ViewModels
             MergeNoteKind.EditedOnBothSides => "Conflict_NoteEditedOnBothSides",
             MergeNoteKind.EditedItemNotFound => "Conflict_NoteEditedItemNotFound",
             MergeNoteKind.EditedUnsureWhich => "Conflict_NoteEditedUnsure",
+            MergeNoteKind.EditedButTrashed => "Conflict_NoteEditedButTrashed",
             MergeNoteKind.RemovalSkippedChangedOutside => "Conflict_NoteRemovalChangedOutside",
             MergeNoteKind.RemovalSkippedNotFound => "Conflict_NoteRemovalNotFound",
             MergeNoteKind.RemovalUnsureWhich => "Conflict_NoteRemovalUnsure",

@@ -4,6 +4,7 @@ using GDSB.Domain.Entities;
 using GDSB.Domain.Exceptions;
 using GDSB.Domain.Interfaces;
 using GDSB.Domain.Merge;
+using GDSB.Domain.Trash;
 using GDSB.MAUI.Constants;
 using GDSB.MAUI.Localization;
 using GDSB.MAUI.Services;
@@ -61,12 +62,14 @@ namespace GDSB.MAUI.ViewModels
             _navigationService = navigationService;
             _vaultSessionService = lifecycle.VaultSessionService;
             _idleLockService = lifecycle.IdleLockService;
-            _vaultEvents = new OpenVaultEvents(_vaultSessionService, _idleLockService, OnLocking, OnVaultReloaded);
             _drafts = lifecycle.Drafts;
             Editor = editor;
             _externalCopies = vaultAccess.ExternalCopies;
             _incomingFiles = vaultAccess.IncomingVaultFileService;
             Conflict = conflict;
+            TrashNotice = new UndoNoticeViewModel(
+                conflict.Clock, interactions.UiDispatcher, localizationService, UndoTrashAsync);
+            _vaultEvents = new OpenVaultEvents(_vaultSessionService, _idleLockService, OnLocking, OnVaultReloaded, TrashNotice.Hide);
             // O teclado virtual do Android não passa pelos toques da janela: digitar conta aqui.
             Editor.PropertyChanged += (_, _) => _idleLockService.NotifyActivity();
         }
@@ -92,7 +95,8 @@ namespace GDSB.MAUI.ViewModels
         public event EventHandler? SecretUpdated;
 
         /// <summary>
-        /// Disparado quando um item foi removido e o cofre gravado com sucesso.
+        /// Disparado quando um item foi apagado de vez e o cofre gravado com sucesso. Mandar para a
+        /// Lixeira não passa por aqui: quem avisa é o TrashNotice.
         /// </summary>
         public event EventHandler? SecretDeleted;
 
@@ -132,9 +136,6 @@ namespace GDSB.MAUI.ViewModels
         private bool isWideLayout;
 
         [ObservableProperty]
-        private bool isConfirmingDelete;
-
-        [ObservableProperty]
         private bool isBusy;
 
         [ObservableProperty]
@@ -165,7 +166,7 @@ namespace GDSB.MAUI.ViewModels
         public bool HasSpaceInLargePassword =>
             IsPasswordLarge && PasswordBlocks.HasWhiteSpace(SelectedItem?.Pass);
 
-        public bool HasSearchResultCount => _profile is not null && IsSearching;
+        public bool HasSearchResultCount => _profile is not null && IsSearching && !IsTrashSelected;
 
         public string SearchResultCountText
         {
@@ -180,7 +181,7 @@ namespace GDSB.MAUI.ViewModels
             }
         }
 
-        public bool IsListEmpty => _profile is not null && Items.Count == 0;
+        public bool IsListEmpty => _profile is not null && Items.Count == 0 && !IsTrashSelected;
 
         public string EmptyListTitle => EmptyReason switch
         {
@@ -215,7 +216,7 @@ namespace GDSB.MAUI.ViewModels
                 if (!IsListEmpty)
                     return EmptyListReason.None;
 
-                if (_profile!.Boxes.Count == 0)
+                if (VaultTrash.Live(_profile!.Boxes).Count == 0)
                     return EmptyListReason.EmptyVault;
 
                 if (IsSearching)
@@ -225,11 +226,8 @@ namespace GDSB.MAUI.ViewModels
             }
         }
 
-        public bool ShowItemActions => !IsConfirmingDelete && IsViewingItem;
-
-        public string ConfirmDeleteMessage => SelectedItem is null
-            ? string.Empty
-            : Localization.Format("Vault_ConfirmDeleteMessage", SelectedItem.BoxName);
+        // Item novo, ou que já não existe no cofre, não tem o que excluir.
+        public bool ShowItemActions => PanelBox is not null;
 
         public bool IsCompactLayout => !IsWideLayout;
 
@@ -237,7 +235,7 @@ namespace GDSB.MAUI.ViewModels
         // o mesmo editor já aparece no painel lateral, indexado por ShowItemEditor.
         public bool IsCompactEditorOpen => IsEditorOpen && IsCompactLayout;
 
-        public bool IsAllFilterSelected => !FilterFavoritesOnly;
+        public bool IsAllFilterSelected => !FilterFavoritesOnly && !IsTrashSelected;
 
         public bool HasSelectedItem => SelectedItem is not null;
 
@@ -302,7 +300,10 @@ namespace GDSB.MAUI.ViewModels
         {
             var box = draft.Original is { } original ? Match(original) : null;
 
-            StartEdit(box is null ? null : Items.FirstOrDefault(i => i.Box == box));
+            // A busca ou o filtro podem estar escondendo o item.
+            StartEdit(box is null
+                ? null
+                : Items.FirstOrDefault(i => i.Box == box) ?? new SecretBoxItemViewModel(box, this));
             if (box is null && draft.Original is { } gone)
             {
                 _orphanOriginal = gone;
@@ -327,6 +328,7 @@ namespace GDSB.MAUI.ViewModels
         {
             _isLocking = true;
             _vault?.Freeze();
+            TrashNotice.Hide();
             if (Conflict.IsChoosingDestination)
                 e.ReportSaveAsInterrupted();
 
@@ -394,6 +396,7 @@ namespace GDSB.MAUI.ViewModels
             foreach (var item in Items)
                 item.RefreshLocalizedText();
 
+            RefreshTrashText();
             OnPropertyChanged(nameof(PasswordDisplay));
         }
 
@@ -444,7 +447,7 @@ namespace GDSB.MAUI.ViewModels
             OnPropertyChanged(nameof(PasswordDisplay));
             OnPropertyChanged(nameof(PasswordLargeBlocks));
             OnPropertyChanged(nameof(HasSpaceInLargePassword));
-            OnPropertyChanged(nameof(ConfirmDeleteMessage));
+            OnPropertyChanged(nameof(ShowItemActions));
             OnPropertyChanged(nameof(HasSelectedItem));
             OnPropertyChanged(nameof(HasNoSelection));
             OnPropertyChanged(nameof(ShowItemEditor));
@@ -458,8 +461,6 @@ namespace GDSB.MAUI.ViewModels
             OnPropertyChanged(nameof(PasswordLargeBlocks));
             OnPropertyChanged(nameof(HasSpaceInLargePassword));
         }
-
-        partial void OnIsConfirmingDeleteChanged(bool value) => OnPropertyChanged(nameof(ShowItemActions));
 
         partial void OnIsBusyChanged(bool value)
         {
@@ -478,7 +479,7 @@ namespace GDSB.MAUI.ViewModels
             // Sem busca, cada item conta como achado no que o card mostra.
             var term = IsSearching ? SearchText : null;
 
-            IEnumerable<SecretBox> boxes = _profile.Boxes;
+            IEnumerable<SecretBox> boxes = VaultTrash.Live(_profile.Boxes);
 
             if (FilterFavoritesOnly)
                 boxes = boxes.Where(b => b.Favorito);
@@ -490,11 +491,10 @@ namespace GDSB.MAUI.ViewModels
                     Items.Add(new SecretBoxItemViewModel(box, this, hit == VaultSearchHit.NotesOnly));
             }
 
+            RefreshTrash();
             OnPropertyChanged(nameof(HasSearchResultCount));
             OnPropertyChanged(nameof(SearchResultCountText));
-            OnPropertyChanged(nameof(IsListEmpty));
-            OnPropertyChanged(nameof(EmptyListTitle));
-            OnPropertyChanged(nameof(EmptyListMessage));
+            NotifyEmptyList();
 
             // Reaponta a seleção para o VM novo que embrulha o mesmo SecretBox. Se o item saiu da
             // lista (filtro/busca), não há o que mostrar em leitura - fecha em vez de deixar vazio.
@@ -505,11 +505,18 @@ namespace GDSB.MAUI.ViewModels
                 ClosePanel();
         }
 
+        private void NotifyEmptyList()
+        {
+            OnPropertyChanged(nameof(IsListEmpty));
+            OnPropertyChanged(nameof(EmptyListTitle));
+            OnPropertyChanged(nameof(EmptyListMessage));
+        }
+
         [RelayCommand]
         private Task GoBackAsync()
         {
             // O aviso de conflito só sai por uma das três ações.
-            if (IsBusy || Conflict.IsOpen)
+            if (IsBusy || Conflict.IsOpen || CloseTrashMenu())
                 return Task.CompletedTask;
 
             // Voltar com a pergunta aberta é "Continuar editando".
@@ -599,7 +606,8 @@ namespace GDSB.MAUI.ViewModels
         }
 
         // Sai do modo de edição e esvazia os campos. Item existente volta para a leitura; item
-        // novo, ou que a busca tirou da lista, não tem para onde voltar.
+        // novo, ou que a busca tirou da lista, não tem para onde voltar. Na Lixeira não há leitura: a
+        // edição pode ter começado antes de ela ser escolhida.
         private void EndEdit()
         {
             KeepEditing();
@@ -614,7 +622,7 @@ namespace GDSB.MAUI.ViewModels
             IsEditingItem = false;
             Editor.Load(null);
 
-            SelectedItem = box is null ? null : Items.FirstOrDefault(i => i.Box == box);
+            SelectedItem = box is null || IsTrashSelected ? null : Items.FirstOrDefault(i => i.Box == box);
             if (SelectedItem is null)
                 IsEditorOpen = false;
         }
@@ -623,7 +631,6 @@ namespace GDSB.MAUI.ViewModels
         {
             IsEditorOpen = false;
             HideSecrets();
-            IsConfirmingDelete = false;
 
             // No layout largo (tablet) o painel lateral fica visível enquanto ShowItemEditor for
             // true (HasSelectedItem || IsEditingItem) - sem limpar a seleção aqui, o "X" fechava
@@ -638,7 +645,6 @@ namespace GDSB.MAUI.ViewModels
             _editingBox = item?.Box;
             SelectedItem = item;
             Editor.Load(_editingBox);
-            IsConfirmingDelete = false;
             IsEditingItem = true;
             IsEditorOpen = true;
         }
@@ -646,7 +652,7 @@ namespace GDSB.MAUI.ViewModels
         // A ação pendente pode rodar depois de a lista ter sido recriada, ou o conteúdo recarregado.
         private SecretBoxItemViewModel? Current(SecretBoxItemViewModel item)
         {
-            var box = _profile?.Boxes.Contains(item.Box) == true ? item.Box : Match(item.Box);
+            var box = IsLive(item.Box) ? item.Box : Match(item.Box);
             if (box is null)
                 return null;
 
@@ -671,35 +677,35 @@ namespace GDSB.MAUI.ViewModels
             {
                 change = apply();
                 IsBusy = true;
+
+                var putExpiredBack = TakeOutExpired(profile, change);
                 try
                 {
-                    await Task.Run(() => WriteToVault(vault, profile, change.FavoriteOnly));
+                    await Task.Run(() => WriteToVault(vault, profile, change));
                     saved = true;
                 }
                 catch (VaultChangedOutsideException)
                 {
-                    // Antes de desfazer: é o que a pessoa queria gravar.
-                    refused = VaultMerge.Diff(vault.Baseline, profile.Boxes);
-                    change.Undo();
-
-                    // Aqui dentro, para um bloqueio em espera já encontrar a pendência guardada.
-                    if (!change.FavoriteOnly || _isLocking)
-                        KeepRefused(refused, change.AfterMerge);
-
-                    if (_isLocking)
-                        await KeepBaselineAsync(vault);
+                    putExpiredBack();
+                    refused = await UndoRefusedAsync(vault, profile, change);
                 }
                 catch (Exception)
                 {
+                    putExpiredBack();
                     change.Undo();
+                    if (_isLocking)
+                        change.KeepTyped?.Invoke();
                 }
                 finally
                 {
                     IsBusy = false;
                 }
 
+                // Se não gravou, a busca pode ter refeito a lista no meio, sem o que voltou agora.
                 if (saved)
                     change.OnSaved();
+                else
+                    RefreshItems();
             }
 
             // Bloqueando, o rascunho ou a pendência guardam o que não gravou: um aviso aqui seguraria
@@ -714,34 +720,76 @@ namespace GDSB.MAUI.ViewModels
             return false;
         }
 
-        private void WriteToVault(OpenVault vault, Profile profile, bool favoriteOnly) =>
-            vault.Write(profile, favoriteOnly ? SaveBackup.Transient : SaveBackup.Default, (secret, options) =>
+        // Desfaz a alteração que o arquivo mudado por fora não deixou gravar, e devolve o que a pessoa
+        // queria gravar. Os vencidos ela não pediu: já têm de ter voltado, e esperam a próxima gravação.
+        private async Task<IReadOnlyList<VaultChange>> UndoRefusedAsync(
+            OpenVault vault, Profile profile, AppliedChange change)
+        {
+            var refused = VaultMerge.Diff(vault.Baseline, profile.Boxes);
+            change.Undo();
+
+            // Antes de o trecho protegido acabar: um bloqueio em espera já encontra a pendência guardada.
+            if (!change.FavoriteOnly || _isLocking)
+                KeepRefused(refused, change);
+
+            change.KeepTyped?.Invoke();
+            if (_isLocking)
+                await KeepBaselineAsync(vault);
+
+            return refused;
+        }
+
+        private void WriteToVault(OpenVault vault, Profile profile, AppliedChange change) =>
+            vault.Write(profile, change.FavoriteOnly ? SaveBackup.Transient : SaveBackup.Default, (secret, options) =>
             {
                 var signature = _profileFileService.Save(vault.Location, profile, secret, options);
-                if (!favoriteOnly)
-                    _externalCopies.RecordChange(vault.Location);
+                if (!change.FavoriteOnly)
+                    _externalCopies.RecordChange(vault.Location, change.Changes);
 
                 return signature;
             });
 
         // Uma alteração já feita em memória. OnSaved roda antes de um bloqueio em espera prosseguir.
-        // FavoriteOnly é a alteração sem valor de histórico: não gera backup nem conta como alteração
-        // sem cópia. AfterMerge só vem do editor: é o que resta fazer se a gravação esperar pelo aviso
-        // de conflito.
-        private sealed record AppliedChange(
-            Action Undo, Action OnSaved, bool FavoriteOnly = false, Func<Task>? AfterMerge = null);
+        private sealed record AppliedChange(Action Undo, Action OnSaved)
+        {
+            // Alteração sem valor de histórico: não gera backup nem conta como alteração sem cópia.
+            public bool FavoriteOnly { get; init; }
+
+            // Um item salvo no editor: leva junto os vencidos da Lixeira.
+            public bool RemovesExpired { get; init; }
+
+            // Quantas alterações conta para a cópia externa.
+            public int Changes { get; init; } = 1;
+
+            // O que está no editor é a própria alteração.
+            public bool OwnsEditor { get; init; }
+
+            // O que resta fazer se a gravação esperar pelo aviso de conflito.
+            public Func<Task>? AfterMerge { get; init; }
+
+            // Guarda no editor o que se digitou, quando não haverá outra chance de devolvê-lo.
+            public Action? KeepTyped { get; init; }
+        }
 
         [RelayCommand]
-        private void SetFilterAll() => FilterFavoritesOnly = false;
+        private void SetFilterAll()
+        {
+            IsTrashSelected = false;
+            FilterFavoritesOnly = false;
+        }
 
         [RelayCommand]
-        private void SetFilterFavorites() => FilterFavoritesOnly = true;
+        private void SetFilterFavorites()
+        {
+            IsTrashSelected = false;
+            FilterFavoritesOnly = true;
+        }
 
         [RelayCommand]
         private async Task ToggleFavoriteAsync(SecretBoxItemViewModel item)
         {
             var box = item.Box;
-            if (IsBusy || Conflict.IsOpen || _profile?.Boxes.Contains(box) != true)
+            if (IsBusy || Conflict.IsOpen || !IsLive(box))
                 return;
 
             await PersistAsync(() =>
@@ -753,8 +801,10 @@ namespace GDSB.MAUI.ViewModels
                     {
                         if (box == _editingBox)
                             Editor.SyncFavorite(box.Favorito);
-                    },
-                    FavoriteOnly: true);
+                    })
+                {
+                    FavoriteOnly = true,
+                };
             });
 
             RefreshItems();
@@ -774,18 +824,19 @@ namespace GDSB.MAUI.ViewModels
 
                 SelectedItem = target;
                 HideSecrets();
-                IsConfirmingDelete = false;
                 IsEditorOpen = true;
                 return Task.CompletedTask;
             });
         }
 
         [RelayCommand]
-        private Task AddNewItemAsync() => LeaveEditorAsync(() =>
-        {
-            StartEdit(null);
-            return Task.CompletedTask;
-        });
+        private Task AddNewItemAsync() => IsTrashSelected
+            ? Task.CompletedTask
+            : LeaveEditorAsync(() =>
+            {
+                StartEdit(null);
+                return Task.CompletedTask;
+            });
 
         [RelayCommand]
         private Task EditItemAsync(SecretBoxItemViewModel item)
@@ -845,9 +896,13 @@ namespace GDSB.MAUI.ViewModels
                         IsEditorOpen = false;
                         RefreshItems();
                         EndEdit();
-                    },
-                    applied.FavoriteOnly,
-                    () => FinishSaveAsync(copy, copiesPassword, exit, closesApp));
+                    })
+                {
+                    FavoriteOnly = applied.FavoriteOnly,
+                    RemovesExpired = !applied.FavoriteOnly,
+                    OwnsEditor = true,
+                    AfterMerge = () => FinishSaveAsync(copy, copiesPassword, exit, closesApp),
+                };
             });
 
             // Editor aberto com tudo digitado, para tentar de novo. Bloqueando, não há mais tela
@@ -904,16 +959,18 @@ namespace GDSB.MAUI.ViewModels
                 []);
         }
 
-        // O item como estava já não existe: a mescla decide, e na dúvida ficam os dois.
+        // O item como estava já não existe: a mescla decide, e na dúvida ficam os dois. O que está na
+        // Lixeira não é um deles.
         private EditedItem ApplyOrphan(List<SecretBox> boxes, SecretBox original)
         {
             var typed = new SecretBox();
             Editor.ApplyTo(typed);
-            var merged = VaultMerge.Apply(boxes, [new VaultChange(original, typed)], Conflict.ThisDeviceSuffix);
-            var notes = merged.Notes;
+            var live = VaultTrash.Live(boxes);
+            var merged = VaultMerge.Apply(live, [new VaultChange(original, typed)], Conflict.ThisDeviceSuffix);
+            var notes = WithTrashInMind(merged.Notes, boxes, original);
 
             SecretBox added;
-            if (merged.Boxes.Count > boxes.Count)
+            if (merged.Boxes.Count > live.Count)
             {
                 added = merged.Boxes[^1];
             }
@@ -932,6 +989,24 @@ namespace GDSB.MAUI.ViewModels
 
             boxes.Add(added);
             return new EditedItem(added, true, () => boxes.Remove(added), false, notes);
+        }
+
+        // A mescla não viu a Lixeira: o que ela não achou pode estar lá. Vencido não conta, porque sai
+        // nesta mesma gravação.
+        private IReadOnlyList<MergeNote> WithTrashInMind(
+            IReadOnlyList<MergeNote> notes, List<SecretBox> boxes, SecretBox original)
+        {
+            var trashed = VaultTrash.Trashed(boxes)
+                .Where(box => (box.BoxName ?? string.Empty) == (original.BoxName ?? string.Empty))
+                .ToList();
+            if (trashed.Count != 1 || VaultTrash.Expired(trashed, UtcNow).Count > 0)
+                return notes;
+
+            return notes
+                .Select(note => note.Kind == MergeNoteKind.EditedItemNotFound
+                    ? note with { Kind = MergeNoteKind.EditedButTrashed }
+                    : note)
+                .ToList();
         }
 
         // O nome que a mescla dá ao item deste aparelho quando ficam os dois.
@@ -984,6 +1059,7 @@ namespace GDSB.MAUI.ViewModels
             target.Pass = source.Pass;
             target.Obs = source.Obs;
             target.Favorito = source.Favorito;
+            target.ExcluidoEm = source.ExcluidoEm;
         }
 
         // Só abre para um item em leitura que tenha senha.
@@ -999,54 +1075,8 @@ namespace GDSB.MAUI.ViewModels
         [RelayCommand]
         private void FocusSearch()
         {
-            if (!IsCompactEditorOpen && !IsConfirmingClose && !Conflict.IsOpen)
+            if (!IsCompactEditorOpen && !IsConfirmingClose && !Conflict.IsOpen && !IsTrashSelected)
                 FocusSearchRequested?.Invoke(this, EventArgs.Empty);
-        }
-
-        [RelayCommand]
-        private void PromptDelete() => IsConfirmingDelete = true;
-
-        [RelayCommand]
-        private void CancelDelete() => IsConfirmingDelete = false;
-
-        [RelayCommand]
-        private async Task ConfirmDeleteAsync(SecretBoxItemViewModel item)
-        {
-            if (IsBusy || Conflict.IsOpen || _profile is null)
-                return;
-
-            var box = item.Box;
-            var index = _profile.Boxes.IndexOf(box);
-            if (index < 0)
-                return;
-
-            HideSecrets();
-            IsConfirmingDelete = false;
-
-            // Falhou: o item volta para o mesmo lugar e o painel continua aberto nele.
-            var deleted = await PersistAsync(() =>
-            {
-                _profile.Boxes.RemoveAt(index);
-                return new AppliedChange(() => _profile.Boxes.Insert(index, box), () => AfterDeleting(box));
-            });
-
-            if (deleted && !_isLocking)
-                SecretDeleted?.Invoke(this, EventArgs.Empty);
-        }
-
-        private void AfterDeleting(SecretBox box)
-        {
-            if (box == _editingBox)
-                EndEdit();
-
-            if (!IsEditingItem)
-            {
-                IsEditorOpen = false;
-                if (SelectedItem?.Box == box)
-                    SelectedItem = null;
-            }
-
-            RefreshItems();
         }
 
         [RelayCommand]
@@ -1089,7 +1119,7 @@ namespace GDSB.MAUI.ViewModels
         // quanto tempo - a mesma configuração que o ClipboardService usa para limpar.
         private string CopiedMessage(string key, SecretBoxItemViewModel item)
         {
-            var message = Localization.Format(key, NameForMessage(item));
+            var message = Localization.Format(key, NameForMessage(item.Box));
 
             var settings = _vaultSessionService.Settings;
             return settings.ClipboardClearEnabled
@@ -1099,9 +1129,9 @@ namespace GDSB.MAUI.ViewModels
 
         // Item sem nome só vem de arquivo antigo (a tela exige nome ao salvar): identifica pelo
         // site ou usuário, e em último caso pelo mesmo "?" do avatar.
-        private static string NameForMessage(SecretBoxItemViewModel item) =>
-            new[] { item.BoxName, item.Url, item.User }.FirstOrDefault(v => !string.IsNullOrWhiteSpace(v))
-            ?? item.Initial;
+        internal static string NameForMessage(SecretBox box) =>
+            new[] { box.BoxName, box.Url, box.User }.FirstOrDefault(v => !string.IsNullOrWhiteSpace(v))
+            ?? SecretBoxItemViewModel.InitialOf(box);
 
         [RelayCommand]
         private async Task OpenUrlAsync(SecretBoxItemViewModel item)

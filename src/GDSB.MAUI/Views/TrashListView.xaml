@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+  Conteúdo da Lixeira, o mesmo nos dois layouts. "Esvaziar lixeira" fica fora da rolagem: sempre
+  alcançável, sem cobrir o último card.
+-->
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:loc="clr-namespace:GDSB.MAUI.Localization"
+             xmlns:vm="clr-namespace:GDSB.MAUI.ViewModels;assembly=GDSB.MAUI.ViewModels"
+             x:Class="GDSB.MAUI.Views.TrashListView"
+             x:DataType="vm:VaultViewModel">
+
+    <Grid RowDefinitions="Auto,*,Auto">
+
+        <Label Grid.Row="0" Text="{loc:Tr Trash_Explanation}" FontSize="13.5"
+               TextColor="{StaticResource Secondary}" Padding="2,4,2,12" />
+
+        <CollectionView x:Name="TrashList" Grid.Row="1" ItemsSource="{Binding TrashItems}">
+            <CollectionView.ItemTemplate>
+                <!-- Sem gesto no card: o item não abre daqui, e um gesto faria o leitor de tela oferecer
+                     "toque duas vezes para ativar". -->
+                <DataTemplate x:DataType="vm:TrashItemViewModel">
+                    <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,10">
+                        <VerticalStackLayout Spacing="10">
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                <Border WidthRequest="40" HeightRequest="40" StrokeShape="RoundRectangle 12"
+                                        BackgroundColor="{StaticResource Tertiary}" StrokeThickness="0"
+                                        VerticalOptions="Center">
+                                    <Label Text="{Binding Initial}" TextColor="{StaticResource TextSecondaryDark}"
+                                           FontFamily="OpenSansSemibold" FontSize="15"
+                                           HorizontalOptions="Center" VerticalOptions="Center"
+                                           AutomationProperties.IsInAccessibleTree="False" />
+                                </Border>
+                                <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="1">
+                                    <Label Text="{Binding Name}" FontFamily="OpenSansSemibold" FontSize="15"
+                                           TextColor="{StaticResource Secondary}" LineBreakMode="TailTruncation" />
+                                    <Label Text="{Binding DaysLeftText}" FontSize="12.5"
+                                           TextColor="{StaticResource TextSecondaryDark}" />
+                                </VerticalStackLayout>
+                            </Grid>
+
+                            <!-- O Hint diz de qual item é o botão: a lista repete os mesmos dois. -->
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                <Button Grid.Column="0" Text="{loc:Tr Trash_RestoreButton}" Style="{StaticResource BlockActionButtonStyle}"
+                                        Command="{Binding RestoreCommand}" SemanticProperties.Hint="{Binding Name}" />
+                                <Button Grid.Column="1" Text="&#8226;&#8226;&#8226;" Style="{StaticResource BlockActionButtonStyle}"
+                                        FontSize="10" Padding="0" WidthRequest="48" VerticalOptions="Fill"
+                                        Command="{Binding MoreOptionsCommand}" Clicked="OnMoreOptionsClicked"
+                                        SemanticProperties.Description="{loc:Tr Trash_MoreOptions}"
+                                        SemanticProperties.Hint="{Binding Name}" />
+                            </Grid>
+
+                            <!-- O menu do "...": em linha própria e embaixo dele, nunca ao lado de "Restaurar". -->
+                            <Button Text="{loc:Tr Trash_DeleteForeverButton}" Style="{StaticResource BlockActionButtonStyle}"
+                                    BackgroundColor="{StaticResource SurfaceElevatedDark}" TextColor="{StaticResource Danger}"
+                                    HorizontalOptions="End" IsVisible="{Binding IsMenuOpen}"
+                                    Command="{Binding DeleteForeverCommand}" SemanticProperties.Hint="{Binding Name}" />
+                        </VerticalStackLayout>
+                    </Border>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+
+        <Button Grid.Row="2" Text="{loc:Tr Trash_EmptyButton}" Style="{StaticResource SecondaryActionButtonStyle}"
+                TextColor="{StaticResource Danger}" BorderWidth="0" HeightRequest="-1" MinimumHeightRequest="46"
+                Padding="14,10" LineBreakMode="WordWrap" Command="{Binding EmptyTrashCommand}" />
+
+    </Grid>
+</ContentView>

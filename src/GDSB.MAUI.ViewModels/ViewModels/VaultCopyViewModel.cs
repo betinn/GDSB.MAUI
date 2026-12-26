@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GDSB.Domain.Entities;
 using GDSB.Domain.Interfaces;
+using GDSB.Domain.Trash;
 using GDSB.MAUI.Interfaces;
 using GDSB.MAUI.Localization;
 using GDSB.MAUI.Services;
@@ -473,7 +474,7 @@ namespace GDSB.MAUI.ViewModels
                 ? Localization.Format("Copy_TestOpenedOneFormat", name)
                 : Localization.Format("Copy_TestOpenedFormat", name, result.ItemCount);
 
-            var current = _profile?.Boxes.Count ?? 0;
+            var current = VaultTrash.Live(_profile?.Boxes ?? []).Count;
             if (result.ItemCount >= current)
                 return message;
 

@@ -1,6 +1,7 @@
 using GDSB.Domain.Entities;
 using GDSB.Domain.Exceptions;
 using GDSB.Domain.Interfaces;
+using GDSB.Domain.Trash;
 using GDSB.Infrastructure.Backup;
 using GDSB.Infrastructure.Encryption.V2;
 using System.Text.Json;
@@ -90,7 +91,7 @@ namespace GDSB.Infrastructure
             {
                 var profile = Open(fileBytes, password).Profile;
                 return new VaultCopyTestResult(
-                    VaultCopyTestStatus.Opened, kind, profile.Nome, profile.Boxes.Count,
+                    VaultCopyTestStatus.Opened, kind, profile.Nome, VaultTrash.Live(profile.Boxes).Count,
                     openVault is not null && MayBeTheVaultItself(location, openVault, fileBytes));
             }
             catch (IncompatibleVaultFileException ex)
@@ -186,9 +187,9 @@ namespace GDSB.Infrastructure
         // cofre que a pessoa não está vendo.
         private static bool HasSameContent(Profile file, Profile opened)
         {
-            static List<(string, string, string, string, string, bool)> ItemsOf(Profile profile) =>
+            static List<(string, string, string, string, string, bool, DateTime?)> ItemsOf(Profile profile) =>
                 (profile.Boxes ?? [])
-                    .Select(b => (b.BoxName ?? "", b.Url ?? "", b.User ?? "", b.Pass ?? "", b.Obs ?? "", b.Favorito))
+                    .Select(b => (b.BoxName ?? "", b.Url ?? "", b.User ?? "", b.Pass ?? "", b.Obs ?? "", b.Favorito, b.ExcluidoEm))
                     .ToList();
 
             var unmatched = ItemsOf(opened);

@@ -1,4 +1,5 @@
 using GDSB.Domain.Entities;
+using GDSB.Domain.Trash;
 
 namespace GDSB.Domain.Merge
 {
@@ -46,6 +47,7 @@ namespace GDSB.Domain.Merge
                     UntouchedLikeBefore = CountIdentical(untouched, change.Before),
                     UntouchedLikeAfter = CountIdentical(untouched, change.After),
                     OthersNamedLikeBefore = CountOthersNamedLike(everyone, change.Before),
+                    UntouchedTrashedTwins = CountTrashedTwins(untouched, change.After),
                 })
                 .ToList();
         }
@@ -70,7 +72,14 @@ namespace GDSB.Domain.Merge
             {
                 if (change.After is null)
                     notes.Add(RemovalNote(remote, change));
-                else if (!TryClaim(slots, change.After, change.UntouchedLikeAfter))
+                else if (TryClaim(slots, change.After, change.UntouchedLikeAfter))
+                    continue;
+                else if (IsOnlyTrashMark(change))
+                {
+                    if (!TryJoinTrash(slots, change))
+                        notes.Add(RemovalNote(remote, change));
+                }
+                else if (!IsOnlyRestore(change) || !TryRestore(slots, change))
                     Unresolved(change, new Outside(remote, slots), suffix, added, notes);
             }
 
@@ -107,6 +116,53 @@ namespace GDSB.Domain.Merge
             return true;
         }
 
+        // Mandar para a Lixeira é a exclusão feita neste aparelho: se não dá para aplicá-la ao item
+        // exato, o de fora fica como está, sem cópia.
+        private static bool IsOnlyTrashMark(VaultChange change) =>
+            change.Before is { } before
+            && VaultTrash.IsInTrash(change.After!)
+            && HaveSameText(before, change.After!);
+
+        private static bool IsOnlyRestore(VaultChange change) =>
+            change.Before is { } before
+            && VaultTrash.IsInTrash(before)
+            && !VaultTrash.IsInTrash(change.After!)
+            && HaveSameText(before, change.After!);
+
+        // Excluído dos dois lados, em horas diferentes. Vale a data mais nova, que apaga mais tarde.
+        private static bool TryJoinTrash(List<Slot> slots, VaultChange change)
+        {
+            var slot = FindTrashed(slots, change.After!, change.UntouchedTrashedTwins);
+            if (slot is null)
+                return false;
+
+            slot.Used = true;
+            if (change.After!.ExcluidoEm > slot.Box.ExcluidoEm)
+                slot.Box.ExcluidoEm = change.After.ExcluidoEm;
+
+            return true;
+        }
+
+        // Restaurado aqui e ainda (ou de novo) na Lixeira lá: restaurar vence, porque não apaga nada.
+        private static bool TryRestore(List<Slot> slots, VaultChange change)
+        {
+            var slot = FindTrashed(slots, change.After!, change.UntouchedTrashedTwins);
+            if (slot is null)
+                return false;
+
+            slot.Used = true;
+            slot.Box = Copy(change.After!);
+            return true;
+        }
+
+        private static Slot? FindTrashed(List<Slot> slots, SecretBox wanted, int untouched)
+        {
+            var free = slots
+                .Where(slot => !slot.Used && VaultTrash.IsInTrash(slot.Box) && HaveSameText(slot.Box, wanted))
+                .ToList();
+            return free.Count > untouched ? free[0] : null;
+        }
+
         // Só há par certo se sobrarem, além dele, os gêmeos que este aparelho não mexeu: senão o único
         // idêntico pode ser o gêmeo, e o item alterado aqui é o que mudou lá.
         private static Slot? Find(List<Slot> slots, SecretBox wanted, int untouched)
@@ -135,15 +191,26 @@ namespace GDSB.Domain.Merge
                 return;
             }
 
-            var kind = NoteKind(
-                outside.Boxes, change, MergeNoteKind.EditedItemNotFound, MergeNoteKind.EditedOnBothSides, MergeNoteKind.EditedUnsureWhich);
-            notes.Add(new MergeNote(kind, after.BoxName));
+            notes.Add(new MergeNote(EditNoteKind(outside.Boxes, change, before), after.BoxName));
             after.BoxName = string.IsNullOrEmpty(after.BoxName) ? suffix.TrimStart() : after.BoxName + suffix;
 
             // Uma mescla anterior pode já ter deixado este item lá. Com um igual no arquivo nada se
             // perde, mesmo que ele não tenha vindo dela.
             if (!TryClaim(outside.Slots, after, untouched: 0))
                 added.Add(after);
+        }
+
+        private static MergeNoteKind EditNoteKind(
+            IReadOnlyList<SecretBox> remote, VaultChange change, SecretBox before)
+        {
+            var kind = NoteKind(
+                remote, change, MergeNoteKind.EditedItemNotFound, MergeNoteKind.EditedOnBothSides, MergeNoteKind.EditedUnsureWhich);
+
+            // Aqui só há um item com esse nome lá. Na Lixeira, a pessoa não o veria na lista.
+            return kind == MergeNoteKind.EditedOnBothSides
+                && VaultTrash.Trashed(remote).Any(box => HasName(box, before))
+                    ? MergeNoteKind.EditedButTrashed
+                    : kind;
         }
 
         private static MergeNote RemovalNote(IReadOnlyList<SecretBox> remote, VaultChange change) =>
@@ -182,11 +249,14 @@ namespace GDSB.Domain.Merge
         private static int CountIdentical(List<SecretBox> boxes, SecretBox? wanted) =>
             wanted is null ? 0 : boxes.Count(box => AreIdentical(box, wanted));
 
+        private static int CountTrashedTwins(List<SecretBox> boxes, SecretBox? wanted) =>
+            wanted is null ? 0 : boxes.Count(box => VaultTrash.IsInTrash(box) && HaveSameText(box, wanted));
+
         private static bool OnlyFavoriteDiffers(SecretBox first, SecretBox second) =>
-            first.Favorito != second.Favorito && HaveSameText(first, second);
+            first.Favorito != second.Favorito && first.ExcluidoEm == second.ExcluidoEm && HaveSameText(first, second);
 
         private static bool AreIdentical(SecretBox first, SecretBox second) =>
-            first.Favorito == second.Favorito && HaveSameText(first, second);
+            first.Favorito == second.Favorito && first.ExcluidoEm == second.ExcluidoEm && HaveSameText(first, second);
 
         private static bool HaveSameText(SecretBox first, SecretBox second) =>
             SameText(first.BoxName, second.BoxName)
@@ -209,6 +279,7 @@ namespace GDSB.Domain.Merge
             User = box.User,
             Pass = box.Pass,
             Obs = box.Obs,
+            ExcluidoEm = box.ExcluidoEm,
         };
 
         // O arquivo de fora como chegou e como vai ficando.

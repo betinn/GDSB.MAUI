@@ -8,7 +8,8 @@ namespace GDSB.MAUI.ViewModels
         IVaultSessionService session,
         IIdleLockService idleLock,
         EventHandler<LockingEventArgs> onLocking,
-        EventHandler<VaultReloadedEventArgs> onReloaded)
+        EventHandler<VaultReloadedEventArgs> onReloaded,
+        Action? onStopped = null)
     {
         private OpenVault? _vault;
 
@@ -27,6 +28,7 @@ namespace GDSB.MAUI.ViewModels
             session.Changed -= OnSessionChanged;
             if (_vault is not null)
                 _vault.Reloaded -= onReloaded;
+            onStopped?.Invoke();
         }
 
         private void OnSessionChanged(object? sender, EventArgs e)

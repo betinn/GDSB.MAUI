@@ -419,11 +419,18 @@ namespace GDSB.Infrastructure.Tests
         [Fact]
         public void Diff_NoticesAChangeInEveryFieldOfAnItem()
         {
+            var ofEachType = new Dictionary<Type, object>
+            {
+                [typeof(bool)] = true,
+                [typeof(DateTime?)] = DateTime.UnixEpoch,
+                [typeof(string)] = "outro",
+            };
+
             foreach (var property in typeof(SecretBox).GetProperties())
             {
                 var box = Box("A", "1");
                 var baseline = VaultMerge.Snapshot(new[] { box });
-                property.SetValue(box, property.PropertyType == typeof(bool) ? true : "outro");
+                property.SetValue(box, ofEachType[property.PropertyType]);
 
                 var change = Assert.Single(VaultMerge.Diff(baseline, new[] { box }));
 
