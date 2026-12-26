@@ -19,5 +19,12 @@ namespace GDSB.Domain.Entities
         string OriginLocation,
         VaultBackupKind Kind,
         DateTime CreatedAtUtc,
-        long SizeBytes);
+        long SizeBytes)
+    {
+        // Conteúdo que pode ser de outro cofre, e que estava em OriginLocation antes deste (ver BackupStoreMode.Foreign).
+        public bool IsForeign { get; init; }
+
+        // Versão deste cofre que outro aparelho gravou: "apagar os backups antigos" não a leva.
+        public bool IsFromElsewhere { get; init; }
+    }
 }

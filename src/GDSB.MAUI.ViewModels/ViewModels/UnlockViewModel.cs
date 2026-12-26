@@ -155,6 +155,13 @@ namespace GDSB.MAUI.ViewModels
         public bool HasErrorMessage => !string.IsNullOrEmpty(ErrorMessage);
 
         public bool CanInteract => !IsBusy;
+
+        // No primeiro uso o botão diz que dá para trazer um cofre de antes.
+        public string PickVaultText => Localization.Get(
+            HasSelectedVault
+            || !string.IsNullOrEmpty(_preferencesService.GetString(BiometricOptInCoordinator.LastLocationPreferenceKey, null))
+                ? "Unlock_ChooseFileButton"
+                : "Unlock_OpenExistingVaultButton");
 #pragma warning restore S2325
 
         // Com biometria ativa, o campo de senha some e a única forma de abrir um cofre é o mesmo
@@ -371,15 +378,7 @@ namespace GDSB.MAUI.ViewModels
 
         private string DescribeIncompatibility(VaultFileKind kind, string fileName)
         {
-            var key = kind switch
-            {
-                VaultFileKind.NewerVersion => "Unlock_FileNewerVersionMessage",
-                VaultFileKind.Truncated => "Unlock_FileTruncatedMessage",
-                VaultFileKind.Empty => "Unlock_FileEmptyMessage",
-                _ => "Unlock_FileNotAVaultMessage",
-            };
-
-            return Localization.Format(key, fileName);
+            return Localization.Format(VaultFileKindMessages.KeyFor(kind), fileName);
         }
 
         // Retira da caixa o arquivo recebido de fora, se houver. Verdadeiro quando é ele que a tela
@@ -466,6 +465,9 @@ namespace GDSB.MAUI.ViewModels
             // A tela inicial voltou. Durante uma abertura, a chamada é só a chegada de um arquivo.
             if (!IsBusy)
                 _openVaultLocation = null;
+
+            // O cofre lembrado pode ter mudado em outra tela.
+            OnPropertyChanged(nameof(PickVaultText));
 
             var notice = _idleLockService.TakeNotice();
             ShowLockReason(notice);
@@ -889,6 +891,7 @@ namespace GDSB.MAUI.ViewModels
         partial void OnSelectedVaultLocationChanged(string? value)
         {
             OnPropertyChanged(nameof(HasSelectedVault));
+            OnPropertyChanged(nameof(PickVaultText));
             OnPropertyChanged(nameof(PasswordRequiredMessage));
             OnPropertyChanged(nameof(HasPasswordRequiredMessage));
             NotifyPendingDraft();

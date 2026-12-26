@@ -33,7 +33,7 @@ namespace GDSB.MAUI.Tests
             _files.OpenHandler = (_, _) => new ProfileOpenResult(
                 new Profile { Nome = "Cofre", Settings = _settings }, WasLegacyFormat: false);
             _viewModel = new UnlockViewModel(
-                new VaultAccess(_files, _session, new IncomingVaultFileService()),
+                new VaultAccess(_files, _session, new IncomingVaultFileService(), TestServices.Copies()),
                 new FakeFilePickerService(),
                 _navigation,
                 new UnlockProtections(_biometric, _idleLock, _drafts),

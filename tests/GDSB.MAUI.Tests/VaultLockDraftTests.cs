@@ -40,7 +40,7 @@ namespace GDSB.MAUI.Tests
                 _navigation,
                 new VaultLifecycle(_session, _idleLock, _drafts),
                 localization,
-                new ItemEditorViewModel(new PasswordGeneratorViewModel(_preferences, localization), localization));
+                new ItemEditorViewModel(new PasswordGeneratorViewModel(_preferences, localization), localization), TestServices.Copies());
             viewModel.ApplyQueryAttributes(new Dictionary<string, object>
             {
                 ["Profile"] = _profile,

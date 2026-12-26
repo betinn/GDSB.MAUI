@@ -20,6 +20,7 @@ namespace GDSB.MAUI.ViewModels
         private readonly IVaultSessionService _vaultSessionService;
         private readonly IIdleLockService _idleLockService;
         private readonly EditorDraftStore _drafts;
+        private readonly ExternalCopyTracker _externalCopies;
         private readonly WriteGate _writes = new();
 
         // O bloqueio começou: nada mais grava, pergunta ou leva a outra tela.
@@ -43,7 +44,8 @@ namespace GDSB.MAUI.ViewModels
             INavigationService navigationService,
             VaultLifecycle lifecycle,
             ILocalizationService localizationService,
-            ItemEditorViewModel editor)
+            ItemEditorViewModel editor,
+            ExternalCopyTracker externalCopies)
             : base(localizationService)
         {
             _clipboardService = interactions.ClipboardService;
@@ -55,6 +57,7 @@ namespace GDSB.MAUI.ViewModels
             _idleLockService = lifecycle.IdleLockService;
             _drafts = lifecycle.Drafts;
             Editor = editor;
+            _externalCopies = externalCopies;
             // O teclado virtual do Android não passa pelos toques da janela: digitar conta aqui.
             Editor.PropertyChanged += (_, _) => _idleLockService.NotifyActivity();
         }
@@ -630,9 +633,10 @@ namespace GDSB.MAUI.ViewModels
         /// <summary>
         /// Devolve true só se o cofre foi realmente gravado em disco. Se não foi, "undo" devolve a
         /// memória ao que está no arquivo antes de qualquer aviso aparecer. "onSaved" roda antes de
-        /// um bloqueio em espera prosseguir.
+        /// um bloqueio em espera prosseguir. "favoriteOnly" é a alteração sem valor de histórico: não
+        /// gera backup nem conta como alteração sem cópia.
         /// </summary>
-        private async Task<bool> PersistAsync(Action undo, Action onSaved)
+        private async Task<bool> PersistAsync(Action undo, Action onSaved, bool favoriteOnly = false)
         {
             if (_profile is null || _vault is null || _isLocking)
             {
@@ -648,7 +652,13 @@ namespace GDSB.MAUI.ViewModels
                 {
                     var vault = _vault;
                     var profile = _profile;
-                    await Task.Run(() => vault.Write(secret => _profileFileService.Save(vault.Location, profile, secret)));
+                    var options = favoriteOnly ? SaveOptions.Transient : null;
+                    await Task.Run(() => vault.Write(secret =>
+                    {
+                        _profileFileService.Save(vault.Location, profile, secret, options);
+                        if (!favoriteOnly)
+                            _externalCopies.RecordChange(vault.Location);
+                    }));
                     saved = true;
                 }
                 catch (Exception)
@@ -692,7 +702,8 @@ namespace GDSB.MAUI.ViewModels
                 {
                     if (box == _editingBox)
                         Editor.SyncFavorite(box.Favorito);
-                });
+                },
+                favoriteOnly: true);
 
             RefreshItems();
         }
@@ -773,7 +784,8 @@ namespace GDSB.MAUI.ViewModels
                     IsEditorOpen = false;
                     RefreshItems();
                     EndEdit();
-                });
+                },
+                favoriteOnly: before is not null && ItemEditorViewModel.SameContentButFavorite(before, box));
 
             // Editor aberto com tudo digitado, para tentar de novo. Bloqueando, não há mais tela
             // para animar, copiar ou seguir.

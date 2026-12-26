@@ -26,6 +26,18 @@ namespace GDSB.Infrastructure
             }
         }
 
+        public long? ReportedSize(string location)
+        {
+            try
+            {
+                return new FileInfo(location) is { Exists: true } file ? file.Length : null;
+            }
+            catch (Exception)
+            {
+                return null;
+            }
+        }
+
         public byte[] ReadAllBytes(string location) => File.ReadAllBytes(location);
 
         public byte[] ReadPrefix(string location, int maxBytes)

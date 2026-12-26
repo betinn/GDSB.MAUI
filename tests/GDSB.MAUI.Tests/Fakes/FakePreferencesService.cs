@@ -21,5 +21,7 @@ namespace GDSB.MAUI.Tests.Fakes
         public void Remove(string key) => _values.Remove(key);
 
         public IEnumerable<object> Values => _values.Values;
+
+        public IEnumerable<string> Keys => _values.Keys;
     }
 }

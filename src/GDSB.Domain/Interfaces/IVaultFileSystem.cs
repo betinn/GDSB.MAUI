@@ -7,10 +7,16 @@ namespace GDSB.Domain.Interfaces
     // OneDrive) chega de fato no arquivo original, e não numa cópia local perdida.
     public interface IVaultFileSystem
     {
-        // false SÓ quando o arquivo comprovadamente não existe (ou é um documento recém-criado, ainda
-        // vazio). Se não der para saber (nuvem fora do ar, permissão revogada, erro de E/S), lança
-        // IOException: responder false nesse caso faz o Save sobrescrever um cofre sem backup.
+        // false SÓ quando o arquivo comprovadamente não existe. Se não der para saber (nuvem fora do
+        // ar, permissão revogada, erro de E/S), lança IOException: responder false nesse caso faz o
+        // Save sobrescrever um cofre sem backup.
         bool Exists(string location);
+
+        // O tamanho que quem guarda o arquivo informa, ou null quando ele não informa. Nunca lança.
+        // Zero serve apenas para um destino recém-criado pelo seletor, que alguns provedores não deixam
+        // ler antes da primeira gravação: não é prova de que um cofre já aberto está vazio. Maior que
+        // zero desmente uma leitura que veio vazia.
+        long? ReportedSize(string location);
 
         byte[] ReadAllBytes(string location);
 

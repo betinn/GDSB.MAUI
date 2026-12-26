@@ -10,7 +10,7 @@ namespace GDSB.Domain.Entities
     }
 
     // Política de retenção de backups Rolling de um cofre, lida a partir de VaultSettings no
-    // momento do Save (ver ProfileFileService.BackupBeforeOverwrite). LegacyV1 nunca é podado e
+    // momento do Save (ver ProfileFileService.Save). LegacyV1 nunca é podado e
     // não é afetado por esta política (ver FileSystemVaultBackupStore).
     public record BackupRetentionPolicy(BackupRetentionMode Mode, int Count, int Days)
     {

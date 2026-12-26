@@ -9,6 +9,9 @@ namespace GDSB.MAUI.Tests.Fakes
 
         public List<(string Location, Profile Profile, string Password)> SaveCalls { get; } = new();
 
+        // Mesma ordem de SaveCalls.
+        public List<SaveOptions?> SaveOptionsCalls { get; } = new();
+
         public Exception? SaveException { get; set; }
 
         // Por padrão qualquer arquivo é um cofre atual.
@@ -20,11 +23,33 @@ namespace GDSB.MAUI.Tests.Fakes
             OpenHandler?.Invoke(location, password)
                 ?? throw new InvalidOperationException("OpenHandler not configured.");
 
+        // Sem ele, responde o mesmo que Open.
+        public Func<string, string, ProfileOpenResult>? PeekHandler { get; set; }
+
+        public List<(string Location, string Password)> PeekCalls { get; } = new();
+
+        public ProfileOpenResult Peek(string location, string password)
+        {
+            PeekCalls.Add((location, password));
+            return PeekHandler?.Invoke(location, password) ?? Open(location, password);
+        }
+
         // Roda dentro de Save, antes de qualquer resultado: para olhar o estado no meio da gravação
         // ou segurá-la em andamento.
         public Action<Profile>? OnSave { get; set; }
 
-        public void Save(string location, Profile profile, string password)
+        public List<(string Location, string Password)> ProveBackupsCalls { get; } = new();
+
+        // Roda dentro de ProveBackups, para falhar ou para segurá-lo em andamento.
+        public Action? OnProveBackups { get; set; }
+
+        public void ProveBackups(string location, Profile profile, string password)
+        {
+            ProveBackupsCalls.Add((location, password));
+            OnProveBackups?.Invoke();
+        }
+
+        public void Save(string location, Profile profile, string password, SaveOptions? options = null)
         {
             OnSave?.Invoke(profile);
 
@@ -32,6 +57,7 @@ namespace GDSB.MAUI.Tests.Fakes
                 throw SaveException;
 
             SaveCalls.Add((location, profile, password));
+            SaveOptionsCalls.Add(options);
         }
     }
 }

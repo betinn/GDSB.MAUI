@@ -40,7 +40,7 @@ namespace GDSB.MAUI.Tests
                 var biometricOptIn = TestServices.OptIn(BiometricUnlockService, AlertService, PreferencesService, LocalizationService, Time);
                 IdleLock = TestServices.IdleLock(VaultSessionService, NavigationService, Time);
                 ViewModel = new VaultSettingsViewModel(
-                    new VaultAccess(ProfileFileService, VaultSessionService, new IncomingVaultFileService()),
+                    new VaultAccess(ProfileFileService, VaultSessionService, new IncomingVaultFileService(), TestServices.Copies()),
                     FilePickerService,
                     NavigationService,
                     new VaultProtectionServices(
@@ -50,12 +50,13 @@ namespace GDSB.MAUI.Tests
                         new MasterPromptSchedule(PreferencesService),
                         IdleLock,
                         Time),
-                    BackupStore,
+                    TestServices.Backups(BackupStore, IdleLock, LocalizationService),
                     AlertService,
                     LocalizationService);
 
-                // Por padrão, reabrir com a senha atual (usado na validação da troca de senha) dá certo.
-                ProfileFileService.OpenHandler = (_, password) => password == VaultUnlockCode
+                // Por padrão, reabrir com a senha que está no arquivo dá certo: a da última gravação.
+                ProfileFileService.OpenHandler = (_, password) =>
+                    password == (ProfileFileService.SaveCalls.LastOrDefault().Password ?? VaultUnlockCode)
                     ? new ProfileOpenResult(Profile, WasLegacyFormat: false)
                     : throw new InvalidPasswordOrCorruptFileException();
             }
@@ -415,6 +416,7 @@ namespace GDSB.MAUI.Tests
             sut.Load();
             sut.PreferencesService.SetString(BiometricOptInCoordinator.LastLocationPreferenceKey, Location);
             sut.BiometricUnlockService.IsEnabled = true;
+            sut.ViewModel.DeleteOldBackups = true;
             sut.BackupStore.DeleteAllForException = new IOException("cópia em uso");
             sut.ViewModel.CurrentPassword = VaultUnlockCode;
             sut.ViewModel.NewPassword = NewVaultUnlockCode;
@@ -778,6 +780,30 @@ namespace GDSB.MAUI.Tests
         }
 
         [Fact]
+        public void DeletingTheOldBackupsStartsUnchecked()
+        {
+            var sut = new Sut();
+            sut.Load();
+
+            Assert.False(sut.ViewModel.DeleteOldBackups);
+        }
+
+        [Fact]
+        public async Task TheChoiceToDeleteTheOldBackupsIsNotRememberedAfterTheChange()
+        {
+            var sut = new Sut();
+            sut.Load();
+            sut.ViewModel.CurrentPassword = VaultUnlockCode;
+            sut.ViewModel.NewPassword = NewVaultUnlockCode;
+            sut.ViewModel.ConfirmNewPassword = NewVaultUnlockCode;
+            sut.ViewModel.DeleteOldBackups = true;
+
+            await sut.ViewModel.ChangePasswordCommand.ExecuteAsync(null);
+
+            Assert.False(sut.ViewModel.DeleteOldBackups);
+        }
+
+        [Fact]
         public async Task ChangePasswordAsync_DeleteOldBackupsChecked_CallsDeleteAllFor()
         {
             var sut = new Sut();
@@ -791,6 +817,230 @@ namespace GDSB.MAUI.Tests
 
             var call = Assert.Single(sut.BackupStore.DeleteAllForCalls);
             Assert.Equal(Location, call);
+        }
+
+        // Pronto para trocar a senha com "Apagar os backups antigos" marcado, e com `kept` backups que o
+        // app não pode apagar.
+        private static Sut ReadyToChangeThePasswordDeletingBackups(int kept = 0)
+        {
+            var sut = new Sut();
+            sut.VaultSessionService.Start(sut.Profile.Settings);
+            sut.Load();
+            sut.BackupStore.Store(Location, "Cofre", [1], VaultBackupKind.Rolling);
+            for (var i = 0; i < kept; i++)
+            {
+                var info = sut.BackupStore.Store(Location, "Trabalho", [2], VaultBackupKind.Rolling);
+                sut.BackupStore.Items[^1] = info with { IsForeign = true };
+            }
+
+            var elsewhere = sut.BackupStore.Store("content://outro", "Outro", [3], VaultBackupKind.Rolling);
+            sut.BackupStore.Items[^1] = elsewhere with { IsForeign = true };
+            sut.ViewModel.CurrentPassword = VaultUnlockCode;
+            sut.ViewModel.NewPassword = NewVaultUnlockCode;
+            sut.ViewModel.ConfirmNewPassword = NewVaultUnlockCode;
+            sut.ViewModel.DeleteOldBackups = true;
+            return sut;
+        }
+
+        [Fact]
+        public async Task TheOldBackupsAreProvenWithTheCurrentPasswordBeforeTheVaultIsRewritten()
+        {
+            var sut = ReadyToChangeThePasswordDeletingBackups();
+            var savesBefore = -1;
+            sut.ProfileFileService.OnProveBackups = () => savesBefore = sut.ProfileFileService.SaveCalls.Count;
+
+            await sut.ViewModel.ChangePasswordCommand.ExecuteAsync(null);
+
+            Assert.Equal((Location, VaultUnlockCode), Assert.Single(sut.ProfileFileService.ProveBackupsCalls));
+            Assert.Equal(0, savesBefore);
+            Assert.Single(sut.ProfileFileService.SaveCalls);
+        }
+
+        [Fact]
+        public async Task TheProofUsesThePasswordThatWasCheckedEvenIfTheFieldChangesMeanwhile()
+        {
+            var sut = ReadyToChangeThePasswordDeletingBackups();
+            var open = sut.ProfileFileService.OpenHandler!;
+            sut.ProfileFileService.OpenHandler = (location, typed) =>
+            {
+                sut.ViewModel.CurrentPassword = WrongVaultUnlockCode;
+                return open(location, typed);
+            };
+
+            await sut.ViewModel.ChangePasswordCommand.ExecuteAsync(null);
+
+            Assert.Equal(VaultUnlockCode, Assert.Single(sut.ProfileFileService.ProveBackupsCalls).Password);
+        }
+
+        // Com a senha errada, a prova diria que todos os backups são de outro cofre.
+        [Theory]
+        [InlineData(true, WrongVaultUnlockCode)]
+        [InlineData(false, VaultUnlockCode)]
+        public async Task NothingIsProvenWithAWrongPasswordOrWithoutTheChoiceToDelete(bool deletes, string current)
+        {
+            var sut = ReadyToChangeThePasswordDeletingBackups(kept: 1);
+            sut.ViewModel.DeleteOldBackups = deletes;
+            sut.ViewModel.CurrentPassword = current;
+
+            await sut.ViewModel.ChangePasswordCommand.ExecuteAsync(null);
+
+            Assert.Empty(sut.ProfileFileService.ProveBackupsCalls);
+            Assert.Empty(sut.AlertService.Calls);
+        }
+
+        [Fact]
+        public async Task AProofThatFailsDoesNotStopThePasswordChange()
+        {
+            var sut = ReadyToChangeThePasswordDeletingBackups();
+            sut.ProfileFileService.OnProveBackups = () => throw new IOException("disco cheio");
+
+            await sut.ViewModel.ChangePasswordCommand.ExecuteAsync(null);
+
+            Assert.Equal(NewVaultUnlockCode, Assert.Single(sut.ProfileFileService.SaveCalls).Password);
+            Assert.Equal([Location], sut.BackupStore.DeleteAllForCalls);
+            Assert.Null(sut.ViewModel.PasswordErrorMessage);
+            Assert.True(sut.ViewModel.ShowSaveAsNewFileOffer);
+        }
+
+        [Fact]
+        public async Task WhileTheBackupsAreProvenTheScreenIsBusyAndTheLockWaits()
+        {
+            var sut = ReadyToChangeThePasswordDeletingBackups(kept: 1);
+            using var proving = new ManualResetEventSlim();
+            using var release = new ManualResetEventSlim();
+            sut.ProfileFileService.OnProveBackups = () =>
+            {
+                proving.Set();
+                release.Wait(TimeSpan.FromSeconds(30));
+            };
+
+            var change = sut.ViewModel.ChangePasswordCommand.ExecuteAsync(null);
+            Assert.True(await Task.Run(() => proving.Wait(TimeSpan.FromSeconds(30))));
+            Assert.True(sut.ViewModel.IsBusy);
+            Assert.False(sut.ViewModel.CanInteract);
+            Assert.True(sut.ViewModel.IsCheckingBackups);
+            sut.IdleLock.OnSleep();
+            sut.Time.Jump(TimeSpan.FromMinutes(10));
+            var locking = sut.IdleLock.OnResumeAsync();
+            var waited = !locking.IsCompleted;
+            release.Set();
+            await Task.WhenAll(change, locking);
+
+            Assert.True(waited);
+            Assert.Single(sut.ProfileFileService.SaveCalls);
+            // Bloqueado, o aviso apareceria por cima da tela de senha.
+            Assert.Empty(sut.AlertService.Calls);
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void CheckingBackupsIsAnnouncedOnTheScreenThreadAndEndsBeforeTheVaultIsRewritten(bool fails)
+        {
+            var sut = ReadyToChangeThePasswordDeletingBackups();
+            if (fails)
+                sut.ProfileFileService.OnProveBackups = () => throw new IOException("disco cheio");
+            var changes = new List<(bool Value, int Thread)>();
+            sut.ViewModel.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(sut.ViewModel.IsCheckingBackups))
+                    changes.Add((sut.ViewModel.IsCheckingBackups, Environment.CurrentManagedThreadId));
+            };
+            var checkingWhileSaving = true;
+            sut.ProfileFileService.OnSave = _ => checkingWhileSaving = sut.ViewModel.IsCheckingBackups;
+
+            SingleThreadContext.Run(() => sut.ViewModel.ChangePasswordCommand.ExecuteAsync(null));
+
+            var screen = Environment.CurrentManagedThreadId;
+            Assert.Equal([(true, screen), (false, screen)], changes);
+            Assert.False(checkingWhileSaving);
+        }
+
+        [Fact]
+        public async Task ChangingThePasswordWithoutDeletingBackupsNeverSaysItIsCheckingThem()
+        {
+            var sut = ReadyToChangeThePasswordDeletingBackups();
+            sut.ViewModel.DeleteOldBackups = false;
+            var changed = false;
+            sut.ViewModel.PropertyChanged += (_, e) => changed |= e.PropertyName == nameof(sut.ViewModel.IsCheckingBackups);
+
+            await sut.ViewModel.ChangePasswordCommand.ExecuteAsync(null);
+
+            Assert.Single(sut.ProfileFileService.SaveCalls);
+            Assert.False(changed);
+        }
+
+        [Theory]
+        [InlineData(1, "VaultSettings_SomeBackupsKeptOne")]
+        [InlineData(2, "VaultSettings_SomeBackupsKeptMany")]
+        public async Task BackupsThatStayAreAnnouncedWithoutTurningTheChangeIntoAnError(int kept, string message)
+        {
+            var sut = ReadyToChangeThePasswordDeletingBackups(kept);
+            var saved = 0;
+            sut.ViewModel.SettingsSaved += (_, _) => saved++;
+
+            await sut.ViewModel.ChangePasswordCommand.ExecuteAsync(null);
+
+            Assert.Equal(message, Assert.Single(sut.AlertService.Calls).Message);
+            if (kept > 1)
+                Assert.Contains(sut.LocalizationService.FormatCalls, c => c.Key == message && c.Args.SequenceEqual(new object[] { kept }));
+            Assert.Null(sut.ViewModel.PasswordErrorMessage);
+            Assert.Equal(1, saved);
+            Assert.True(sut.ViewModel.ShowSaveAsNewFileOffer);
+        }
+
+        [Theory]
+        [InlineData(true, "VaultSettings_BackupsNotChecked")]
+        [InlineData(false, "VaultSettings_SomeBackupsKeptOne")]
+        public async Task NotBeingAbleToListOrToWarnIsNotAnError(bool listFails, string message)
+        {
+            var sut = ReadyToChangeThePasswordDeletingBackups(kept: 1);
+            if (listFails)
+                sut.BackupStore.ListException = new IOException("pasta em uso");
+            else
+                sut.AlertService.AlertException = new InvalidOperationException("sem janela");
+
+            await sut.ViewModel.ChangePasswordCommand.ExecuteAsync(null);
+
+            Assert.Equal(message, Assert.Single(sut.AlertService.Calls).Message);
+            Assert.Null(sut.ViewModel.PasswordErrorMessage);
+            Assert.True(sut.ViewModel.ShowSaveAsNewFileOffer);
+            Assert.False(sut.ViewModel.IsBusy);
+        }
+
+        [Fact]
+        public async Task WhenEveryBackupWasDeletedThereIsNothingToWarnAbout()
+        {
+            var sut = ReadyToChangeThePasswordDeletingBackups();
+
+            await sut.ViewModel.ChangePasswordCommand.ExecuteAsync(null);
+
+            Assert.Empty(sut.AlertService.Calls);
+        }
+
+        [Fact]
+        public async Task WhenTheVaultDoesNotOpenWithTheNewPasswordTheOldBackupsStayAndBiometryLearnsIt()
+        {
+            var sut = new Sut();
+            sut.Load();
+            sut.PreferencesService.SetString(BiometricOptInCoordinator.LastLocationPreferenceKey, Location);
+            sut.BiometricUnlockService.IsEnabled = true;
+            sut.ProfileFileService.OpenHandler = (_, typed) => typed == VaultUnlockCode
+                ? new ProfileOpenResult(sut.Profile, WasLegacyFormat: false)
+                : throw new InvalidPasswordOrCorruptFileException();
+            var saved = 0;
+            sut.ViewModel.SettingsSaved += (_, _) => saved++;
+            sut.ViewModel.CurrentPassword = VaultUnlockCode;
+            sut.ViewModel.NewPassword = NewVaultUnlockCode;
+            sut.ViewModel.ConfirmNewPassword = NewVaultUnlockCode;
+            sut.ViewModel.DeleteOldBackups = true;
+
+            await sut.ViewModel.ChangePasswordCommand.ExecuteAsync(null);
+
+            Assert.Empty(sut.BackupStore.DeleteAllForCalls);
+            Assert.Equal("VaultSettings_OldBackupsKeptMessage", sut.ViewModel.PasswordErrorMessage);
+            Assert.Equal(1, sut.BiometricUnlockService.StoreKeyCallCount);
+            Assert.Equal(0, saved);
         }
 
         [Fact]
@@ -887,6 +1137,7 @@ namespace GDSB.MAUI.Tests
         {
             var sut = new Sut();
             sut.Load();
+            sut.ViewModel.DeleteOldBackups = true;
             sut.BackupStore.DeleteAllForException = new IOException("cópia em uso");
             sut.ViewModel.CurrentPassword = VaultUnlockCode;
             sut.ViewModel.NewPassword = NewVaultUnlockCode;
@@ -912,6 +1163,7 @@ namespace GDSB.MAUI.Tests
             sut.BiometricUnlockService.IsEnabled = true;
             sut.PreferencesService.SetString(BiometricOptInCoordinator.LastLocationPreferenceKey, Location);
             sut.BackupStore.DeleteAllForException = new IOException("cópia em uso");
+            sut.ViewModel.DeleteOldBackups = true;
             sut.ViewModel.CurrentPassword = VaultUnlockCode;
             sut.ViewModel.NewPassword = NewVaultUnlockCode;
             sut.ViewModel.ConfirmNewPassword = NewVaultUnlockCode;

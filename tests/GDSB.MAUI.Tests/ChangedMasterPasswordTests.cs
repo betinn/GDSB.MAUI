@@ -45,7 +45,7 @@ namespace GDSB.MAUI.Tests
                 _navigation,
                 TestServices.Lifecycle(new FakeVaultSessionService()),
                 _localization,
-                new ItemEditorViewModel(generator, _localization));
+                new ItemEditorViewModel(generator, _localization), TestServices.Copies());
 
             // Como o desbloqueio entrega o cofre.
             _arrival = new Dictionary<string, object>
@@ -68,7 +68,7 @@ namespace GDSB.MAUI.Tests
             var biometric = new FakeBiometricUnlockService();
             var alerts = new FakeAlertService();
             var settings = new VaultSettingsViewModel(
-                new VaultAccess(_files, new FakeVaultSessionService(), new IncomingVaultFileService()),
+                new VaultAccess(_files, new FakeVaultSessionService(), new IncomingVaultFileService(), TestServices.Copies()),
                 new FakeFilePickerService(),
                 _navigation,
                 new VaultProtectionServices(
@@ -78,7 +78,7 @@ namespace GDSB.MAUI.Tests
                     new MasterPromptSchedule(preferences),
                     TestServices.IdleLock(new FakeVaultSessionService()),
                     new FakeTimeProvider()),
-                _backups,
+                TestServices.Backups(_backups, TestServices.IdleLock(new FakeVaultSessionService()), _localization),
                 alerts,
                 _localization);
             settings.ApplyQueryAttributes(_navigation.NavigateToCalls[^1].Parameters!);
@@ -198,6 +198,8 @@ namespace GDSB.MAUI.Tests
 
         private sealed class FlakyFileSystem : IVaultFileSystem
         {
+            public long? ReportedSize(string location) => _inner.ReportedSize(location);
+
             private readonly LocalFileSystem _inner = new();
 
             public bool FailWrites { get; set; }

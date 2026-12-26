@@ -73,6 +73,9 @@
   <data name="Unlock_ChooseFileButton" xml:space="preserve">
     <value>Choose vault file</value>
   </data>
+  <data name="Unlock_OpenExistingVaultButton" xml:space="preserve">
+    <value>Open a vault I already have</value>
+  </data>
   <data name="Unlock_ChangeFileButton" xml:space="preserve">
     <value>Change</value>
   </data>
@@ -224,7 +227,13 @@
     <value>CONFIRM NEW PASSWORD</value>
   </data>
   <data name="VaultSettings_DeleteOldBackupsLabel" xml:space="preserve">
-    <value>Delete this vault's old backups (they remain encrypted with the old password)</value>
+    <value>Delete old backups</value>
+  </data>
+  <data name="VaultSettings_DeleteOldBackupsHint" xml:space="preserve">
+    <value>They open with the old password. If you keep them, they're a safety net in case something goes wrong. If you're changing it because the password leaked, you should delete them.</value>
+  </data>
+  <data name="VaultSettings_ExternalCopiesNote" xml:space="preserve">
+    <value>Copies you stored elsewhere will still open with the old password.</value>
   </data>
   <data name="VaultSettings_ChangePasswordButton" xml:space="preserve">
     <value>Change password</value>
@@ -340,6 +349,9 @@
   <data name="Backups_RetentionByDaysNote" xml:space="preserve">
     <value>Backups older than the chosen limit are deleted. The most recent version is never deleted.</value>
   </data>
+  <data name="Backups_Checking" xml:space="preserve">
+    <value>Checking the old backups. This may take a minute…</value>
+  </data>
   <data name="CreateVault_Title" xml:space="preserve">
     <value>New vault</value>
   </data>
@@ -362,7 +374,7 @@
     <value>Recover backup</value>
   </data>
   <data name="BackupRecovery_HelperText" xml:space="preserve">
-    <value>Backups are created automatically before every save. Restoring always creates a new file - the original vault is never overwritten.</value>
+    <value>Backups are created automatically when the vault changes: at most one per hour, plus the most recent one. Restoring always creates a new file - the original vault is never overwritten.</value>
   </data>
   <data name="BackupRecovery_EmptyTitle" xml:space="preserve">
     <value>No backups yet</value>
@@ -399,6 +411,9 @@
   </data>
   <data name="BackupRecovery_DeleteAllConfirmButton" xml:space="preserve">
     <value>Delete all</value>
+  </data>
+  <data name="BackupRecovery_ForeignLabel" xml:space="preserve">
+    <value>May be from another vault or another device</value>
   </data>
   <data name="ItemEditor_UserLabel" xml:space="preserve">
     <value>USERNAME</value>
@@ -605,7 +620,7 @@
     <value>Save as new</value>
   </data>
   <data name="HelpVisual_DeleteOldBackupsLabel" xml:space="preserve">
-    <value>Delete this vault's old backups</value>
+    <value>Delete old backups</value>
   </data>
   <data name="HelpVisual_SampleItemName" xml:space="preserve">
     <value>Netflix</value>
@@ -777,6 +792,18 @@
   </data>
   <data name="VaultSettings_PasswordChangedFollowUpFailedMessage" xml:space="preserve">
     <value>Your master password has changed: use the new one from now on. A later step failed: check your old backups and biometric unlock.</value>
+  </data>
+  <data name="VaultSettings_OldBackupsKeptMessage" xml:space="preserve">
+    <value>The password was changed, but the app couldn't read the vault back with it. The old backups were kept.</value>
+  </data>
+  <data name="VaultSettings_SomeBackupsKeptOne" xml:space="preserve">
+    <value>The password was changed. 1 backup was kept, because it may be from another vault or another device. It may open with the old password. To delete it, open "Recover from a backup".</value>
+  </data>
+  <data name="VaultSettings_SomeBackupsKeptMany" xml:space="preserve">
+    <value>The password was changed. {0} backups were kept, because they may be from another vault or another device. They may open with the old password. To delete them, open "Recover from a backup".</value>
+  </data>
+  <data name="VaultSettings_BackupsNotChecked" xml:space="preserve">
+    <value>The password was changed, but the app couldn't check whether any old backups are left. See "Recover from a backup".</value>
   </data>
   <data name="VaultSettings_BiometricLabel" xml:space="preserve">
     <value>Biometric unlock</value>
@@ -956,10 +983,13 @@
     <value>Automatic backups</value>
   </data>
   <data name="Help_VaultBackups_Text1" xml:space="preserve">
-    <value>Every time you save something, the app keeps a copy of how the vault was before. So if you delete an item by mistake, you can go back.</value>
+    <value>The app keeps copies of how the vault was before your changes, so you can go back. It's at most one version per hour: the one from before a run of changes and the latest one are kept. Marking a favorite doesn't create a version.</value>
   </data>
   <data name="Help_VaultBackups_Text2" xml:space="preserve">
     <value>Here you decide how many of these copies are kept. "By count" keeps a fixed number of versions. "By time" keeps the ones from however many recent days you choose. The most recent copy is never deleted, no matter what.</value>
+  </data>
+  <data name="Help_VaultBackups_Text3" xml:space="preserve">
+    <value>These backups stay on this device and are lost with it. That's what "Save a copy of the vault to…" is for, in Edit vault. The copy opens with the master password that was in use when it was made.</value>
   </data>
   <data name="Help_VaultBackups_VisualCaption" xml:space="preserve">
     <value>Tap "By count" or "By time" to choose the rule. The available values show up right below.</value>
@@ -971,13 +1001,13 @@
     <value>To change it, the app asks for the current password first - that's how it confirms it's really you. After the change, it's the new password that opens this vault.</value>
   </data>
   <data name="Help_ChangeMasterUnlockCode_Text2" xml:space="preserve">
-    <value>Watch out for backups: copies saved before the change stay tied to the old password. If you ever need to restore one of them, it's the old password that works, not the new one. So it's worth writing the old one down somewhere safe, or checking the box that deletes those copies right away.</value>
+    <value>Backups made before the change still open with the old password. The "Delete old backups" option starts unchecked: if you keep them, they're a safety net in case something goes wrong. Check it if you're changing the password because it leaked. Copies you stored elsewhere will still open with the old password.</value>
   </data>
   <data name="Help_ChangeMasterUnlockCode_Text3" xml:space="preserve">
     <value>If you use your fingerprint to open the vault, you don't need to do anything: the app reconfigures biometrics on its own with the new password.</value>
   </data>
   <data name="Help_ChangeMasterUnlockCode_VisualCaption" xml:space="preserve">
-    <value>Check this box if you don't want to keep copies that only open with the old password.</value>
+    <value>This box starts unchecked. Check it if the old password leaked.</value>
   </data>
   <data name="Help_SecretUrl_Title" xml:space="preserve">
     <value>The site's address</value>
@@ -1022,7 +1052,7 @@
     <value>How these copies show up here</value>
   </data>
   <data name="Help_BackupRecovery_Text1" xml:space="preserve">
-    <value>Every time you save something to the vault, the app keeps a copy of how it was before. These copies live in a private folder of the app, never alongside your file, so they don't clutter your folder. How many are kept is what you chose in Edit vault, under Backups.</value>
+    <value>The app keeps copies of how the vault was before your changes: at most one version per hour, keeping the one from before a run of changes and the latest one. Marking a favorite doesn't create a version. They live in a private folder of the app, on this device, and are lost with it. To have a copy elsewhere, use "Save a copy of the vault to…", in Edit vault. How many versions are kept is what you chose there, under Backups.</value>
   </data>
   <data name="Help_BackupRecovery_VisualCaption1" xml:space="preserve">
     <value>Each copy becomes a card like this one, with the date and time it was saved.</value>
@@ -1080,5 +1110,134 @@
   </data>
   <data name="VaultSettings_BiometricReadOnlyText" xml:space="preserve">
     <value>This vault was opened as read-only, so biometric unlock can't be turned on for it.</value>
+  </data>
+  <data name="Copy_SectionTitle" xml:space="preserve">
+    <value>Copy outside this device</value>
+  </data>
+  <data name="Copy_SaveButton" xml:space="preserve">
+    <value>Save a copy of the vault to…</value>
+  </data>
+  <data name="Copy_SaveHint" xml:space="preserve">
+    <value>Drive, OneDrive, USB stick: you choose where.</value>
+  </data>
+  <data name="Copy_TestButton" xml:space="preserve">
+    <value>Test a copy</value>
+  </data>
+  <data name="Copy_None" xml:space="preserve">
+    <value>The app hasn't saved any copy of this vault yet.</value>
+  </data>
+  <data name="Copy_WhenFormat" xml:space="preserve">
+    <value>Last copy: {0}</value>
+  </data>
+  <data name="Copy_WhereFormat" xml:space="preserve">
+    <value>{0} · {1}</value>
+  </data>
+  <data name="Copy_Checked" xml:space="preserve">
+    <value>Saved and read back on this device</value>
+  </data>
+  <data name="Copy_CloudNote" xml:space="preserve">
+    <value>The app saved the file and checked that it opens. It can't see whether the file has reached the cloud yet: check in the Drive app.</value>
+  </data>
+  <data name="Copy_OnThisDevice" xml:space="preserve">
+    <value>This copy stayed on this same device. If the device breaks, the copy is lost with it.</value>
+  </data>
+  <data name="Copy_UnknownPlaceNote" xml:space="preserve">
+    <value>The app can't tell whether this place is off the device. Check that you can reach the copy without it.</value>
+  </data>
+  <data name="Copy_OldPasswordNote" xml:space="preserve">
+    <value>This copy was made before you changed the master password: it opens with the old password.</value>
+  </data>
+  <data name="Copy_LostTitle" xml:space="preserve">
+    <value>The last copy of this vault is no longer usable</value>
+  </data>
+  <data name="Copy_LostHint" xml:space="preserve">
+    <value>Its file was left incomplete or now holds another vault. Save another copy.</value>
+  </data>
+  <data name="Copy_OutdatedOne" xml:space="preserve">
+    <value>out of date: 1 change since then</value>
+  </data>
+  <data name="Copy_OutdatedFormat" xml:space="preserve">
+    <value>out of date: {0} changes since then</value>
+  </data>
+  <data name="Copy_PendingOne" xml:space="preserve">
+    <value>1 change with no copy outside this device</value>
+  </data>
+  <data name="Copy_PendingFormat" xml:space="preserve">
+    <value>{0} changes with no copy outside this device</value>
+  </data>
+  <data name="Copy_PendingHint" xml:space="preserve">
+    <value>If your phone breaks or is stolen, they're lost.</value>
+  </data>
+  <data name="Copy_PendingHintOne" xml:space="preserve">
+    <value>If your phone breaks or is stolen, it's lost.</value>
+  </data>
+  <data name="Copy_Progress" xml:space="preserve">
+    <value>Saving and checking the copy…</value>
+  </data>
+  <data name="Copy_DoneTitle" xml:space="preserve">
+    <value>Copy verified</value>
+  </data>
+  <data name="Copy_AlreadyUpToDate" xml:space="preserve">
+    <value>That file already held exactly this vault. Nothing needed to be written.</value>
+  </data>
+  <data name="Copy_SameAsSource" xml:space="preserve">
+    <value>That's the open vault itself. Choose another location or another name.</value>
+  </data>
+  <data name="Copy_MayBeTheVaultItself" xml:space="preserve">
+    <value>This file is identical to the open vault and may be the vault itself, reached another way. The app didn't count it as a copy.</value>
+  </data>
+  <data name="Copy_SourceFailed" xml:space="preserve">
+    <value>Couldn't read the vault right now, so no copy was made. The vault wasn't changed.</value>
+  </data>
+  <data name="Copy_SourceChanged" xml:space="preserve">
+    <value>The vault file changed outside the app and no longer matches the one that's open. No copy was made. Open the vault again and retry.</value>
+  </data>
+  <data name="Copy_DestinationUnreadable" xml:space="preserve">
+    <value>There's already a file there and it couldn't be read. To be safe, nothing was written.</value>
+  </data>
+  <data name="Copy_BackupFailed" xml:space="preserve">
+    <value>Couldn't back up the file that was already there. To be safe, nothing was written.</value>
+  </data>
+  <data name="Copy_WriteFailed" xml:space="preserve">
+    <value>The copy wasn't saved. Your vault is still intact.</value>
+  </data>
+  <data name="Copy_VerificationFailed" xml:space="preserve">
+    <value>The copy was written, but it didn't open when checked. Don't rely on it: try again somewhere else. Your vault is still intact.</value>
+  </data>
+  <data name="Copy_DestinationIncomplete" xml:space="preserve">
+    <value>The file left there is incomplete. Delete it and make another copy.</value>
+  </data>
+  <data name="Copy_TestHint" xml:space="preserve">
+    <value>Choose the copy file and enter the master password: the app tells you whether it opens.</value>
+  </data>
+  <data name="Copy_TestPrompt" xml:space="preserve">
+    <value>Enter the master password to test "{0}"</value>
+  </data>
+  <data name="Copy_TestRunButton" xml:space="preserve">
+    <value>Test</value>
+  </data>
+  <data name="Copy_TestOpenedFormat" xml:space="preserve">
+    <value>The copy opens. Vault "{0}", {1} items.</value>
+  </data>
+  <data name="Copy_TestOpenedOneFormat" xml:space="preserve">
+    <value>The copy opens. Vault "{0}", 1 item.</value>
+  </data>
+  <data name="Copy_TestFewerItemsFormat" xml:space="preserve">
+    <value>It has {0} items, and the open vault has {1}.</value>
+  </data>
+  <data name="Copy_TestFewerItemsOneFormat" xml:space="preserve">
+    <value>It has 1 item, and the open vault has {0}.</value>
+  </data>
+  <data name="Copy_TestWrongPassword" xml:space="preserve">
+    <value>It didn't open with that password. If you changed the master password after this copy was made, try the old one. If neither opens it, the file is damaged.</value>
+  </data>
+  <data name="Copy_TestUnreadable" xml:space="preserve">
+    <value>Couldn't read that file.</value>
+  </data>
+  <data name="Copy_TestIsTheVault" xml:space="preserve">
+    <value>That's the open vault itself, not a copy. Choose the copy's file.</value>
+  </data>
+  <data name="Copy_TestMayBeTheVault" xml:space="preserve">
+    <value>The file opens, but it's identical to the open vault and may be the vault itself, not a copy. Check where it's stored.</value>
   </data>
 </root>

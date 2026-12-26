@@ -6,10 +6,12 @@ namespace GDSB.MAUI.Tests.Fakes
     {
         public List<(string? Title, string Message, string Cancel)> Calls { get; } = new();
 
+        public Exception? AlertException { get; set; }
+
         public Task DisplayAlertAsync(string? title, string message, string cancel)
         {
             Calls.Add((title, message, cancel));
-            return Task.CompletedTask;
+            return AlertException is null ? Task.CompletedTask : Task.FromException(AlertException);
         }
 
         public List<(string? Title, string Message, string Accept, string Cancel)> Confirmations { get; } = new();

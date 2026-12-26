@@ -20,6 +20,7 @@ namespace GDSB.MAUI.ViewModels
         private readonly IBiometricUnlockService _biometricUnlockService;
         private readonly IVaultSessionService _vaultSessionService;
         private readonly IAlertService _alertService;
+        private readonly ExternalCopyTracker _externalCopies;
 
         public CreateVaultViewModel(
             VaultAccess vaultAccess,
@@ -37,6 +38,7 @@ namespace GDSB.MAUI.ViewModels
             _biometricUnlockService = biometricUnlockService;
             _vaultSessionService = vaultAccess.VaultSessionService;
             _alertService = alertService;
+            _externalCopies = vaultAccess.ExternalCopies;
             BiometricOptIn = biometricOptIn;
             VaultName = Localization.Get("CreateVault_DefaultVaultName");
         }
@@ -109,7 +111,7 @@ namespace GDSB.MAUI.ViewModels
             string? location;
             try
             {
-                location = await _filePickerService.PickSaveLocationAsync($"{VaultName}.GDSBX");
+                location = await _filePickerService.PickSaveLocationAsync(VaultFileNaming.For(VaultName));
             }
             catch (Exception)
             {
@@ -139,7 +141,8 @@ namespace GDSB.MAUI.ViewModels
                     },
                 };
 
-                await Task.Run(() => _profileFileService.Save(location, profile, enteredPassword));
+                await Task.Run(() => _profileFileService.Save(location, profile, enteredPassword, SaveOptions.NewFile));
+                _externalCopies.Forget(location);
 
                 // Um cofre novo nunca deve herdar o atalho de biometria de outro que o usuário
                 // tinha aberto antes - sem isso, criar o cofre B com a biometria do cofre A ainda

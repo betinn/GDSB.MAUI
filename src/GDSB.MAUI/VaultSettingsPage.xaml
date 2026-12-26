@@ -278,6 +278,185 @@
 
                             <views:FieldLabelView Text="{loc:Tr Backups_SectionLabel}" HelpTopicId="vault.backups" />
 
+                            <!-- Cópia fora do aparelho: grava na hora, não depende de "Salvar backups". -->
+                            <VerticalStackLayout Spacing="12">
+
+                                <!-- A moldura âmbar só existe quando há alteração sem cópia. -->
+                                <Border Stroke="{StaticResource FavoriteGoldBrush}" StrokeThickness="0"
+                                        StrokeShape="RoundRectangle 16" Padding="0" BackgroundColor="Transparent">
+                                    <Border.Triggers>
+                                        <DataTrigger TargetType="Border" Binding="{Binding Copy.HasPendingChanges}" Value="True">
+                                            <Setter Property="StrokeThickness" Value="1" />
+                                            <Setter Property="Padding" Value="14" />
+                                        </DataTrigger>
+                                    </Border.Triggers>
+
+                                    <VerticalStackLayout Spacing="10">
+
+                                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10"
+                                              IsVisible="{Binding Copy.HasPendingChanges}">
+                                            <Label Grid.Column="0" Text="&#9888;&#xFE0E;" FontSize="18"
+                                                   TextColor="{StaticResource FavoriteGold}"
+                                                   AutomationProperties.IsInAccessibleTree="False" />
+                                            <VerticalStackLayout Grid.Column="1" Spacing="4">
+                                                <Label Text="{Binding Copy.PendingChangesText}" FontFamily="OpenSansSemibold"
+                                                       FontSize="15" TextColor="{StaticResource TextPrimaryDark}" />
+                                                <Label Text="{Binding Copy.PendingChangesHint}" FontSize="13"
+                                                       TextColor="{StaticResource Secondary}" />
+                                            </VerticalStackLayout>
+                                        </Grid>
+
+                                        <Button Text="{loc:Tr Copy_SaveButton}" Style="{StaticResource PrimaryActionButtonStyle}"
+                                                Padding="8,4" LineBreakMode="WordWrap"
+                                                Command="{Binding Copy.SaveCopyCommand}" />
+                                        <Label Text="{loc:Tr Copy_SaveHint}" FontSize="12" HorizontalTextAlignment="Center"
+                                               TextColor="{StaticResource Secondary}" />
+
+                                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10" IsVisible="{Binding Copy.IsSavingCopy}">
+                                            <ActivityIndicator Grid.Column="0" IsRunning="{Binding Copy.IsSavingCopy}"
+                                                               Color="{StaticResource Primary}" WidthRequest="24" HeightRequest="24"
+                                                               VerticalOptions="Center" />
+                                            <Label Grid.Column="1" Text="{Binding Copy.ProgressText}" FontSize="13"
+                                                   TextColor="{StaticResource TextPrimaryDark}" VerticalOptions="Center" />
+                                        </Grid>
+
+                                        <!-- Sucesso e falha diferem pelo símbolo e pelo texto, não só pela cor. -->
+                                        <Border IsVisible="{Binding Copy.HasSaveResult}" Stroke="{StaticResource DangerBrush}"
+                                                StrokeShape="RoundRectangle 12" Padding="12"
+                                                BackgroundColor="{StaticResource SurfaceDark}">
+                                            <Border.Triggers>
+                                                <DataTrigger TargetType="Border" Binding="{Binding Copy.IsSaveSuccess}" Value="True">
+                                                    <Setter Property="Stroke" Value="{StaticResource SuccessBrush}" />
+                                                </DataTrigger>
+                                            </Border.Triggers>
+
+                                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                                                <Label Grid.Column="0" Text="&#10003;" FontSize="16"
+                                                       TextColor="{StaticResource Success}"
+                                                       IsVisible="{Binding Copy.IsSaveSuccess}"
+                                                       AutomationProperties.IsInAccessibleTree="False" />
+                                                <Label Grid.Column="0" Text="&#10005;" FontSize="16"
+                                                       TextColor="{StaticResource Danger}"
+                                                       IsVisible="{Binding Copy.IsSaveSuccess, Converter={StaticResource InvertedBoolConverter}}"
+                                                       AutomationProperties.IsInAccessibleTree="False" />
+                                                <VerticalStackLayout Grid.Column="1" Spacing="4">
+                                                    <Label Text="{Binding Copy.SaveResultTitle}" FontFamily="OpenSansSemibold"
+                                                           FontSize="14" TextColor="{StaticResource Success}"
+                                                           IsVisible="{Binding Copy.HasSaveResultTitle}" />
+                                                    <Label Text="{Binding Copy.SaveResultText}" FontSize="13"
+                                                           TextColor="{StaticResource TextPrimaryDark}" />
+                                                </VerticalStackLayout>
+                                            </Grid>
+                                        </Border>
+
+                                    </VerticalStackLayout>
+                                </Border>
+
+                                <Label Text="{loc:Tr Copy_SectionTitle}" TextTransform="Uppercase"
+                                       Style="{StaticResource FieldLabelStyle}" />
+
+                                <Label Text="{Binding Copy.NoCopyText}" FontSize="13"
+                                       TextColor="{StaticResource Secondary}"
+                                       IsVisible="{Binding Copy.IsNeverCopied}" />
+
+                                <VerticalStackLayout Spacing="4" IsVisible="{Binding Copy.HasCopy}">
+                                    <Label Text="{Binding Copy.CopyWhenText}" FontFamily="OpenSansSemibold" FontSize="15"
+                                           TextColor="{StaticResource TextPrimaryDark}" />
+                                    <!-- Nome de arquivo longo quebra em linhas, sem alargar o cartão. -->
+                                    <Label Text="{Binding Copy.CopyWhereText}" FontSize="13" LineBreakMode="WordWrap"
+                                           TextColor="{StaticResource TextPrimaryDark}"
+                                           IsVisible="{Binding Copy.HasCopyWhere}" />
+                                    <Label Text="{Binding Copy.CopyCheckedText}" FontSize="12"
+                                           TextColor="{StaticResource Secondary}" />
+
+                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6" IsVisible="{Binding Copy.IsCopyOutdated}">
+                                        <Label Grid.Column="0" Text="&#9719;" FontSize="12"
+                                               TextColor="{StaticResource FavoriteGold}"
+                                               AutomationProperties.IsInAccessibleTree="False" />
+                                        <Label Grid.Column="1" Text="{Binding Copy.CopyOutdatedText}" FontSize="12"
+                                               FontFamily="OpenSansSemibold" TextColor="{StaticResource FavoriteGold}" />
+                                    </Grid>
+
+                                    <Label Text="{loc:Tr Copy_OnThisDevice}" FontSize="12"
+                                           TextColor="{StaticResource FavoriteGold}"
+                                           IsVisible="{Binding Copy.IsCopyOnThisDevice}" />
+                                    <Label Text="{loc:Tr Copy_UnknownPlaceNote}" FontSize="12"
+                                           TextColor="{StaticResource FavoriteGold}"
+                                           IsVisible="{Binding Copy.IsCopyPlaceUnknown}" />
+                                    <Label Text="{Binding Copy.CopyOldPasswordText}" FontSize="12"
+                                           TextColor="{StaticResource FavoriteGold}"
+                                           IsVisible="{Binding Copy.CopyUsesOldPassword}" />
+                                </VerticalStackLayout>
+
+                                <!-- Visibilidade no code-behind: some quando o resultado acima já diz a mesma frase. -->
+                                <Label x:Name="CloudNoteLabel" Text="{loc:Tr Copy_CloudNote}" FontSize="12"
+                                       TextColor="{StaticResource Secondary}" IsVisible="False" />
+
+                                <!-- Acima dos botões: abaixo deles a resposta ficaria fora da tela do celular. -->
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" IsVisible="{Binding Copy.HasTestResult}">
+                                    <Label Grid.Column="0" Text="&#10003;" FontSize="14"
+                                           TextColor="{StaticResource Success}"
+                                           IsVisible="{Binding Copy.IsTestSuccess}"
+                                           AutomationProperties.IsInAccessibleTree="False" />
+                                    <Label Grid.Column="0" Text="&#10005;" FontSize="14"
+                                           TextColor="{StaticResource Danger}"
+                                           IsVisible="{Binding Copy.IsTestSuccess, Converter={StaticResource InvertedBoolConverter}}"
+                                           AutomationProperties.IsInAccessibleTree="False" />
+                                    <Label Grid.Column="1" Text="{Binding Copy.TestResultText}" FontSize="13"
+                                           TextColor="{StaticResource Danger}">
+                                        <Label.Triggers>
+                                            <DataTrigger TargetType="Label" Binding="{Binding Copy.IsTestSuccess}" Value="True">
+                                                <Setter Property="TextColor" Value="{StaticResource Success}" />
+                                            </DataTrigger>
+                                        </Label.Triggers>
+                                    </Label>
+                                </Grid>
+
+                                <VerticalStackLayout Spacing="8"
+                                                     IsVisible="{Binding Copy.IsTestingCopy, Converter={StaticResource InvertedBoolConverter}}">
+                                    <Button Text="{loc:Tr Copy_TestButton}" Style="{StaticResource SecondaryActionButtonStyle}"
+                                            TextColor="{StaticResource TextPrimaryDark}"
+                                            Command="{Binding Copy.PickCopyToTestCommand}" />
+                                    <Label Text="{loc:Tr Copy_TestHint}" FontSize="12"
+                                           TextColor="{StaticResource Secondary}" />
+                                </VerticalStackLayout>
+
+                                <VerticalStackLayout Spacing="10" IsVisible="{Binding Copy.IsTestingCopy}">
+                                    <Label Text="{Binding Copy.TestPromptText}" FontSize="13"
+                                           TextColor="{StaticResource TextPrimaryDark}" />
+                                    <Border BackgroundColor="{StaticResource SurfaceDark}" Stroke="{StaticResource BorderDarkBrush}"
+                                            StrokeShape="RoundRectangle 12" Padding="14,0,2,0" HeightRequest="48">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                                            <!-- Sem corretor nem predição: revelada, a senha não pode ir para o dicionário do teclado. -->
+                                            <Entry x:Name="TestPasswordEntry" Grid.Column="0" Text="{Binding Copy.TestPassword}"
+                                                   IsPassword="True" IsSpellCheckEnabled="False" IsTextPredictionEnabled="False"
+                                                   TextColor="{StaticResource TextPrimaryDark}" BackgroundColor="Transparent"
+                                                   VerticalOptions="Center" ReturnType="Go"
+                                                   ReturnCommand="{Binding Copy.RunTestCommand}"
+                                                   SemanticProperties.Description="{Binding Copy.TestPromptText}" />
+                                            <!-- Glifo e descrição alternam no code-behind, junto com o IsPassword. -->
+                                            <Button x:Name="TestPasswordEyeButton" Grid.Column="1" Text="&#128065;"
+                                                    Clicked="OnTestPasswordEyeClicked"
+                                                    SemanticProperties.Description="{loc:Tr ItemEditor_ShowPassword}"
+                                                    BackgroundColor="Transparent" TextColor="{StaticResource PrimaryDark}"
+                                                    WidthRequest="44" HeightRequest="44" Padding="0" FontSize="16"
+                                                    VerticalOptions="Center" />
+                                        </Grid>
+                                    </Border>
+                                    <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                                        <Button Grid.Column="0" Text="{loc:Tr Common_Cancel}"
+                                                Style="{StaticResource SecondaryActionButtonStyle}"
+                                                Command="{Binding Copy.CancelTestCommand}" />
+                                        <Button Grid.Column="1" Text="{loc:Tr Copy_TestRunButton}"
+                                                Style="{StaticResource PrimaryActionButtonStyle}" HeightRequest="46"
+                                                Command="{Binding Copy.RunTestCommand}" />
+                                    </Grid>
+                                </VerticalStackLayout>
+
+                            </VerticalStackLayout>
+
+                            <BoxView HeightRequest="1" Color="{StaticResource BorderDark}" />
+
                             <VerticalStackLayout Spacing="6">
                                 <Label Text="{loc:Tr Backups_RetentionQuestion}"
                                        TextColor="{StaticResource TextPrimaryDark}" FontSize="14" />
@@ -375,14 +554,37 @@
                                 </Border>
                             </VerticalStackLayout>
 
-                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
-                                <CheckBox Grid.Column="0" IsChecked="{Binding DeleteOldBackups}" Color="{StaticResource Primary}" />
-                                <Label Grid.Column="1" Text="{loc:Tr VaultSettings_DeleteOldBackupsLabel}"
-                                       TextColor="{StaticResource TextSecondaryDark}" FontSize="13" VerticalOptions="Center" />
-                            </Grid>
+                            <VerticalStackLayout Spacing="6">
+                                <!-- Sem vão entre caixa e rótulo: o toque nos dois marca e desmarca. -->
+                                <Grid ColumnDefinitions="Auto,*">
+                                    <CheckBox x:Name="DeleteOldBackupsCheck" Grid.Column="0"
+                                              IsChecked="{Binding DeleteOldBackups}" Color="{StaticResource Primary}"
+                                              SemanticProperties.Description="{loc:Tr VaultSettings_DeleteOldBackupsLabel}" />
+                                    <ContentView Grid.Column="1" MinimumHeightRequest="44" Padding="10,0,0,0"
+                                                 BackgroundColor="Transparent" behaviors:HoverCursor.IsHand="True">
+                                        <ContentView.GestureRecognizers>
+                                            <TapGestureRecognizer Tapped="OnDeleteOldBackupsLabelTapped" />
+                                        </ContentView.GestureRecognizers>
+                                        <Label Text="{loc:Tr VaultSettings_DeleteOldBackupsLabel}" VerticalOptions="Center"
+                                               TextColor="{StaticResource TextSecondaryDark}" FontSize="13" />
+                                    </ContentView>
+                                </Grid>
+                                <Label Text="{loc:Tr VaultSettings_DeleteOldBackupsHint}"
+                                       TextColor="{StaticResource TextSecondaryDark}" FontSize="12" />
+                                <Label Text="{loc:Tr VaultSettings_ExternalCopiesNote}"
+                                       TextColor="{StaticResource Secondary}" FontSize="12" />
+                            </VerticalStackLayout>
 
                             <Label Text="{Binding PasswordErrorMessage}" TextColor="{StaticResource Danger}" FontSize="13"
                                    IsVisible="{Binding HasPasswordErrorMessage}" />
+
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10" IsVisible="{Binding IsCheckingBackups}">
+                                <ActivityIndicator Grid.Column="0" IsRunning="{Binding IsCheckingBackups}"
+                                                   Color="{StaticResource Primary}" WidthRequest="24" HeightRequest="24"
+                                                   VerticalOptions="Center" />
+                                <Label Grid.Column="1" Text="{loc:Tr Backups_Checking}" FontSize="13"
+                                       TextColor="{StaticResource TextPrimaryDark}" VerticalOptions="Center" />
+                            </Grid>
 
                             <Button Text="{loc:Tr VaultSettings_ChangePasswordButton}" Style="{StaticResource PrimaryActionButtonStyle}" HeightRequest="46"
                                     Command="{Binding ChangePasswordCommand}" IsEnabled="{Binding CanInteract}" />

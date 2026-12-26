@@ -255,6 +255,14 @@ namespace GDSB.MAUI.ViewModels
             OnPropertyChanged(nameof(HasStrength));
         }
 
+        // Mesma comparação do IsDirty, deixando a estrela de fora.
+        internal static bool SameContentButFavorite(SecretBox first, SecretBox second) =>
+            Trimmed(first.BoxName) == Trimmed(second.BoxName)
+            && Trimmed(first.Url) == Trimmed(second.Url)
+            && Trimmed(first.User) == Trimmed(second.User)
+            && (first.Pass ?? string.Empty) == (second.Pass ?? string.Empty)
+            && Lines(first.Obs) == Lines(second.Obs);
+
         private static string Trimmed(string? value) => (value ?? string.Empty).Trim();
 
         // O campo de várias linhas pode devolver outra quebra de linha sem a pessoa digitar nada.

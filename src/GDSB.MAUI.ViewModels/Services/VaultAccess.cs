@@ -9,12 +9,15 @@ namespace GDSB.MAUI.Services
     public sealed class VaultAccess(
         IProfileFileService profileFileService,
         IVaultSessionService vaultSessionService,
-        IIncomingVaultFileService incomingVaultFileService)
+        IIncomingVaultFileService incomingVaultFileService,
+        ExternalCopyTracker externalCopies)
     {
         public IProfileFileService ProfileFileService { get; } = profileFileService;
 
         public IVaultSessionService VaultSessionService { get; } = vaultSessionService;
 
         public IIncomingVaultFileService IncomingVaultFileService { get; } = incomingVaultFileService;
+
+        public ExternalCopyTracker ExternalCopies { get; } = externalCopies;
     }
 }

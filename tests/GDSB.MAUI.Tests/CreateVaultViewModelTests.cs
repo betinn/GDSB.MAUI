@@ -22,6 +22,7 @@ namespace GDSB.MAUI.Tests
             public FakeVaultSessionService VaultSessionService { get; } = new();
             public FakeLocalizationService LocalizationService { get; } = new();
             public FakeTimeProvider Time { get; } = new();
+            public ExternalCopyTracker Copies { get; } = TestServices.Copies();
             public IdleLockService IdleLock { get; }
             public CreateVaultViewModel ViewModel { get; }
 
@@ -31,7 +32,7 @@ namespace GDSB.MAUI.Tests
                 var biometricOptIn = TestServices.OptIn(
                     BiometricUnlockService, AlertService, PreferencesService, LocalizationService, Time, IdleLock);
                 ViewModel = new CreateVaultViewModel(
-                    new VaultAccess(ProfileFileService, VaultSessionService, new IncomingVaultFileService()),
+                    new VaultAccess(ProfileFileService, VaultSessionService, new IncomingVaultFileService(), Copies),
                     FilePickerService,
                     NavigationService,
                     BiometricUnlockService,
@@ -39,6 +40,25 @@ namespace GDSB.MAUI.Tests
                     LocalizationService,
                     biometricOptIn);
             }
+        }
+
+        [Fact]
+        public async Task CreatingAVaultOverTheCopyOfAnotherOneLosesThatCopy()
+        {
+            const string copiedVault = "content://cofre-copiado";
+            var sut = new Sut();
+            sut.Copies.RecordCopy(
+                copiedVault,
+                sut.FilePickerService.PickSaveLocationResult!,
+                new CopyDestination("Drive", true, "copia.GDSBX"),
+                sut.Time.GetUtcNow());
+            sut.ViewModel.VaultName = "Meu Cofre";
+            sut.ViewModel.Password = StrongUnlockCode;
+            sut.ViewModel.ConfirmPassword = StrongUnlockCode;
+
+            await sut.ViewModel.CreateVaultCommand.ExecuteAsync(null);
+
+            Assert.True(sut.Copies.Get(copiedVault).IsLost);
         }
 
         [Fact]
@@ -137,6 +157,20 @@ namespace GDSB.MAUI.Tests
             Assert.Equal("Meu Cofre", save.Profile.Nome);
             var navigation = Assert.Single(sut.NavigationService.NavigateToRootCalls);
             Assert.Equal("VaultPage", navigation.Route);
+        }
+
+        [Fact]
+        public async Task ANewVaultIsSavedAsANewFileUnderASafeSuggestedName()
+        {
+            var sut = new Sut();
+            sut.ViewModel.VaultName = "Casa/Trabalho";
+            sut.ViewModel.Password = StrongUnlockCode;
+            sut.ViewModel.ConfirmPassword = StrongUnlockCode;
+
+            await sut.ViewModel.CreateVaultCommand.ExecuteAsync(null);
+
+            Assert.Equal("Casa_Trabalho.GDSBX", Assert.Single(sut.FilePickerService.SuggestedNames));
+            Assert.Equal(SaveOptions.NewFile, Assert.Single(sut.ProfileFileService.SaveOptionsCalls));
         }
 
         [Fact]

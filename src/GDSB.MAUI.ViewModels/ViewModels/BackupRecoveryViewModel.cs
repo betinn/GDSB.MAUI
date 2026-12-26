@@ -32,23 +32,24 @@ namespace GDSB.MAUI.ViewModels
         private readonly INavigationService _navigationService;
         private readonly IVaultSessionService _vaultSessionService;
         private readonly IIdleLockService _idleLockService;
+        private readonly ExternalCopyTracker _externalCopies;
 
         public BackupRecoveryViewModel(
+            VaultAccess vaultAccess,
             IVaultBackupStore backupStore,
-            IProfileFileService profileFileService,
             IFilePickerService filePickerService,
             INavigationService navigationService,
-            IVaultSessionService vaultSessionService,
             IIdleLockService idleLockService,
             ILocalizationService localizationService)
             : base(localizationService)
         {
             _backupStore = backupStore;
-            _profileFileService = profileFileService;
+            _profileFileService = vaultAccess.ProfileFileService;
             _filePickerService = filePickerService;
             _navigationService = navigationService;
-            _vaultSessionService = vaultSessionService;
+            _vaultSessionService = vaultAccess.VaultSessionService;
             _idleLockService = idleLockService;
+            _externalCopies = vaultAccess.ExternalCopies;
 
             // LocalizedObject só reemite OnPropertyChanged("") na troca de idioma - suficiente para
             // propriedades calculadas, mas não para os itens já materializados em Backups: cada
@@ -86,6 +87,10 @@ namespace GDSB.MAUI.ViewModels
 
         [ObservableProperty]
         private bool isBusy;
+
+        /// <summary>Conferindo de quem é cada backup, o que pode levar um minuto.</summary>
+        [ObservableProperty]
+        private bool isCheckingBackups;
 
         [ObservableProperty]
         private string? errorMessage;
@@ -192,7 +197,7 @@ namespace GDSB.MAUI.ViewModels
                 string? location;
                 try
                 {
-                    location = await _filePickerService.PickSaveLocationAsync($"{item.VaultName}.GDSBX");
+                    location = await _filePickerService.PickSaveLocationAsync(VaultFileNaming.For(item.VaultName));
                 }
                 catch (Exception)
                 {
@@ -210,7 +215,8 @@ namespace GDSB.MAUI.ViewModels
                     return;
                 }
 
-                await Task.Run(() => _profileFileService.Save(location, result.Profile, password));
+                var isOverItself = item.Info.OriginLocation == location && !item.Info.IsForeign;
+                await RestoreToAsync(location, result.Profile, password, isOverItself);
 
                 PendingRestoreItem = null;
                 RestorePassword = string.Empty;
@@ -241,6 +247,90 @@ namespace GDSB.MAUI.ViewModels
             {
                 IsBusy = false;
             }
+        }
+
+        private async Task RestoreToAsync(string location, Profile profile, string password, bool isOverItself)
+        {
+            // Antes de tudo: depois da gravação já não há o que comparar.
+            var keepsCopyState = isOverItself
+                && await Task.Run(() => MayReplaceVersionOf(profile, location, password));
+
+            // A lista de uma versão anterior do app pode misturar dois cofres, e os backups do outro
+            // ocupariam as vagas da retenção deste. Se a prova lançar, nada é gravado nem apagado.
+            if (isOverItself)
+                await ProveBackupsAsync(location, profile, password);
+
+            await Task.Run(() =>
+            {
+                _profileFileService.Save(
+                    location, profile, password, isOverItself ? SaveOptions.RestoreOverItself : SaveOptions.NewFile);
+
+                RecordRestore(location, keepsCopyState);
+            });
+        }
+
+        private async Task ProveBackupsAsync(string location, Profile profile, string password)
+        {
+            IsCheckingBackups = true;
+            try
+            {
+                await Task.Run(() => _profileFileService.ProveBackups(location, profile, password));
+            }
+            finally
+            {
+                IsCheckingBackups = false;
+            }
+        }
+
+        // Se o que se sabe das cópias deste endereço vale para o cofre restaurado. Um arquivo ausente ou
+        // danificado é o motivo comum de restaurar o próprio cofre. Um cofre que não abre, ou que não tem
+        // nada deste, pode ser outro: a cópia dele não pode aparecer como deste, e pedir uma cópia nova
+        // custa pouco. Um corte depois do cabeçalho cai aqui, porque não se distingue de senha errada.
+        private bool MayReplaceVersionOf(Profile restored, string location, string password)
+        {
+            try
+            {
+                return _profileFileService.Inspect(location)
+                        is VaultFileKind.Empty or VaultFileKind.Truncated or VaultFileKind.NotAVault
+                    || IsSameVault(_profileFileService.Peek(location, password).Profile, restored);
+            }
+            catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
+            {
+                // Num content:// do Android, "não encontrado" também é falta de permissão ou de rede.
+                return Path.IsPathFullyQualified(location);
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+        }
+
+        private static bool IsSameVault(Profile current, Profile restored)
+        {
+            static HashSet<(string, string, string)> ItemsOf(Profile profile) =>
+                (profile.Boxes ?? []).Select(b => (b.BoxName ?? "", b.User ?? "", b.Pass ?? "")).ToHashSet();
+
+            var items = ItemsOf(current);
+            var restoredItems = ItemsOf(restored);
+            return items.Count == 0 && restoredItems.Count == 0
+                ? (current.Nome ?? "") == (restored.Nome ?? "")
+                : items.Overlaps(restoredItems);
+        }
+
+        // Sobre o próprio cofre, a cópia externa dele continua existindo e ficou para trás. A de outro
+        // cofre, que ocupou o lugar depois, não vale para este.
+        private void RecordRestore(string location, bool keepsCopyState)
+        {
+            if (!keepsCopyState)
+            {
+                _externalCopies.Forget(location);
+                return;
+            }
+
+            _externalCopies.RecordChange(location);
+
+            // O endereço pode ser o da cópia de um cofre, e o backup, uma versão anterior dela.
+            _externalCopies.LoseCopyAt(location);
         }
 
         [RelayCommand]

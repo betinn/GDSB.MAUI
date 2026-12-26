@@ -31,7 +31,7 @@ para PR cuja base é `seis-propostas/**`.
 | 2 | Lista que abre, mostra e acha | M1 | ✅ aberto | [betinn/GDSB.MAUI#40](https://github.com/betinn/GDSB.MAUI/pull/40) |
 | 3 | Editor que ajuda e não perde trabalho | M2 | ✅ aberto | [betinn/GDSB.MAUI#41](https://github.com/betinn/GDSB.MAUI/pull/41) |
 | 4 | Bloqueio de verdade | M4 | ✅ aberto | [betinn/GDSB.MAUI#42](https://github.com/betinn/GDSB.MAUI/pull/42) |
-| 5 | Cópia que sobrevive ao aparelho | M5 | — | — |
+| 5 | Cópia que sobrevive ao aparelho | M5 | ✅ aberto | [betinn/GDSB.MAUI#43](https://github.com/betinn/GDSB.MAUI/pull/43) |
 | 6 | Avisar antes de sobrescrever | N4 | — | — |
 | 7 | Excluir com volta (lixeira) | M3 | — | — |
 
@@ -118,6 +118,37 @@ antigo. **Nunca abrir, mover ou gravar um cofre real do dono**: teste usa cofre 
 **Fase 5 — backups**
 - Um por hora: entre gravações da mesma hora, a versão mais recente **substitui** a anterior, mas só
   se foi criada pela regra nova (marca própria no `meta.json`). Backup antigo nunca é substituído.
+- A limpeza roda no `Commit`, depois de o cofre estar gravado; `Store` só acrescenta. A ordem das
+  versões é a de gravação (`Sequence`), não a data: o relógio do aparelho anda para trás.
+- O que havia num destino escolhido agora é tratado como de **outro cofre**, mesmo que abra com a
+  mesma senha (`BackupStoreMode.Foreign`, marca também no nome, `.ext.bak`): fora da rajada, da
+  retenção e do `DeleteAllFor`. Só a pessoa o apaga, na tela de recuperação. Exceções: a última cópia
+  que este cofre gravou ali e restaurar sobre o próprio cofre (`SaveOptions.RestoreOverItself`).
+- **Backup é guardado por endereço, e o endereço pode trocar de cofre.** `VaultHistoryOwnership` decide de quem é
+  o histórico antes de gravar; sem prova, ele vira `Foreign` (`ProtectHistory`). A confusão existe na 1.1.0.
+- Nada automático (rajada, retenção, `DeleteAllFor`) apaga backup sem `IsProven` no `meta.json`. O que a 1.1.0
+  guardou não tem o campo e é conferido um a um só quando for sair: abre com a senha e tem item em comum.
+  Na dúvida, inclusive erro de leitura, vira `Foreign` e fica.
+- Trocar a senha apagando os antigos exige `IProfileFileService.ProveBackups` **antes** da troca: depois dela os
+  antigos não abrem mais, e nada os provaria.
+- Conferir custa uma derivação de chave por backup: teto de 3 por gravação, rajada incluída. Só backup provado ocupa
+  vaga, e nada sai antes de as vagas se encherem: a lista pode passar do limite por algumas gravações.
+- **Não alargar a prova para ganhar tempo.** Registrar como conhecido o que veio de outro aparelho ao abrir, ou usar
+  um backup já provado como elo entre gravações, foi tentado e desfeito: os dois punham ao alcance de "apagar os
+  backups antigos" uma versão que a pessoa não viu, ou de outro cofre. O custo é um backup próprio a mais como alheio.
+- Limite conhecido: dois cofres com a mesma senha, no mesmo endereço e com um item idêntico contam como um só.
+- `SaveOptions.NewFile` só para destino escolhido agora no seletor: é o único caso em que destino
+  vazio é aceito. `SaveOptions.Keep` para o que nenhuma gravação da mesma hora pode substituir
+  (troca de senha, conteúdo vindo de fora).
+- `ReportedSize` devolve `null` para "não sei". Num destino escolhido agora, leitura menor que o
+  tamanho informado é falha do provedor, e nada é gravado; no cofre aberto, só a leitura vazia impede.
+- Um `.bak` na pasta que não está no `meta.json` é incorporado à lista: pode ser a única versão íntegra.
+- "Apagar os backups antigos" só roda depois de reler o cofre com a senha nova.
+- Estado da cópia externa nas preferências (`ExternalCopyTracker`), por endereço do cofre. Cópia que
+  ficou no aparelho não zera a contagem nem toma o lugar da que está fora; lugar desconhecido zera,
+  com a nota de que o app não sabe. Arquivo de cópia que o app estragou ou deu a outro cofre fica
+  "perdido", e o aviso volta mesmo sem alteração pendente.
+- Apagar a tela com o seletor de destino aberto cancela a cópia.
 - Favoritar não deixa versão, mas grava com cópia de segurança temporária, promovida a backup se a
   gravação falhar.
 
