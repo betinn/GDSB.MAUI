@@ -49,7 +49,7 @@ namespace GDSB.MAUI.ViewModels
         private bool _isCheckingOutside;
 
         // O cofre cujas recargas esta tela está acompanhando.
-        private OpenVault? _followedVault;
+        private readonly OpenVaultEvents _vaultEvents;
 
         // Entre abrir o seletor do arquivo novo e decidir copiar: um bloqueio aí interrompe a cópia.
         private bool _isChoosingNewFile;
@@ -85,6 +85,7 @@ namespace GDSB.MAUI.ViewModels
             _idleLockService = protections.IdleLockService;
             _timeProvider = protections.TimeProvider;
             _vaultSessionService = vaultAccess.VaultSessionService;
+            _vaultEvents = new OpenVaultEvents(_vaultSessionService, _idleLockService, OnLocking, OnVaultReloaded);
             _externalCopies = vaultAccess.ExternalCopies;
             _backupStore = backups.Store;
             Copy = backups.Copy;
@@ -432,30 +433,6 @@ namespace GDSB.MAUI.ViewModels
 
         partial void OnConfirmNewPasswordChanged(string value) => _idleLockService.NotifyActivity();
 
-        // Assinatura só enquanto o cofre está aberto, para os singletons não segurarem esta tela.
-        private void FollowSession()
-        {
-            StopFollowingSession();
-            _idleLockService.Locking += OnLocking;
-            _vaultSessionService.Changed += OnSessionChanged;
-            _followedVault = _vault;
-            _followedVault!.Reloaded += OnVaultReloaded;
-        }
-
-        private void StopFollowingSession()
-        {
-            _idleLockService.Locking -= OnLocking;
-            _vaultSessionService.Changed -= OnSessionChanged;
-            if (_followedVault is not null)
-                _followedVault.Reloaded -= OnVaultReloaded;
-        }
-
-        private void OnSessionChanged(object? sender, EventArgs e)
-        {
-            if (!_vaultSessionService.IsOpen)
-                StopFollowingSession();
-        }
-
         private void OnLocking(object? sender, LockingEventArgs e)
         {
             _isLocking = true;
@@ -492,7 +469,7 @@ namespace GDSB.MAUI.ViewModels
             if (_profile is not null)
                 Copy.Attach(_profile, _vault);
 
-            FollowSession();
+            _vaultEvents.Follow(_vault);
             BiometricRefresh = RefreshBiometricQuietlyAsync();
         }
 

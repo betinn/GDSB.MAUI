@@ -33,7 +33,7 @@ namespace GDSB.MAUI.ViewModels
         private OpenVault? _vault;
 
         // O cofre cujas recargas esta tela está acompanhando.
-        private OpenVault? _followedVault;
+        private readonly OpenVaultEvents _vaultEvents;
 
         // O item em edição é guardado à parte da seleção: a busca ou o filtro podem tirá-lo da
         // lista sem que a edição deixe de ser dele. Null com IsEditingItem é um item novo.
@@ -61,6 +61,7 @@ namespace GDSB.MAUI.ViewModels
             _navigationService = navigationService;
             _vaultSessionService = lifecycle.VaultSessionService;
             _idleLockService = lifecycle.IdleLockService;
+            _vaultEvents = new OpenVaultEvents(_vaultSessionService, _idleLockService, OnLocking, OnVaultReloaded);
             _drafts = lifecycle.Drafts;
             Editor = editor;
             _externalCopies = vaultAccess.ExternalCopies;
@@ -277,7 +278,7 @@ namespace GDSB.MAUI.ViewModels
                 return;
 
             _vault.TrackBaseline(_profile);
-            FollowSession();
+            _vaultEvents.Follow(_vault);
 
             if (_drafts.Take(_vault.Location) is { } draft)
                 Recover(draft);
@@ -321,31 +322,6 @@ namespace GDSB.MAUI.ViewModels
             && (stored.Pass ?? string.Empty) == (snapshot.Pass ?? string.Empty)
             && (stored.Obs ?? string.Empty) == (snapshot.Obs ?? string.Empty)
             && stored.Favorito == snapshot.Favorito;
-
-        // Os serviços são singletons: a assinatura vale só enquanto o cofre está aberto, senão este
-        // ViewModel (com o Profile e a senha) nunca seria solto.
-        private void FollowSession()
-        {
-            StopFollowingSession();
-            _idleLockService.Locking += OnLocking;
-            _vaultSessionService.Changed += OnSessionChanged;
-            _followedVault = _vault;
-            _followedVault!.Reloaded += OnVaultReloaded;
-        }
-
-        private void StopFollowingSession()
-        {
-            _idleLockService.Locking -= OnLocking;
-            _vaultSessionService.Changed -= OnSessionChanged;
-            if (_followedVault is not null)
-                _followedVault.Reloaded -= OnVaultReloaded;
-        }
-
-        private void OnSessionChanged(object? sender, EventArgs e)
-        {
-            if (!_vaultSessionService.IsOpen)
-                StopFollowingSession();
-        }
 
         private void OnLocking(object? sender, LockingEventArgs e)
         {
@@ -875,9 +851,12 @@ namespace GDSB.MAUI.ViewModels
             });
 
             // Editor aberto com tudo digitado, para tentar de novo. Bloqueando, não há mais tela
-            // para animar, copiar ou seguir.
+            // para animar, copiar ou seguir. S2583 é falso positivo: o Sonar não vê que edit e typed são
+            // preenchidos pela função passada a PersistAsync.
+#pragma warning disable S2583
             if (!saved || _isLocking || edit is null || typed is null)
                 return;
+#pragma warning restore S2583
 
             // Fechando o app não há onde animar (a animação rodaria sobre uma janela já desfeita).
             // Depois do RefreshItems: a animação passa por cima da lista já atualizada,
