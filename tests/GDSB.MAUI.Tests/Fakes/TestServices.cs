@@ -12,6 +12,21 @@ namespace GDSB.MAUI.Tests.Fakes
             IVaultSessionService session, INavigationService? navigation = null, TimeProvider? time = null) =>
             new(navigation ?? new FakeNavigationService(), session, new FakeUiDispatcher(), time ?? new FakeTimeProvider());
 
+        public static ExternalCopyTracker Copies(IPreferencesService? preferences = null) =>
+            new(preferences ?? new FakePreferencesService());
+
+        // Para os testes que não são sobre a cópia externa.
+        public static VaultBackups Backups(
+            IVaultBackupStore store, IIdleLockService idleLock, ILocalizationService localization) =>
+            new(store, new VaultCopyViewModel(
+                new FakeVaultCopyService(),
+                new FakeCopyDestinationDescriber(),
+                Copies(),
+                new FakeFilePickerService(),
+                idleLock,
+                new FakeTimeProvider(),
+                localization));
+
         public static VaultLifecycle Lifecycle(IVaultSessionService session) =>
             new(session, IdleLock(session), new EditorDraftStore());
 

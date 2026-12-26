@@ -1,8 +1,9 @@
 using GDSB.Domain.Entities;
-using GDSB.Domain.Exceptions;
 using GDSB.Domain.Interfaces;
+using GDSB.Infrastructure.Backup;
 using GDSB.Infrastructure.Encryption.V2;
-using System.Text;
+using System.Collections.Concurrent;
+using System.Security.Cryptography;
 using System.Text.Json;
 
 namespace GDSB.Infrastructure
@@ -18,80 +19,214 @@ namespace GDSB.Infrastructure
         IVaultFileSystem fileSystem,
         IVaultBackupStore backupStore) : IProfileFileService
     {
-        // A pessoa pode apontar para um arquivo de gigabytes: o conteúdo inteiro só é lido se o começo
-        // ainda puder ser um cofre, e nunca além do teto.
-        public VaultFileKind Inspect(string location)
-        {
-            var prefix = fileSystem.ReadPrefix(location, VaultFileInspector.PrefixSizeBytes);
+        // O que se tentou gravar em cada destino desde a última gravação bem-sucedida nele.
+        private readonly ConcurrentDictionary<string, byte[][]> _unfinishedWrites = new();
 
-            // Prefixo incompleto é o arquivo inteiro.
-            if (prefix.Length < VaultFileInspector.PrefixSizeBytes || !VaultFileInspector.MayBeAVault(prefix))
-                return VaultFileInspector.Classify(prefix);
+        private readonly VaultHistoryOwnership _history = new(
+            backupStore,
+            (content, password) =>
+                VaultContentReader.TryOpen(content, password, legacyFileDecryptionService, fileCryptoServiceV2)?.Profile);
 
-            var content = fileSystem.ReadPrefix(location, VaultFileInspector.MaxVaultSizeBytes + 1);
-            return content.Length > VaultFileInspector.MaxVaultSizeBytes
-                ? VaultFileKind.NotAVault
-                : VaultFileInspector.Classify(content);
-        }
+        // Hash da primeira leitura, ou da última gravação, em cada destino: conteúdo diferente disso foi
+        // posto ali por outro (outro aparelho, pela sincronização).
+        private readonly ConcurrentDictionary<string, byte[]> _knownContent = new();
+
+        public VaultFileKind Inspect(string location) => VaultContentReader.Inspect(fileSystem, location);
 
         public ProfileOpenResult Open(string location, string password)
         {
             var fileBytes = fileSystem.ReadAllBytes(location);
+            var result = VaultContentReader.Open(fileBytes, password, legacyFileDecryptionService, fileCryptoServiceV2);
 
-            var kind = VaultFileInspector.Classify(fileBytes);
-
-            if (kind == VaultFileKind.CurrentV2)
-            {
-                var json = fileCryptoServiceV2.Decrypt(fileBytes, password);
-                var profile = JsonSerializer.Deserialize<Profile>(json)
-                    ?? throw new InvalidPasswordOrCorruptFileException();
-
-                return new ProfileOpenResult(profile, WasLegacyFormat: false);
-            }
-
-            // O que sobra e não é v1 se recusa aqui, antes de qualquer senha: não há segredo a
-            // proteger, e "senha incorreta" para um vídeo ou um download pela metade só confunde.
-            if (kind != VaultFileKind.LegacyV1)
-                throw new IncompatibleVaultFileException(kind);
-
-            // Arquivos v1 sempre foram gravados como texto (File.WriteAllText, UTF-8 sem BOM) -
-            // decodificar aqui em vez de repassar bytes mantém o leitor legado sem nenhuma
-            // dependência de sistema de arquivos.
-            var legacyContent = Encoding.UTF8.GetString(fileBytes);
-            var legacyProfile = legacyFileDecryptionService.GetProfileDecrypted(legacyContent, password);
-            return new ProfileOpenResult(legacyProfile, WasLegacyFormat: true);
+            // Só a primeira leitura conta: reabrir para conferir a senha não pode fazer uma mudança de
+            // fora passar por conhecida.
+            _knownContent.TryAdd(location, SHA256.HashData(fileBytes));
+            IgnoringFailure(() => _history.Opened(location, fileBytes, result.Profile, password));
+            return result;
         }
 
-        public void Save(string location, Profile profile, string password)
-        {
-            BackupBeforeOverwrite(location, profile.Nome, BackupRetentionPolicy.From(profile.Settings));
+        public ProfileOpenResult Peek(string location, string password) =>
+            VaultContentReader.Open(
+                fileSystem.ReadAllBytes(location), password, legacyFileDecryptionService, fileCryptoServiceV2);
 
+        // A ordem importa: o backup só acrescenta antes da gravação; o que apaga backup (rajada e
+        // retenção) só roda depois de o cofre estar gravado.
+        public void Save(string location, Profile profile, string password, SaveOptions? options = null)
+        {
             var json = JsonSerializer.Serialize(profile);
             var fileBytes = fileCryptoServiceV2.Encrypt(json, password);
-            fileSystem.WriteAllBytes(location, fileBytes);
+            options ??= SaveOptions.Default;
+            var (backup, ownsHistory) = PrepareBackups(location, profile, password, options);
+
+            try
+            {
+                fileSystem.WriteAllBytes(location, fileBytes);
+            }
+            catch
+            {
+                _unfinishedWrites.AddOrUpdate(location, _ => [fileBytes], (_, attempts) => [.. attempts, fileBytes]);
+                if (backup is not null)
+                    IgnoringFailure(() => backupStore.Abandon(backup));
+
+                throw;
+            }
+
+            // Antes de Written: um backup pode ter em comum só o que a pessoa acabou de mudar.
+            var isSameVault = _history.ProofFor(location, profile, password);
+            _unfinishedWrites.TryRemove(location, out _);
+            _knownContent[location] = SHA256.HashData(fileBytes);
+            _history.Written(location, fileBytes, profile, ownsHistory);
+            if (ownsHistory)
+                IgnoringFailure(() => backupStore.RecordContent(location, fileBytes));
+
+            if (backup is null)
+                return;
+
+            // Quando o destino estava danificado, ou a cópia é transitória, o que o Commit apaga pode ser
+            // a única versão íntegra: só depois de reler o que ficou.
+            var needsCheck = options.Backup == SaveBackup.Transient || options.IsSameVault;
+            if (needsCheck && !Holds(location, fileBytes))
+                IgnoringFailure(() => backupStore.Abandon(backup));
+            else
+                IgnoringFailure(() => backupStore.Commit(backup, BackupRetentionPolicy.From(profile.Settings), isSameVault));
         }
 
-        // Nada aqui captura exceção, de propósito: se não der para saber se há um cofre no destino, ou
-        // para lê-lo, ou para guardar a cópia, o Save para antes de escrever um byte.
-        private void BackupBeforeOverwrite(string location, string vaultName, BackupRetentionPolicy retention)
+        public void ProveBackups(string location, Profile profile, string password)
         {
-            if (!fileSystem.Exists(location))
-                return;
+            _history.Claim(location, profile, password);
+            backupStore.ProveHistory(location, _history.ProofFor(location, profile, password));
+        }
 
-            var currentBytes = fileSystem.ReadAllBytes(location);
+        private bool Holds(string location, byte[] expected)
+        {
+            try
+            {
+                return fileSystem.ReadAllBytes(location).AsSpan().SequenceEqual(expected);
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+        }
 
-            // O picker de salvar (FileSavePicker no Windows, ActionCreateDocument/SAF no Android)
-            // já cria o arquivo de destino vazio antes do primeiro Save - isso não é um cofre v1
-            // a preservar, é só o arquivo novo reservando o nome. Sem esse corte, todo cofre criado
-            // do zero ganhava um ".v1.bak" vazio e desnecessário.
-            if (currentBytes.Length == 0)
-                return;
+        // Se não der para saber se há um cofre no destino, ou para lê-lo, ou para guardar a cópia, lança, e
+        // o Save para antes de escrever um byte. OwnsHistory diz se os backups próprios do endereço são
+        // comprovadamente deste cofre.
+        private (VaultBackupInfo? Backup, bool OwnsHistory) PrepareBackups(
+            string location, Profile profile, string password, SaveOptions options)
+        {
+            var content = ContentToKeep(location, options);
+            if (content is not null)
+            {
+                ClaimHistory(location, profile, password, options);
+                return (StoreCurrent(location, content, profile, password, options), true);
+            }
 
-            // Rolling (acumula uma versão por save, podada pelo retention) ou LegacyV1 (o
-            // original importado) - qual das duas, e se ela sobrescreve uma já existente, é regra
-            // do próprio IVaultBackupStore.
-            var kind = GdsbFileHeader.HasMagic(currentBytes) ? VaultBackupKind.Rolling : VaultBackupKind.LegacyV1;
-            backupStore.Store(location, vaultName, currentBytes, kind, retention);
+            try
+            {
+                ClaimHistory(location, profile, password, options);
+                return (null, true);
+            }
+            catch (Exception) when (!options.IsNewFile)
+            {
+                // O arquivo do cofre aberto sumiu, e a memória é a única versão: gravar vem primeiro. Sem
+                // backup não há poda, e a próxima gravação volta a procurar a prova.
+                return (null, false);
+            }
+        }
+
+        private byte[]? ContentToKeep(string location, SaveOptions options)
+        {
+            var content = VaultContentReader.ReadIfPresent(fileSystem, location, options, fileSystem.ReadAllBytes);
+
+            if (content is null || IsLeftoverOfUnfinishedWrite(location, content))
+                return null;
+
+            // O seletor de salvar já cria o destino vazio: não há cofre a preservar. Num cofre que já
+            // existia, vazio pode ser o provedor sem entregar o conteúdo - não se sobrescreve.
+            if (content.Length == 0)
+                return options.IsNewFile ? null : throw new IOException($"O cofre em {location} veio vazio; nada foi gravado.");
+
+            return content;
+        }
+
+        private void ClaimHistory(string location, Profile profile, string password, SaveOptions options)
+        {
+            if (IsChosenNow(options))
+                _history.TakeOver(location, profile);
+            else
+                _history.Claim(location, profile, password);
+        }
+
+        private static bool IsChosenNow(SaveOptions options) => options.IsNewFile && !options.IsSameVault;
+
+        // O que não é comprovadamente deste cofre nunca leva o nome dele: leva o de quem estava ali ou,
+        // sem conseguir abrir, o do arquivo.
+        private VaultBackupInfo StoreCurrent(
+            string location, byte[] content, Profile profile, string password, SaveOptions options)
+        {
+            // Rolling (uma versão por rajada, podada pelo retention) ou LegacyV1 (o original
+            // importado).
+            var kind = GdsbFileHeader.HasMagic(content) ? VaultBackupKind.Rolling : VaultBackupKind.LegacyV1;
+
+            if (IsVersionTheAppLeft(location, content, profile, options))
+                return backupStore.Store(location, profile.Nome, content, kind, ModeFor(location, content, options));
+
+            // Abrir com a mesma senha não basta: muita gente usa a mesma em dois cofres.
+            var found = _history.Identify(location, content, password);
+            if (!IsChosenNow(options) && found is not null && found.IsSameVault(profile))
+                return backupStore.Store(location, profile.Nome, content, kind, BackupStoreMode.FromElsewhere);
+
+            var name = found?.Name ?? VaultBackupNaming.NameFromLocation(location);
+            return backupStore.Store(location, name, content, kind, BackupStoreMode.Foreign);
+        }
+
+        // Na restauração, o que está no arquivo se compara com o registro: os backups do endereço já foram
+        // reconhecidos como do cofre restaurado, e o registro é do dono deles. Fora dela, um conteúdo
+        // conhecido que voltou depois de outro cofre ser aberto dali não é a versão anterior deste.
+        private bool IsVersionTheAppLeft(string location, byte[] content, Profile profile, SaveOptions options)
+        {
+            if (IsChosenNow(options))
+                return false;
+
+            if (options.IsSameVault || !_knownContent.TryGetValue(location, out var known))
+                return backupStore.IsKnownContent(location, content);
+
+            return known.AsSpan().SequenceEqual(SHA256.HashData(content))
+                && _history.IsLastSeenVersionOf(profile, location, content);
+        }
+
+        // O que talvez esteja incompleto não é um passo desta rajada: nenhuma gravação seguinte o
+        // substitui.
+        private BackupStoreMode ModeFor(string location, byte[] content, SaveOptions options)
+        {
+            var maybeCutShort = content.Length < fileSystem.ReportedSize(location);
+
+            if (options.IsSameVault || maybeCutShort || options.Backup == SaveBackup.Keep)
+                return BackupStoreMode.Keep;
+
+            return options.Backup == SaveBackup.Transient ? BackupStoreMode.Transient : BackupStoreMode.Coalesce;
+        }
+
+        // Um começo (ou nada) do que o próprio app tentou gravar ali e não terminou: não há o que
+        // guardar, o conteúdo anterior foi para o backup antes da tentativa. Guardar o pedaço como
+        // versão mais recente faria a retenção apagar a cópia íntegra.
+        private bool IsLeftoverOfUnfinishedWrite(string location, byte[] currentBytes) =>
+            _unfinishedWrites.TryGetValue(location, out var attempts)
+            && attempts.Any(attempt => currentBytes.Length < attempt.Length && attempt.AsSpan().StartsWith(currentBytes));
+
+        // Depois de o cofre estar gravado (ou de a gravação ter falhado), um problema na pasta de
+        // backups não muda o resultado do Save. O que fica para trás é só backup a mais.
+        private static void IgnoringFailure(Action backupHousekeeping)
+        {
+            try
+            {
+                backupHousekeeping();
+            }
+            catch (Exception)
+            {
+                // Intencional, ver o comentário do método.
+            }
         }
     }
 }

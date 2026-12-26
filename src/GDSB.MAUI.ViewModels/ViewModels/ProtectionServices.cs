@@ -28,6 +28,13 @@ namespace GDSB.MAUI.ViewModels
         public EditorDraftStore Drafts { get; } = drafts;
     }
 
+    public sealed class VaultBackups(IVaultBackupStore store, VaultCopyViewModel copy)
+    {
+        public IVaultBackupStore Store { get; } = store;
+
+        public VaultCopyViewModel Copy { get; } = copy;
+    }
+
     public sealed class VaultProtectionServices(
         IBiometricUnlockService biometricUnlockService,
         BiometricOptInCoordinator biometricOptIn,

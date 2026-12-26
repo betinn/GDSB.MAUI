@@ -132,6 +132,9 @@
   <data name="Unlock_ChooseFileButton" xml:space="preserve">
     <value>Escolher arquivo do cofre</value>
   </data>
+  <data name="Unlock_OpenExistingVaultButton" xml:space="preserve">
+    <value>Abrir um cofre que já tenho</value>
+  </data>
   <data name="Unlock_ChangeFileButton" xml:space="preserve">
     <value>Trocar</value>
   </data>
@@ -283,7 +286,13 @@
     <value>CONFIRMAR SENHA NOVA</value>
   </data>
   <data name="VaultSettings_DeleteOldBackupsLabel" xml:space="preserve">
-    <value>Excluir os backups antigos deste cofre (continuam cifrados com a senha antiga)</value>
+    <value>Apagar os backups antigos</value>
+  </data>
+  <data name="VaultSettings_DeleteOldBackupsHint" xml:space="preserve">
+    <value>Eles abrem com a senha antiga. Mantidos, servem de socorro se algo der errado. Se você está trocando porque a senha vazou, o certo é apagar.</value>
+  </data>
+  <data name="VaultSettings_ExternalCopiesNote" xml:space="preserve">
+    <value>Cópias que você guardou em outro lugar continuam abrindo com a senha antiga.</value>
   </data>
   <data name="VaultSettings_ChangePasswordButton" xml:space="preserve">
     <value>Trocar senha</value>
@@ -399,6 +408,9 @@
   <data name="Backups_RetentionByDaysNote" xml:space="preserve">
     <value>Backups mais antigos que o limite escolhido são apagados. A versão mais recente nunca é apagada.</value>
   </data>
+  <data name="Backups_Checking" xml:space="preserve">
+    <value>Conferindo os backups antigos. Pode levar um minuto…</value>
+  </data>
   <data name="CreateVault_Title" xml:space="preserve">
     <value>Novo cofre</value>
   </data>
@@ -421,7 +433,7 @@
     <value>Recuperar backup</value>
   </data>
   <data name="BackupRecovery_HelperText" xml:space="preserve">
-    <value>Backups são gerados automaticamente antes de cada gravação. Restaurar sempre cria um arquivo novo - o cofre original nunca é sobrescrito.</value>
+    <value>Backups são gerados automaticamente quando o cofre muda: no máximo um por hora, além do mais recente. Restaurar sempre cria um arquivo novo - o cofre original nunca é sobrescrito.</value>
   </data>
   <data name="BackupRecovery_EmptyTitle" xml:space="preserve">
     <value>Nenhum backup por aqui</value>
@@ -458,6 +470,9 @@
   </data>
   <data name="BackupRecovery_DeleteAllConfirmButton" xml:space="preserve">
     <value>Excluir todos</value>
+  </data>
+  <data name="BackupRecovery_ForeignLabel" xml:space="preserve">
+    <value>Pode ser de outro cofre ou de outro aparelho</value>
   </data>
   <data name="ItemEditor_UserLabel" xml:space="preserve">
     <value>USUÁRIO</value>
@@ -664,7 +679,7 @@
     <value>Salvar como novo</value>
   </data>
   <data name="HelpVisual_DeleteOldBackupsLabel" xml:space="preserve">
-    <value>Excluir os backups antigos deste cofre</value>
+    <value>Apagar os backups antigos</value>
   </data>
   <data name="HelpVisual_SampleItemName" xml:space="preserve">
     <value>Netflix</value>
@@ -836,6 +851,18 @@
   </data>
   <data name="VaultSettings_PasswordChangedFollowUpFailedMessage" xml:space="preserve">
     <value>A senha mestra já mudou: use a nova a partir de agora. Uma etapa seguinte falhou: confira os backups antigos e a biometria.</value>
+  </data>
+  <data name="VaultSettings_OldBackupsKeptMessage" xml:space="preserve">
+    <value>A senha foi trocada, mas o app não conseguiu reler o cofre com ela. Os backups antigos foram mantidos.</value>
+  </data>
+  <data name="VaultSettings_SomeBackupsKeptOne" xml:space="preserve">
+    <value>A senha foi trocada. 1 backup ficou, porque pode ser de outro cofre ou de outro aparelho. Ele pode abrir com a senha antiga. Para apagar, abra "Recuperar de um backup".</value>
+  </data>
+  <data name="VaultSettings_SomeBackupsKeptMany" xml:space="preserve">
+    <value>A senha foi trocada. {0} backups ficaram, porque podem ser de outro cofre ou de outro aparelho. Eles podem abrir com a senha antiga. Para apagar, abra "Recuperar de um backup".</value>
+  </data>
+  <data name="VaultSettings_BackupsNotChecked" xml:space="preserve">
+    <value>A senha foi trocada, mas não deu para conferir se sobrou algum backup antigo. Veja em "Recuperar de um backup".</value>
   </data>
   <data name="VaultSettings_BiometricLabel" xml:space="preserve">
     <value>Desbloqueio por biometria</value>
@@ -1015,10 +1042,13 @@
     <value>Backups automáticos</value>
   </data>
   <data name="Help_VaultBackups_Text1" xml:space="preserve">
-    <value>Toda vez que você salva alguma coisa, o app guarda antes uma cópia de como o cofre estava. Assim, se você apagar um item sem querer, dá para voltar atrás.</value>
+    <value>O app guarda cópias de como o cofre estava antes das suas mudanças, para você poder voltar atrás. É no máximo uma versão por hora: ficam a de antes de uma sequência de mudanças e a mais recente. Marcar um favorito não gera versão.</value>
   </data>
   <data name="Help_VaultBackups_Text2" xml:space="preserve">
     <value>Aqui você decide quantas dessas cópias ficam guardadas. "Por quantidade" guarda um número fixo de versões. "Por tempo" guarda as dos últimos dias que você escolher. A cópia mais recente nunca é apagada, aconteça o que acontecer.</value>
+  </data>
+  <data name="Help_VaultBackups_Text3" xml:space="preserve">
+    <value>Esses backups ficam neste aparelho e se perdem com ele. Para isso existe "Salvar cópia do cofre em…", em Editar cofre. A cópia abre com a senha mestra que valia quando foi feita.</value>
   </data>
   <data name="Help_VaultBackups_VisualCaption" xml:space="preserve">
     <value>Toque em "Por quantidade" ou "Por tempo" para escolher a regra. Logo abaixo aparecem os valores disponíveis.</value>
@@ -1030,13 +1060,13 @@
     <value>Para trocar, o app pede a senha atual primeiro - é assim que ele confere que é você mesmo. Depois da troca, é a senha nova que abre este cofre.</value>
   </data>
   <data name="Help_ChangeMasterUnlockCode_Text2" xml:space="preserve">
-    <value>Atenção com os backups: as cópias guardadas antes da troca continuam presas à senha antiga. Se um dia você precisar restaurar uma delas, é a senha antiga que vai funcionar, não a nova. Por isso vale anotar a antiga em algum lugar seguro, ou marcar a caixa que apaga essas cópias de uma vez.</value>
+    <value>Os backups feitos antes da troca continuam abrindo com a senha antiga. A opção "Apagar os backups antigos" vem desmarcada: mantidos, eles servem de socorro se algo der errado. Marque se você está trocando porque a senha vazou. Cópias que você guardou em outro lugar continuam abrindo com a senha antiga.</value>
   </data>
   <data name="Help_ChangeMasterUnlockCode_Text3" xml:space="preserve">
     <value>Se você usa a digital para abrir o cofre, não precisa fazer nada: o app reconfigura a biometria sozinho com a senha nova.</value>
   </data>
   <data name="Help_ChangeMasterUnlockCode_VisualCaption" xml:space="preserve">
-    <value>Marque esta caixa se você não quer guardar cópias que só abrem com a senha antiga.</value>
+    <value>Esta caixa vem desmarcada. Marque se a senha antiga vazou.</value>
   </data>
   <data name="Help_SecretUrl_Title" xml:space="preserve">
     <value>O endereço do site</value>
@@ -1081,7 +1111,7 @@
     <value>Como estas cópias aparecem aqui</value>
   </data>
   <data name="Help_BackupRecovery_Text1" xml:space="preserve">
-    <value>Toda vez que você salva algo no cofre, o app guarda antes uma cópia de como ele estava. Essas cópias ficam numa pasta privada do aplicativo, nunca junto do seu arquivo, para não bagunçar a sua pasta. Quantas ficam guardadas é o que você escolheu em Editar cofre, na parte de Backups.</value>
+    <value>O app guarda cópias de como o cofre estava antes das suas mudanças: no máximo uma versão por hora, ficando a de antes de uma sequência de mudanças e a mais recente. Marcar um favorito não gera versão. Elas ficam numa pasta privada do app, neste aparelho, e se perdem com ele. Para ter uma cópia fora, use "Salvar cópia do cofre em…", em Editar cofre. Quantas versões ficam é o que você escolheu lá, na parte de Backups.</value>
   </data>
   <data name="Help_BackupRecovery_VisualCaption1" xml:space="preserve">
     <value>Cada cópia vira um cartão como este, com a data e a hora em que foi guardada.</value>
@@ -1139,5 +1169,134 @@
   </data>
   <data name="VaultSettings_BiometricReadOnlyText" xml:space="preserve">
     <value>Este cofre foi aberto só para leitura, então a biometria não pode ser ligada para ele.</value>
+  </data>
+  <data name="Copy_SectionTitle" xml:space="preserve">
+    <value>Cópia fora deste aparelho</value>
+  </data>
+  <data name="Copy_SaveButton" xml:space="preserve">
+    <value>Salvar cópia do cofre em…</value>
+  </data>
+  <data name="Copy_SaveHint" xml:space="preserve">
+    <value>Drive, OneDrive, pendrive: você escolhe onde.</value>
+  </data>
+  <data name="Copy_TestButton" xml:space="preserve">
+    <value>Testar cópia</value>
+  </data>
+  <data name="Copy_None" xml:space="preserve">
+    <value>O app ainda não gravou nenhuma cópia deste cofre.</value>
+  </data>
+  <data name="Copy_WhenFormat" xml:space="preserve">
+    <value>Última cópia: {0}</value>
+  </data>
+  <data name="Copy_WhereFormat" xml:space="preserve">
+    <value>{0} · {1}</value>
+  </data>
+  <data name="Copy_Checked" xml:space="preserve">
+    <value>Gravada e relida neste aparelho</value>
+  </data>
+  <data name="Copy_CloudNote" xml:space="preserve">
+    <value>O app gravou o arquivo e conferiu que ele abre. Ele não vê se o arquivo já subiu para a nuvem: confira no app do Drive.</value>
+  </data>
+  <data name="Copy_OnThisDevice" xml:space="preserve">
+    <value>Esta cópia ficou neste mesmo aparelho. Se ele quebrar, ela se perde junto.</value>
+  </data>
+  <data name="Copy_UnknownPlaceNote" xml:space="preserve">
+    <value>O app não sabe se este lugar fica fora do aparelho. Confira se a cópia chega até você sem ele.</value>
+  </data>
+  <data name="Copy_OldPasswordNote" xml:space="preserve">
+    <value>Esta cópia foi feita antes de você trocar a senha mestra: ela abre com a senha antiga.</value>
+  </data>
+  <data name="Copy_LostTitle" xml:space="preserve">
+    <value>A última cópia deste cofre não serve mais</value>
+  </data>
+  <data name="Copy_LostHint" xml:space="preserve">
+    <value>O arquivo dela ficou incompleto ou recebeu outro cofre. Salve outra cópia.</value>
+  </data>
+  <data name="Copy_OutdatedOne" xml:space="preserve">
+    <value>desatualizada: 1 alteração depois dela</value>
+  </data>
+  <data name="Copy_OutdatedFormat" xml:space="preserve">
+    <value>desatualizada: {0} alterações depois dela</value>
+  </data>
+  <data name="Copy_PendingOne" xml:space="preserve">
+    <value>1 alteração sem cópia fora deste aparelho</value>
+  </data>
+  <data name="Copy_PendingFormat" xml:space="preserve">
+    <value>{0} alterações sem cópia fora deste aparelho</value>
+  </data>
+  <data name="Copy_PendingHint" xml:space="preserve">
+    <value>Se o celular quebrar ou for roubado, elas se perdem.</value>
+  </data>
+  <data name="Copy_PendingHintOne" xml:space="preserve">
+    <value>Se o celular quebrar ou for roubado, ela se perde.</value>
+  </data>
+  <data name="Copy_Progress" xml:space="preserve">
+    <value>Gravando e conferindo a cópia…</value>
+  </data>
+  <data name="Copy_DoneTitle" xml:space="preserve">
+    <value>Cópia conferida</value>
+  </data>
+  <data name="Copy_AlreadyUpToDate" xml:space="preserve">
+    <value>Esse arquivo já tinha exatamente este cofre. Nada precisou ser gravado.</value>
+  </data>
+  <data name="Copy_SameAsSource" xml:space="preserve">
+    <value>Esse é o próprio cofre aberto. Escolha outro lugar ou outro nome.</value>
+  </data>
+  <data name="Copy_MayBeTheVaultItself" xml:space="preserve">
+    <value>Esse arquivo é igual ao cofre aberto e pode ser ele mesmo, por outro caminho. O app não o contou como cópia.</value>
+  </data>
+  <data name="Copy_SourceFailed" xml:space="preserve">
+    <value>Não deu para ler o cofre agora, então nenhuma cópia foi feita. O cofre não foi alterado.</value>
+  </data>
+  <data name="Copy_SourceChanged" xml:space="preserve">
+    <value>O arquivo do cofre mudou fora do app e não é mais igual ao que está aberto. Nenhuma cópia foi feita. Abra o cofre de novo e tente outra vez.</value>
+  </data>
+  <data name="Copy_DestinationUnreadable" xml:space="preserve">
+    <value>Já existe um arquivo nesse lugar e não deu para lê-lo. Por segurança, nada foi gravado.</value>
+  </data>
+  <data name="Copy_BackupFailed" xml:space="preserve">
+    <value>Não deu para guardar o arquivo que já estava nesse lugar. Por segurança, nada foi gravado.</value>
+  </data>
+  <data name="Copy_WriteFailed" xml:space="preserve">
+    <value>A cópia não foi gravada. O cofre continua intacto.</value>
+  </data>
+  <data name="Copy_VerificationFailed" xml:space="preserve">
+    <value>A cópia foi gravada, mas não abriu na conferência. Não conte com ela: tente de novo em outro lugar. O cofre continua intacto.</value>
+  </data>
+  <data name="Copy_DestinationIncomplete" xml:space="preserve">
+    <value>O arquivo que ficou nesse lugar está incompleto. Apague-o e faça outra cópia.</value>
+  </data>
+  <data name="Copy_TestHint" xml:space="preserve">
+    <value>Escolha o arquivo da cópia e digite a senha mestra: o app diz se ela abre.</value>
+  </data>
+  <data name="Copy_TestPrompt" xml:space="preserve">
+    <value>Digite a senha mestra para testar "{0}"</value>
+  </data>
+  <data name="Copy_TestRunButton" xml:space="preserve">
+    <value>Testar</value>
+  </data>
+  <data name="Copy_TestOpenedFormat" xml:space="preserve">
+    <value>A cópia abre. Cofre "{0}", {1} itens.</value>
+  </data>
+  <data name="Copy_TestOpenedOneFormat" xml:space="preserve">
+    <value>A cópia abre. Cofre "{0}", 1 item.</value>
+  </data>
+  <data name="Copy_TestFewerItemsFormat" xml:space="preserve">
+    <value>Ela tem {0} itens, e o cofre aberto tem {1}.</value>
+  </data>
+  <data name="Copy_TestFewerItemsOneFormat" xml:space="preserve">
+    <value>Ela tem 1 item, e o cofre aberto tem {0}.</value>
+  </data>
+  <data name="Copy_TestWrongPassword" xml:space="preserve">
+    <value>Não abriu com essa senha. Se você trocou a senha mestra depois desta cópia, tente a senha antiga. Se nenhuma abrir, o arquivo está danificado.</value>
+  </data>
+  <data name="Copy_TestUnreadable" xml:space="preserve">
+    <value>Não deu para ler esse arquivo.</value>
+  </data>
+  <data name="Copy_TestIsTheVault" xml:space="preserve">
+    <value>Esse é o próprio cofre aberto, não uma cópia. Escolha o arquivo da cópia.</value>
+  </data>
+  <data name="Copy_TestMayBeTheVault" xml:space="preserve">
+    <value>O arquivo abre, mas é igual ao cofre que está aberto e pode ser ele mesmo, não uma cópia. Confira onde ele está guardado.</value>
   </data>
 </root>

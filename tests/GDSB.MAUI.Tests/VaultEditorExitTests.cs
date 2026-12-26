@@ -32,7 +32,7 @@ namespace GDSB.MAUI.Tests
                     NavigationService,
                     TestServices.Lifecycle(VaultSessionService),
                     LocalizationService,
-                    new ItemEditorViewModel(generator, LocalizationService));
+                    new ItemEditorViewModel(generator, LocalizationService), TestServices.Copies());
 
                 Profile.Boxes.Add(Box("Banco"));
                 Profile.Boxes.Add(Box("Email"));

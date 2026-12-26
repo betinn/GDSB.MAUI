@@ -32,6 +32,8 @@
                             </FormattedString>
                         </Label.FormattedText>
                     </Label>
+                    <Label Text="{Binding OtherOriginLabel}" FontSize="12" TextColor="{StaticResource Secondary}"
+                           IsVisible="{Binding HasOtherOrigin}" />
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="10" Margin="0,6,0,0">
                         <Button Grid.Column="0" Text="{loc:Tr BackupRecovery_RestoreButton}" Style="{StaticResource SecondaryActionButtonStyle}"
                                 HeightRequest="42"
@@ -137,6 +139,13 @@
                     </Border>
                     <Label Text="{Binding RestoreErrorMessage}" TextColor="{StaticResource Danger}" FontSize="13"
                            IsVisible="{Binding HasRestoreErrorMessage}" />
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10" IsVisible="{Binding IsCheckingBackups}">
+                        <ActivityIndicator Grid.Column="0" IsRunning="{Binding IsCheckingBackups}"
+                                           Color="{StaticResource Primary}" WidthRequest="24" HeightRequest="24"
+                                           VerticalOptions="Center" />
+                        <Label Grid.Column="1" Text="{loc:Tr Backups_Checking}" FontSize="13"
+                               TextColor="{StaticResource TextPrimaryDark}" VerticalOptions="Center" />
+                    </Grid>
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="10" Margin="0,6,0,0">
                         <Button Grid.Column="0" Text="{loc:Tr Common_Cancel}" Style="{StaticResource SecondaryActionButtonStyle}"
                                 Command="{Binding CancelRestoreCommand}" IsEnabled="{Binding CanInteract}" />

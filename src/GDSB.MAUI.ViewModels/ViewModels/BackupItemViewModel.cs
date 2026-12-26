@@ -54,5 +54,10 @@ namespace GDSB.MAUI.ViewModels
 
         public string KindLabel => _localization.Get(
             Info.Kind == VaultBackupKind.LegacyV1 ? "Backups_LegacyKindLabel" : "HelpVisual_SampleBackupKind");
+
+        // Os que "apagar os backups antigos" deixa para trás: o aviso manda procurá-los nesta lista.
+        public bool HasOtherOrigin => Info.IsForeign || Info.IsFromElsewhere;
+
+        public string OtherOriginLabel => _localization.Get("BackupRecovery_ForeignLabel");
     }
 }

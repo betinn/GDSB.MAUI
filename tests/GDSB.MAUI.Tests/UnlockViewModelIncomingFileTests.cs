@@ -37,7 +37,7 @@ namespace GDSB.MAUI.Tests
                 Navigation = new InterruptibleNavigationService(NavigationService);
                 var biometricOptIn = TestServices.OptIn(BiometricUnlockService, AlertService, PreferencesService, LocalizationService);
                 ViewModel = new UnlockViewModel(
-                    new VaultAccess(ProfileFileService, VaultSessionService, IncomingVaultFileService),
+                    new VaultAccess(ProfileFileService, VaultSessionService, IncomingVaultFileService, TestServices.Copies()),
                     FilePickerService,
                     Navigation,
                     TestServices.Protections(BiometricUnlockService),

@@ -282,6 +282,8 @@ namespace GDSB.Infrastructure.Tests
             public bool Exists(string location) =>
                 ExistsError is null ? _disk.Exists(location) : throw ExistsError;
 
+            public long? ReportedSize(string location) => _disk.ReportedSize(location);
+
             public byte[] ReadAllBytes(string location) =>
                 Count(ReadError is null ? _disk.ReadAllBytes(location) : throw ReadError);
 
@@ -314,6 +316,8 @@ namespace GDSB.Infrastructure.Tests
             public long BytesRead { get; private set; }
 
             public bool Exists(string location) => true;
+
+            public long? ReportedSize(string location) => length;
 
             public byte[] ReadAllBytes(string location) =>
                 throw new InvalidOperationException("O arquivo inteiro não cabe na memória.");

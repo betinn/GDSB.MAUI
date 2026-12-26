@@ -157,7 +157,7 @@
                                      selecionado é que faz sentido digitar a senha dele. -->
                                 <VerticalStackLayout Spacing="8">
                                     <Label Text="{loc:Tr Unlock_VaultFileLabel}" Style="{StaticResource FieldLabelStyle}" />
-                                    <Button Text="{loc:Tr Unlock_ChooseFileButton}"
+                                    <Button Text="{Binding PickVaultText}"
                                             Style="{StaticResource SecondaryActionButtonStyle}"
                                             Command="{Binding PickVaultCommand}"
                                             IsVisible="{Binding HasSelectedVault, Converter={StaticResource InvertedBoolConverter}}"

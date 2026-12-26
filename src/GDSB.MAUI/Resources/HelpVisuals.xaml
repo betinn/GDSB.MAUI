@@ -86,7 +86,7 @@
     <DataTemplate x:Key="HelpVisual.DeleteOldBackupsCheck">
         <Grid InputTransparent="True" Padding="0,0,0,16">
             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" VerticalOptions="Start">
-                <CheckBox Grid.Column="0" IsChecked="True" Color="{StaticResource Primary}" VerticalOptions="Center" />
+                <CheckBox Grid.Column="0" IsChecked="False" Color="{StaticResource Primary}" VerticalOptions="Center" />
                 <Label Grid.Column="1" Text="{loc:Tr HelpVisual_DeleteOldBackupsLabel}"
                        TextColor="{StaticResource TextSecondaryDark}" FontSize="13" VerticalOptions="Center" />
             </Grid>

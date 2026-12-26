@@ -17,7 +17,7 @@ namespace GDSB.MAUI.Tests
                 new FakeNavigationService(),
                 TestServices.Lifecycle(new FakeVaultSessionService()),
                 localization,
-                new ItemEditorViewModel(new PasswordGeneratorViewModel(new FakePreferencesService(), localization), localization));
+                new ItemEditorViewModel(new PasswordGeneratorViewModel(new FakePreferencesService(), localization), localization), TestServices.Copies());
         }
 
         [Fact]

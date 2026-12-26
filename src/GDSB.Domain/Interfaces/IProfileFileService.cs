@@ -15,6 +15,20 @@ namespace GDSB.Domain.Interfaces
         // Lança IncompatibleVaultFileException quando o conteúdo não é um cofre legível, antes de
         // tentar qualquer senha.
         ProfileOpenResult Open(string location, string password);
-        void Save(string location, Profile profile, string password);
+
+        // Só olha: abre como Open, com as mesmas exceções, sem que o cofre lido passe a ser o aberto desse
+        // endereço. Para comparar o que está no arquivo sem mudar de quem são os backups dali.
+        ProfileOpenResult Peek(string location, string password);
+
+        // Grava sempre em v2, guardando antes o que havia no destino. options nulo é SaveOptions.Default.
+        // Lança se não der para ler o destino, para guardar a cópia ou para gravar.
+        void Save(string location, Profile profile, string password, SaveOptions? options = null);
+
+        // Confere, com a senha que ainda abre os backups, quais dos guardados por versões anteriores do app
+        // são deste cofre. Chame ANTES do Save que troca a senha: depois dele os antigos não abrem mais, e
+        // IVaultBackupStore.DeleteAllFor não apaga o que não foi provado. profile é o cofre aberto e
+        // password, a senha atual, que não é guardada. Demora uma derivação de chave por backup ainda sem
+        // prova, uma única vez. Lança se não der para gravar o resultado; nenhum backup se perde.
+        void ProveBackups(string location, Profile profile, string password);
     }
 }

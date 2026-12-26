@@ -110,6 +110,7 @@ namespace GDSB.MAUI.Help
                     HelpBlock.OfText(Tr("Help_VaultBackups_Text1")),
                     HelpBlock.OfText(Tr("Help_VaultBackups_Text2")),
                     HelpBlock.OfVisual(HelpVisuals.Ids.BackupModeChips, Tr("Help_VaultBackups_VisualCaption")),
+                    HelpBlock.OfText(Tr("Help_VaultBackups_Text3")),
                 ]),
 
             new HelpTopic(

@@ -33,11 +33,6 @@ namespace GDSB.MAUI.Platforms.Android.Services
                 cause = ex;
             }
 
-            // Alguns provedores não deixam ler o documento recém-criado pelo ACTION_CREATE_DOCUMENT
-            // antes da primeira gravação: tamanho zero informado por eles é arquivo novo.
-            if (IsReportedEmpty(location))
-                return false;
-
             throw new IOException($"Não foi possível verificar o cofre em {location}.", cause);
         }
 
@@ -112,29 +107,37 @@ namespace GDSB.MAUI.Platforms.Android.Services
         private static bool IsContentUri(string location) =>
             location.StartsWith(ContentScheme, StringComparison.Ordinal);
 
-        // Verdadeiro só se a consulta respondeu e o tamanho informado é zero. Tamanho ausente ou nulo
-        // é desconhecido (GetLong de uma coluna nula devolveria zero).
-        private static bool IsReportedEmpty(string location)
+        // Tamanho ausente, nulo ou negativo é desconhecido (GetLong de uma coluna nula devolveria zero).
+        // Alguns provedores não deixam ler o documento recém-criado pelo ACTION_CREATE_DOCUMENT antes da
+        // primeira gravação, e é só para esse caso que o zero vale (ver IVaultFileSystem).
+        public long? ReportedSize(string location)
         {
+            if (!IsContentUri(location))
+                return LocalFiles.ReportedSize(location);
+
             try
             {
                 var sizeColumn = global::Android.Provider.IOpenableColumns.Size;
                 var resolver = global::Android.App.Application.Context.ContentResolver;
                 var uri = global::Android.Net.Uri.Parse(location);
                 if (sizeColumn is null || uri is null)
-                    return false;
+                    return null;
 
                 using var cursor = resolver?.Query(uri, new[] { sizeColumn }, null, null, null);
                 if (cursor is null || !cursor.MoveToFirst())
-                    return false;
+                    return null;
 
                 var columnIndex = cursor.GetColumnIndex(sizeColumn);
-                return columnIndex >= 0 && !cursor.IsNull(columnIndex) && cursor.GetLong(columnIndex) == 0;
+                if (columnIndex < 0 || cursor.IsNull(columnIndex))
+                    return null;
+
+                var size = cursor.GetLong(columnIndex);
+                return size >= 0 ? size : null;
             }
             catch
             {
-                // Consulta que falha não prova nada: o Exists lança com a causa da abertura.
-                return false;
+                // Consulta que falha não prova nada: quem chamou fica com a falha da abertura.
+                return null;
             }
         }
 

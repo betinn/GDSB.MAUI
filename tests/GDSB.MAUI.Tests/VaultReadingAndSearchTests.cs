@@ -29,7 +29,7 @@ namespace GDSB.MAUI.Tests
                     new FakeNavigationService(),
                     TestServices.Lifecycle(VaultSessionService),
                     LocalizationService,
-                    new ItemEditorViewModel(generator, LocalizationService));
+                    new ItemEditorViewModel(generator, LocalizationService), TestServices.Copies());
             }
 
             public Sut Load(params SecretBox[] boxes)

@@ -4,6 +4,7 @@ using GDSB.Domain.Entities;
 using GDSB.Domain.Interfaces;
 using GDSB.MAUI.Interfaces;
 using GDSB.MAUI.Services;
+using System.ComponentModel;
 
 // VaultPage vive no projeto GDSB.MAUI (host da UI) - este projeto não o referencia (senão viraria
 // uma dependência circular), então a rota do Shell é passada como string literal, não nameof(...).
@@ -24,6 +25,8 @@ namespace GDSB.MAUI.ViewModels
 
         private string CodesDoNotMatchMessage => Localization.Get("Vault_PasswordsDoNotMatchMessage");
 
+        private string FollowUpFailedMessage => Localization.Get("VaultSettings_PasswordChangedFollowUpFailedMessage");
+
         private string BiometricReseloFailedMessage => Localization.Get("VaultSettings_BiometricResealFailedMessage");
 
         private readonly IProfileFileService _profileFileService;
@@ -37,6 +40,7 @@ namespace GDSB.MAUI.ViewModels
         private readonly MasterPromptSchedule _masterPromptSchedule;
         private readonly IIdleLockService _idleLockService;
         private readonly TimeProvider _timeProvider;
+        private readonly ExternalCopyTracker _externalCopies;
         private readonly WriteGate _writes = new();
 
         private bool _isLocking;
@@ -61,7 +65,7 @@ namespace GDSB.MAUI.ViewModels
             IFilePickerService filePickerService,
             INavigationService navigationService,
             VaultProtectionServices protections,
-            IVaultBackupStore backupStore,
+            VaultBackups backups,
             IAlertService alertService,
             ILocalizationService localizationService)
             : base(localizationService)
@@ -75,13 +79,19 @@ namespace GDSB.MAUI.ViewModels
             _idleLockService = protections.IdleLockService;
             _timeProvider = protections.TimeProvider;
             _vaultSessionService = vaultAccess.VaultSessionService;
-            _backupStore = backupStore;
+            _externalCopies = vaultAccess.ExternalCopies;
+            _backupStore = backups.Store;
+            Copy = backups.Copy;
+            Copy.PropertyChanged += OnCopyPropertyChanged;
             _alertService = alertService;
             BiometricOptIn = protections.BiometricOptIn;
             blockScreenCapture = _screenProtectionService.IsEnabled;
         }
 
         public BiometricOptInCoordinator BiometricOptIn { get; }
+
+        /// <summary>Cópia do cofre fora do aparelho.</summary>
+        public VaultCopyViewModel Copy { get; }
 
         /// <summary>
         /// Disparado só quando nome, proteções ou senha são gravados com sucesso - mesmo selo de
@@ -105,7 +115,7 @@ namespace GDSB.MAUI.ViewModels
         private string confirmNewPassword = string.Empty;
 
         [ObservableProperty]
-        private bool deleteOldBackups = true;
+        private bool deleteOldBackups;
 
         [ObservableProperty]
         private string? passwordErrorMessage;
@@ -117,6 +127,10 @@ namespace GDSB.MAUI.ViewModels
 
         [ObservableProperty]
         private bool isBusy;
+
+        /// <summary>Conferindo de quem é cada backup, o que pode levar um minuto.</summary>
+        [ObservableProperty]
+        private bool isCheckingBackups;
 
         [ObservableProperty]
         private string? errorMessage;
@@ -133,7 +147,7 @@ namespace GDSB.MAUI.ViewModels
 
         public bool HasErrorMessage => !string.IsNullOrEmpty(ErrorMessage);
 
-        public bool CanInteract => !IsBusy;
+        public bool CanInteract => !IsBusy && !Copy.IsBusy;
 #pragma warning restore S2325
 
         // Biometria, intervalo da senha mestra e captura de tela valem na hora e ficam no
@@ -433,10 +447,12 @@ namespace GDSB.MAUI.ViewModels
         {
             _isLocking = true;
             BiometricPassword = string.Empty;
-            if (_isChoosingNewFile)
+            if (_isChoosingNewFile || Copy.IsChoosingDestination)
                 e.ReportSaveAsInterrupted();
 
+            Copy.Lock();
             e.Defer(_writes.Pending);
+            e.Defer(Copy.Pending);
         }
 
         public void ApplyQueryAttributes(IDictionary<string, object> query)
@@ -459,16 +475,28 @@ namespace GDSB.MAUI.ViewModels
             if (_vault is null)
                 return;
 
+            if (_profile is not null)
+                Copy.Attach(_profile, _vault);
+
             FollowSession();
             BiometricRefresh = RefreshBiometricQuietlyAsync();
         }
 
+        // O cofre ou a cópia dele sendo gravados: nem voltar nem fechar a janela agora.
+        public bool IsSaving => IsBusy || Copy.IsSavingCopy;
+
         protected override string MasterCandidate => NewPassword;
 
         [RelayCommand]
-        private Task GoBackAsync() =>
+        private Task GoBackAsync()
+        {
             // Durante a gravação, um erro apareceria numa tela que a pessoa já deixou.
-            IsBusy ? Task.CompletedTask : _navigationService.GoBackAsync();
+            if (IsSaving)
+                return Task.CompletedTask;
+
+            Copy.ClearSecrets();
+            return _navigationService.GoBackAsync();
+        }
 
         [RelayCommand(CanExecute = nameof(CanInteract))]
         private async Task SaveNameAsync()
@@ -494,7 +522,12 @@ namespace GDSB.MAUI.ViewModels
                 _profile.Nome = newName;
                 using (_writes.Enter())
                 {
-                    await SaveCurrentAsync(_vault, _profile, location);
+                    await SaveCurrentAsync(_vault, _profile, location, () =>
+                    {
+                        if (newName != previousName)
+                            _externalCopies.RecordChange(location);
+                    });
+                    Copy.Refresh();
 
                     await RenameShortcutAsync(location, newName);
                 }
@@ -507,7 +540,7 @@ namespace GDSB.MAUI.ViewModels
             }
             catch (Exception)
             {
-                // Sem desfazer, a próxima gravação levaria o que a tela disse não ter salvo.
+                // Um nome que não foi gravado não pode ir junto na próxima gravação.
                 _profile.Nome = previousName;
                 NameErrorMessage = GenericSaveErrorMessage;
             }
@@ -605,7 +638,9 @@ namespace GDSB.MAUI.ViewModels
                 return;
             }
 
-            // Guardada aqui: a senha conferida e confirmada é a que vai para o arquivo.
+            // Guardadas aqui: a atual que prova os backups é a que abriu o arquivo, e a nova que vai para
+            // ele é a conferida e confirmada.
+            var enteredCurrentPassword = CurrentPassword;
             var enteredNewPassword = NewPassword;
 
             IsBusy = true;
@@ -615,7 +650,7 @@ namespace GDSB.MAUI.ViewModels
                 // informada pelo usuário.
                 try
                 {
-                    await Task.Run(() => _profileFileService.Open(vault.Location, CurrentPassword));
+                    await Task.Run(() => _profileFileService.Open(vault.Location, enteredCurrentPassword));
                 }
                 catch (Exception)
                 {
@@ -631,32 +666,41 @@ namespace GDSB.MAUI.ViewModels
                 bool? retired;
                 using (_writes.Enter())
                 {
+                    await ProveOldBackupsAsync(vault.Location, profile, enteredCurrentPassword);
                     await Task.Run(() => vault.Rekey(
                         enteredNewPassword,
-                        secret => _profileFileService.Save(vault.Location, profile, secret)));
+                        secret =>
+                        {
+                            // A última versão que abre com a senha antiga não sai pela rajada.
+                            _profileFileService.Save(vault.Location, profile, secret, SaveOptions.Keep);
+                            _externalCopies.RecordMasterPasswordChange(vault.Location);
+                        }));
 
                     // Ainda no portão: um bloqueio não pode deixar o atalho selado com a senha antiga.
                     retired = await RetireShortcutAsync(vault.Location);
                 }
 
+                Copy.Refresh();
+
                 // Cada etapa vale por si: não apagar os backups não pode deixar o atalho com a
                 // senha antiga.
-                var backupsHandled = !DeleteOldBackups || TryDeleteBackups(vault.Location);
+                var (backupsProblem, keptBackups) = await DeleteOldBackupsAsync(vault.Location, enteredNewPassword);
                 var shortcutHandled = await TryRenewShortcutAsync(enteredNewPassword, retired);
 
                 ClearPasswordFields();
 
-                if (!backupsHandled || !shortcutHandled)
+                if (backupsProblem is not null || !shortcutHandled)
                 {
-                    PasswordErrorMessage = Localization.Get("VaultSettings_PasswordChangedFollowUpFailedMessage");
-                    return;
+                    PasswordErrorMessage = backupsProblem ?? FollowUpFailedMessage;
+                }
+                else if (!_isLocking)
+                {
+                    SettingsSaved?.Invoke(this, EventArgs.Empty);
+                    ShowSaveAsNewFileOffer = true;
                 }
 
-                if (_isLocking)
-                    return;
-
-                SettingsSaved?.Invoke(this, EventArgs.Empty);
-                ShowSaveAsNewFileOffer = true;
+                // Por último: o aviso fica na tela até a pessoa responder.
+                await TellAboutKeptBackupsAsync(keptBackups);
             }
             catch (Exception)
             {
@@ -668,16 +712,88 @@ namespace GDSB.MAUI.ViewModels
             }
         }
 
-        private bool TryDeleteBackups(string location)
+        // Os guardados por versões anteriores do app só saem com prova de que são deste cofre, e depois da
+        // troca eles já não abrem com a senha em uso. Sem a prova, só ficam backups a mais.
+        private async Task ProveOldBackupsAsync(string location, Profile profile, string enteredCurrentPassword)
         {
+            if (!DeleteOldBackups)
+                return;
+
+            IsCheckingBackups = true;
             try
             {
-                _backupStore.DeleteAllFor(location);
-                return true;
+                await Task.Run(() => _profileFileService.ProveBackups(location, profile, enteredCurrentPassword));
             }
             catch (Exception)
             {
-                return false;
+                // Intencional: ver acima.
+            }
+            finally
+            {
+                IsCheckingBackups = false;
+            }
+        }
+
+        // Problem é o que dizer à pessoa quando não deu para apagar, e Kept, quantos ficaram depois de
+        // apagar (null quando não deu para conferir). A gravação pode não ter acusado erro e o cofre não
+        // abrir: aí os backups são a única versão que resta.
+        private async Task<(string? Problem, int? Kept)> DeleteOldBackupsAsync(string location, string enteredNewPassword)
+        {
+            if (!DeleteOldBackups)
+                return (null, 0);
+
+            try
+            {
+                await Task.Run(() => _profileFileService.Open(location, enteredNewPassword));
+            }
+            catch (Exception)
+            {
+                return (Localization.Get("VaultSettings_OldBackupsKeptMessage"), 0);
+            }
+
+            try
+            {
+                await Task.Run(() => _backupStore.DeleteAllFor(location));
+            }
+            catch (Exception)
+            {
+                return (FollowUpFailedMessage, 0);
+            }
+
+            return (null, await CountBackupsAsync(location));
+        }
+
+        private async Task<int?> CountBackupsAsync(string location)
+        {
+            try
+            {
+                return await Task.Run(() => _backupStore.List().Count(b => b.OriginLocation == location));
+            }
+            catch (Exception)
+            {
+                return null;
+            }
+        }
+
+        private async Task TellAboutKeptBackupsAsync(int? kept)
+        {
+            if (kept == 0 || _isLocking)
+                return;
+
+            var message = kept switch
+            {
+                null => Localization.Get("VaultSettings_BackupsNotChecked"),
+                1 => Localization.Get("VaultSettings_SomeBackupsKeptOne"),
+                { } many => Localization.Format("VaultSettings_SomeBackupsKeptMany", many),
+            };
+
+            try
+            {
+                await _alertService.DisplayAlertAsync(null, message, Localization.Get("Common_Ok"));
+            }
+            catch (Exception)
+            {
+                // A senha já foi trocada: um aviso que não aparece não pode virar erro de gravação.
             }
         }
 
@@ -742,13 +858,14 @@ namespace GDSB.MAUI.ViewModels
             CurrentPassword = string.Empty;
             NewPassword = string.Empty;
             ConfirmNewPassword = string.Empty;
+            DeleteOldBackups = false;
         }
 #pragma warning restore S2325
 
         [RelayCommand(CanExecute = nameof(CanInteract))]
         private async Task AcceptSaveAsNewFileAsync()
         {
-            if (_profile is null || _vault is null || _isLocking)
+            if (_profile is null || _vault is null || _isLocking || !CanInteract)
                 return;
 
             string? location;
@@ -757,7 +874,7 @@ namespace GDSB.MAUI.ViewModels
             {
                 // Escolher a pasta pode demorar, e os toques no seletor não chegam ao app.
                 using (_idleLockService.PauseIdleCount())
-                    location = await _filePickerService.PickSaveLocationAsync($"{_profile.Nome}.GDSBX");
+                    location = await _filePickerService.PickSaveLocationAsync(VaultFileNaming.For(_profile.Nome));
             }
             catch (Exception)
             {
@@ -779,12 +896,21 @@ namespace GDSB.MAUI.ViewModels
 
             _isChoosingNewFile = false;
 
+            if (!CanInteract)
+                return;
+
             IsBusy = true;
             try
             {
+                // Escolher o próprio cofre aberto é regravá-lo, sem as concessões de um arquivo novo.
+                var isAnotherFile = location != _vault.Location;
                 using (_writes.Enter())
                 {
-                    await SaveCurrentAsync(_vault, _profile, location);
+                    await SaveCurrentAsync(_vault, _profile, location, () =>
+                    {
+                        if (isAnotherFile)
+                            _externalCopies.StartFrom(_vault.Location, location);
+                    }, isAnotherFile ? SaveOptions.NewFile : null);
 
                     // Ainda dentro da gravação: o bloqueio espera, e a tela de senha já nasce sem
                     // oferecer o atalho desfeito. O atalho que abre um terceiro cofre fica como está.
@@ -852,10 +978,21 @@ namespace GDSB.MAUI.ViewModels
             });
         }
 
-        private Task SaveCurrentAsync(OpenVault vault, Profile profile, string location) =>
-            Task.Run(() => vault.Write(secret => _profileFileService.Save(location, profile, secret)));
+        private Task SaveCurrentAsync(
+            OpenVault vault, Profile profile, string location, Action? onSaved = null, SaveOptions? options = null) =>
+            Task.Run(() => vault.Write(secret =>
+            {
+                _profileFileService.Save(location, profile, secret, options);
+                onSaved?.Invoke();
+            }));
 
-        partial void OnIsBusyChanged(bool value)
+        private void OnCopyPropertyChanged(object? sender, PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == nameof(VaultCopyViewModel.IsBusy))
+                NotifyCanInteract();
+        }
+
+        private void NotifyCanInteract()
         {
             SaveNameCommand.NotifyCanExecuteChanged();
             SaveProtectionsCommand.NotifyCanExecuteChanged();
@@ -864,6 +1001,12 @@ namespace GDSB.MAUI.ViewModels
             AcceptSaveAsNewFileCommand.NotifyCanExecuteChanged();
             DeclineSaveAsNewFileCommand.NotifyCanExecuteChanged();
             OnPropertyChanged(nameof(CanInteract));
+        }
+
+        partial void OnIsBusyChanged(bool value)
+        {
+            Copy.SetHostBusy(value);
+            NotifyCanInteract();
         }
 
         partial void OnNewPasswordChanged(string value)

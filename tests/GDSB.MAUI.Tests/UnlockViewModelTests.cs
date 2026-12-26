@@ -39,7 +39,7 @@ namespace GDSB.MAUI.Tests
                 Onboarding = new OnboardingViewModel(PreferencesService, LocalizationService);
                 Language = new LanguageSelectorViewModel(LocalizationService);
                 ViewModel = new UnlockViewModel(
-                    new VaultAccess(ProfileFileService, VaultSessionService, IncomingVaultFileService),
+                    new VaultAccess(ProfileFileService, VaultSessionService, IncomingVaultFileService, TestServices.Copies()),
                     FilePickerService,
                     NavigationService,
                     TestServices.Protections(BiometricUnlockService),
@@ -155,7 +155,7 @@ namespace GDSB.MAUI.Tests
             var localization = new FakeLocalizationService();
             var biometric = new FakeBiometricUnlockService();
             var viewModel = new UnlockViewModel(
-                new VaultAccess(new FakeProfileFileService(), session, new IncomingVaultFileService()),
+                new VaultAccess(new FakeProfileFileService(), session, new IncomingVaultFileService(), TestServices.Copies()),
                 new FakeFilePickerService(),
                 new FakeNavigationService(),
                 new UnlockProtections(biometric, idleLock, new EditorDraftStore()),
@@ -195,7 +195,7 @@ namespace GDSB.MAUI.Tests
             var localization = new FakeLocalizationService();
             var biometric = new FakeBiometricUnlockService { IsAvailable = true, IsEnabled = true };
             var viewModel = new UnlockViewModel(
-                new VaultAccess(new FakeProfileFileService(), session, new IncomingVaultFileService()),
+                new VaultAccess(new FakeProfileFileService(), session, new IncomingVaultFileService(), TestServices.Copies()),
                 new FakeFilePickerService(),
                 new FakeNavigationService(),
                 new UnlockProtections(biometric, idleLock, new EditorDraftStore()),
@@ -247,7 +247,7 @@ namespace GDSB.MAUI.Tests
 
             preferences.SetBool(OnboardingViewModel.SeenPreferenceKey, true);
             var viewModel = new UnlockViewModel(
-                new VaultAccess(files, session, new IncomingVaultFileService()),
+                new VaultAccess(files, session, new IncomingVaultFileService(), TestServices.Copies()),
                 new FakeFilePickerService(),
                 navigation,
                 new UnlockProtections(biometric, idleLock, new EditorDraftStore()),
@@ -330,6 +330,27 @@ namespace GDSB.MAUI.Tests
 
             Assert.False(sut.ViewModel.HasSelectedVault);
             Assert.Empty(sut.NavigationService.NavigateToRootCalls);
+        }
+
+        [Fact]
+        public async Task OnFirstUseTheButtonOffersToOpenAVaultThePersonAlreadyHas()
+        {
+            var sut = new Sut();
+            await sut.ViewModel.InitializeAsync();
+            Assert.Equal("Unlock_OpenExistingVaultButton", sut.ViewModel.PickVaultText);
+
+            sut.FilePickerService.PickFileNameResult = new PickedFile(Location, "cofre.GDSBX");
+            await sut.ViewModel.PickVaultCommand.ExecuteAsync(null);
+
+            Assert.Equal("Unlock_ChooseFileButton", sut.ViewModel.PickVaultText);
+        }
+
+        [Fact]
+        public void WithARememberedVaultTheButtonAsksToChooseAFile()
+        {
+            var sut = WithShortcut();
+
+            Assert.Equal("Unlock_ChooseFileButton", sut.ViewModel.PickVaultText);
         }
 
         [Fact]
@@ -598,7 +619,7 @@ namespace GDSB.MAUI.Tests
             var onboarding = new OnboardingViewModel(preferencesService, localizationService);
             var language = new LanguageSelectorViewModel(localizationService);
             var viewModel = new UnlockViewModel(
-                new VaultAccess(new FakeProfileFileService(), new FakeVaultSessionService(), new IncomingVaultFileService()),
+                new VaultAccess(new FakeProfileFileService(), new FakeVaultSessionService(), new IncomingVaultFileService(), TestServices.Copies()),
                 new FakeFilePickerService(),
                 new FakeNavigationService(),
                 TestServices.Protections(biometricUnlockService),
