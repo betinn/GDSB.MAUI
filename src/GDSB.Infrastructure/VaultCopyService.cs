@@ -14,8 +14,11 @@ namespace GDSB.Infrastructure
         IFileDecryptionService legacyFileDecryptionService,
         IFileCryptoServiceV2 fileCryptoServiceV2,
         IVaultFileSystem fileSystem,
-        IVaultBackupStore backupStore) : IVaultCopyService
+        IVaultBackupStore backupStore,
+        LatestContentReader? latestContent = null) : IVaultCopyService
     {
+        private readonly LatestContentReader _latest = latestContent ?? new LatestContentReader(fileSystem);
+
         private static readonly BackupRetentionPolicy OnlyTheCeiling =
             new(BackupRetentionMode.Count, BackupRetentionPolicy.HardCeiling, 0);
 
@@ -55,8 +58,11 @@ namespace GDSB.Infrastructure
             byte[]? previous;
             try
             {
-                previous = VaultContentReader.ReadIfPresent(
-                    fileSystem, destinationLocation, SaveOptions.NewFile, ReadWithinLimit);
+                previous = _latest.Read(
+                    destinationLocation,
+                    () => VaultContentReader.ReadIfPresent(
+                        fileSystem, destinationLocation, SaveOptions.NewFile, ReadWithinLimit),
+                    content => content.Length == 0).Content;
             }
             catch (Exception)
             {
@@ -153,6 +159,8 @@ namespace GDSB.Infrastructure
 
                 if (Holds(destination, copy.Payload) && TryOpen(copy.Payload, copy.Password) is not null)
                 {
+                    _latest.MarkCurrent(destination);
+
                     // A cópia já foi gravada e conferida: daqui em diante uma falha só deixa backup a mais.
                     IgnoringFailure(() => backupStore.RecordCopy(destination, copy.SourceLocation, copy.Payload));
                     if (backup is not null)

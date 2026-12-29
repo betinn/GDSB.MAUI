@@ -18,8 +18,11 @@ namespace GDSB.Infrastructure
         IFileDecryptionService legacyFileDecryptionService,
         IFileCryptoServiceV2 fileCryptoServiceV2,
         IVaultFileSystem fileSystem,
-        IVaultBackupStore backupStore) : IProfileFileService
+        IVaultBackupStore backupStore,
+        LatestContentReader? latestContent = null) : IProfileFileService
     {
+        private readonly LatestContentReader _latest = latestContent ?? new LatestContentReader(fileSystem);
+
         // O que se tentou gravar em cada destino desde a última gravação bem-sucedida nele.
         private readonly ConcurrentDictionary<string, UnfinishedWrites> _unfinishedWrites = new();
 
@@ -54,6 +57,17 @@ namespace GDSB.Infrastructure
                 fileSystem.ReadAllBytes(location), password, legacyFileDecryptionService, fileCryptoServiceV2);
 
         public string ReadSignature(string location) => VaultContentReader.SignatureOf(ReadAsIO(location));
+
+        // Sem _writeLock: guardar uma versão no bloqueio do cofre não pode ficar esperando a nuvem.
+        public string ReadLatestSignature(string location, string knownSignature)
+        {
+            var latest = _latest.Read(
+                location,
+                () => ReadAsIO(location),
+                content => VaultContentReader.SignatureOf(content) != knownSignature);
+
+            return VaultContentReader.SignatureOf(latest.Content!);
+        }
 
         public OwnWriteState InspectOwnWrite(string location)
         {
@@ -115,25 +129,47 @@ namespace GDSB.Infrastructure
 
         public string Save(string location, Profile profile, string password, SaveOptions? options = null)
         {
+            options ??= SaveOptions.Default;
             var json = JsonSerializer.Serialize(profile);
 
             // Cifrar (a parte demorada) vem antes da leitura que confere o destino, para encurtar o
             // intervalo entre ela e a gravação.
             var fileBytes = fileCryptoServiceV2.Encrypt(json, password);
 
+            // A espera pela versão nova fica fora do lock. A leitura que vale, para a conferência e para o
+            // backup, é a de dentro dele: outra gravação do app pode ter passado na frente.
+            var seen = _latest.MayBeBehind(location) ? WaitForLatest(location, options) : null;
+
             lock (_writeLock)
             {
-                Overwrite(location, fileBytes, profile, password, options ?? SaveOptions.Default);
+                Overwrite(location, fileBytes, profile, password, options, seen);
             }
 
             return VaultContentReader.SignatureOf(fileBytes);
         }
 
+        private LatestContent WaitForLatest(string location, SaveOptions options)
+        {
+            var seen = _latest.Read(
+                location,
+                () => ReadDestination(location, options),
+                content => IsChangedOutside(location, content, options.ExpectedSignature)
+                    || (content.Length == 0 && options.IsNewFile));
+
+            // Já aqui: o provedor pode voltar a entregar a versão velha na leitura seguinte.
+            if (seen.Content is not null && IsChangedOutside(location, seen.Content, options.ExpectedSignature))
+                throw new VaultChangedOutsideException(location);
+
+            return seen;
+        }
+
         // A ordem importa: o backup só acrescenta antes da gravação; o que apaga backup (rajada e
         // retenção) só roda depois de o cofre estar gravado.
-        private void Overwrite(string location, byte[] fileBytes, Profile profile, string password, SaveOptions options)
+        private void Overwrite(
+            string location, byte[] fileBytes, Profile profile, string password, SaveOptions options, LatestContent? seen)
         {
-            var (backup, ownsHistory) = PrepareBackups(location, profile, password, options);
+            var content = ContentToKeep(location, options, seen);
+            var (backup, ownsHistory) = PrepareBackups(location, content, profile, password, options);
 
             try
             {
@@ -147,6 +183,8 @@ namespace GDSB.Infrastructure
 
                 throw;
             }
+
+            _latest.MarkCurrent(location);
 
             // Antes de Written: um backup pode ter em comum só o que a pessoa acabou de mudar.
             var isSameVault = _history.ProofFor(location, profile, password);
@@ -205,13 +243,11 @@ namespace GDSB.Infrastructure
             }
         }
 
-        // Se não der para saber se há um cofre no destino, ou para lê-lo, ou para guardar a cópia, lança, e
-        // o Save para antes de escrever um byte. OwnsHistory diz se os backups próprios do endereço são
-        // comprovadamente deste cofre.
+        // Se não der para guardar a cópia, lança, e o Save para antes de escrever um byte. OwnsHistory diz se
+        // os backups próprios do endereço são comprovadamente deste cofre.
         private (VaultBackupInfo? Backup, bool OwnsHistory) PrepareBackups(
-            string location, Profile profile, string password, SaveOptions options)
+            string location, byte[]? content, Profile profile, string password, SaveOptions options)
         {
-            var content = ContentToKeep(location, options);
             if (content is not null)
             {
                 ClaimHistory(location, profile, password, options);
@@ -231,10 +267,18 @@ namespace GDSB.Infrastructure
             }
         }
 
-        private byte[]? ContentToKeep(string location, SaveOptions options)
+        private byte[]? ReadDestination(string location, SaveOptions options)
         {
             Func<string, byte[]> read = options.ExpectedSignature is null ? fileSystem.ReadAllBytes : ReadAsIO;
-            var content = VaultContentReader.ReadIfPresent(fileSystem, location, options, read);
+            return VaultContentReader.ReadIfPresent(fileSystem, location, options, read);
+        }
+
+        // Null quando não há o que guardar. Se não der para saber se há um cofre no destino, ou para lê-lo,
+        // lança, e nada é gravado.
+        private byte[]? ContentToKeep(string location, SaveOptions options, LatestContent? seen)
+        {
+            var content = ReadDestination(location, options);
+            _latest.EnsureNotBehind(location, seen, content);
 
             // Comprovadamente sem arquivo: não há o que perder, e a pessoa não pode ficar sem salvar.
             if (content is null)

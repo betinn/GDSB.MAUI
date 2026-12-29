@@ -200,6 +200,9 @@ namespace GDSB.MAUI.Platforms.Android.Services
             }
         }
 
+        // Medido no Drive: entrega a última versão que baixou e só busca a nova depois de alguém ler.
+        public bool MayServeStaleContent(string location) => !IsLocalFile(location);
+
         private static bool IsLocalFile(string location) =>
             !IsContentUri(location)
             || global::Android.Net.Uri.Parse(location)?.Authority

@@ -244,7 +244,7 @@ namespace GDSB.MAUI.Services
         {
             lock (_file)
             {
-                if (files.ReadSignature(Location) == Signature
+                if (files.ReadLatestSignature(Location, Signature) == Signature
                     || files.InspectOwnWrite(Location) != OwnWriteState.None)
                     return null;
 

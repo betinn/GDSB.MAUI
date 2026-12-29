@@ -47,14 +47,35 @@ namespace GDSB.Infrastructure.Tests
             NewProfileService(new FileSystemVaultBackupStore(Path.Combine(_base, "outro-aparelho"), () => Now));
 
         public ProfileFileService NewProfileService(IVaultBackupStore store) =>
-            new(new LegacyV1FileDecryptionService(), Crypto, Files, store);
+            new(new LegacyV1FileDecryptionService(), Crypto, Files, store, NewLatestReader());
 
         public VaultCopyService NewCopyService(IVaultBackupStore store) =>
-            new(new LegacyV1FileDecryptionService(), new AesGcmFileCryptoService(), Files, store);
+            new(new LegacyV1FileDecryptionService(), new AesGcmFileCryptoService(), Files, store, NewLatestReader());
 
         public string PathOf(string name = "cofre.gdsbx") => Path.Combine(_base, name);
 
         public void Advance(TimeSpan elapsed) => Now = Now.Add(elapsed);
+
+        // Quanto o app esperou por uma versão nova, no relógio falso.
+        public TimeSpan Waited { get; private set; }
+
+        public Action? DuringWait { get; set; }
+
+        private LatestContentReader NewLatestReader() => new(Files, new HarnessClock(this), elapsed =>
+        {
+            Waited += elapsed;
+            Advance(elapsed);
+            DuringWait?.Invoke();
+        });
+
+        private sealed class HarnessClock(VaultHarness app) : TimeProvider
+        {
+            public override long TimestampFrequency => TimeSpan.TicksPerSecond;
+
+            public override DateTimeOffset GetUtcNow() => app.Now;
+
+            public override long GetTimestamp() => app.Now.Ticks;
+        }
 
         public void Dispose()
         {
@@ -178,6 +199,17 @@ namespace GDSB.Infrastructure.Tests
 
         public string? Unreadable { get; set; }
 
+        // Um lugar de nuvem, que pode entregar a última versão baixada em vez da atual.
+        public string? StalePlace { get; set; }
+
+        // O que as próximas leituras de StalePlace entregam, em ordem. Depois delas, o que está no disco.
+        public Queue<Func<byte[]>> NextReads { get; } = new();
+
+        // Cada leitura de conteúdo, na ordem.
+        public List<string> Reads { get; } = [];
+
+        public bool MayServeStaleContent(string location) => location == StalePlace;
+
         // O que o sistema responde sobre dois endereços; nulo responde como o disco.
         public Func<string, string, bool?>? SameFileAnswer { get; set; }
 
@@ -206,12 +238,20 @@ namespace GDSB.Infrastructure.Tests
             if (ReadError is not null)
                 throw ReadError;
 
+            Reads.Add(location);
+            if (location == StalePlace && NextReads.TryDequeue(out var next))
+                return next();
+
             return location == ShownAsEmpty ? Array.Empty<byte>() : Delivered(location, _disk.ReadAllBytes(PathFor(location)));
         }
 
         public byte[] ReadPrefix(string location, int maxBytes)
         {
             ThrowIfUnreadable(location);
+            Reads.Add(location);
+            if (location == StalePlace && NextReads.TryDequeue(out var next))
+                return next();
+
             return location == ShownAsEmpty
                 ? Array.Empty<byte>()
                 : Delivered(location, _disk.ReadPrefix(PathFor(location), maxBytes));

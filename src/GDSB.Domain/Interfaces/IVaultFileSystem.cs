@@ -34,5 +34,9 @@ namespace GDSB.Domain.Interfaces
         // Dois endereços podem levar ao mesmo arquivo. True: provado que é o mesmo; false: provado que
         // são arquivos diferentes; null: não dá para saber. Nunca lança.
         bool? IsSameFile(string first, string second) => null;
+
+        // True quando a leitura pode entregar uma versão velha sem avisar, como o provedor de nuvem que só
+        // busca a nova depois de alguém ler. Quem vai gravar por cima relê antes. Nunca lança.
+        bool MayServeStaleContent(string location) => false;
     }
 }

@@ -30,6 +30,11 @@ namespace GDSB.Domain.Interfaces
         // IOException se a leitura falhar.
         string ReadSignature(string location);
 
+        // Como ReadSignature, mas só responde knownSignature depois de dar tempo de a versão nova chegar,
+        // num lugar que pode entregar a velha (ver IVaultFileSystem.MayServeStaleContent). Pode levar
+        // segundos: nunca na thread de tela.
+        string ReadLatestSignature(string location, string knownSignature) => ReadSignature(location);
+
         // Guarda como backup a versão que vai sair da tela porque o arquivo mudou por fora, sem ler nem
         // gravar o cofre (ver BackupStoreMode.Replaced). signature é a do conteúdo do arquivo de que
         // profile saiu: a mesma versão, sem alterações, não é guardada duas vezes. Nunca apaga um backup
