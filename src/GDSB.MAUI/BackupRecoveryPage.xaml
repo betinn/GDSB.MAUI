@@ -38,9 +38,9 @@
                            IsVisible="{Binding HasReplacedLabel}" />
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="10" Margin="0,6,0,0">
                         <Button Grid.Column="0" Text="{loc:Tr BackupRecovery_RestoreButton}" Style="{StaticResource SecondaryActionButtonStyle}"
-                                HeightRequest="42"
+                                MinimumHeightRequest="44"
                                 Command="{Binding BeginRestoreCommand}" />
-                        <Button Grid.Column="1" Text="{loc:Tr Common_Delete}" HeightRequest="42"
+                        <Button Grid.Column="1" Text="{loc:Tr Common_Delete}" LineBreakMode="WordWrap"
                                 BackgroundColor="Transparent" TextColor="{StaticResource Danger}"
                                 BorderColor="{StaticResource Danger}" BorderWidth="1"
                                 Command="{Binding PromptDeleteCommand}" />
@@ -132,7 +132,7 @@
                     <Label Text="{loc:Tr BackupRecovery_RestoreModalHint}"
                            TextColor="{StaticResource TextSecondaryDark}" FontSize="13.5" />
                     <Border BackgroundColor="{StaticResource SurfaceDark}" Stroke="{StaticResource BorderDarkBrush}"
-                            StrokeShape="RoundRectangle 12" Padding="14,0" HeightRequest="48">
+                            StrokeShape="RoundRectangle 12" Padding="14,0" MinimumHeightRequest="48">
                         <Entry Text="{Binding RestorePassword}" IsPassword="True"
                                Placeholder="{loc:Tr BackupRecovery_RestorePasswordPlaceholder}"
                                TextColor="{StaticResource TextPrimaryDark}" PlaceholderColor="{StaticResource TextMutedDark}"
@@ -152,7 +152,7 @@
                         <Button Grid.Column="0" Text="{loc:Tr Common_Cancel}" Style="{StaticResource SecondaryActionButtonStyle}"
                                 Command="{Binding CancelRestoreCommand}" IsEnabled="{Binding CanInteract}" />
                         <Button Grid.Column="1" Text="{loc:Tr BackupRecovery_RestoreButton}" Style="{StaticResource PrimaryActionButtonStyle}"
-                                HeightRequest="46" Command="{Binding ConfirmRestoreCommand}" IsEnabled="{Binding CanInteract}" />
+                                MinimumHeightRequest="46" Command="{Binding ConfirmRestoreCommand}" IsEnabled="{Binding CanInteract}" />
                     </Grid>
                 </VerticalStackLayout>
             </Border>
@@ -173,7 +173,7 @@
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="10" Margin="0,6,0,0">
                         <Button Grid.Column="0" Text="{loc:Tr Common_Cancel}" Style="{StaticResource SecondaryActionButtonStyle}"
                                 Command="{Binding CancelDeleteCommand}" IsEnabled="{Binding CanInteract}" />
-                        <Button Grid.Column="1" Text="{loc:Tr Common_Delete}" HeightRequest="46"
+                        <Button Grid.Column="1" Text="{loc:Tr Common_Delete}" MinimumHeightRequest="46" LineBreakMode="WordWrap"
                                 BackgroundColor="{StaticResource Danger}" TextColor="{StaticResource White}"
                                 Command="{Binding ConfirmDeleteCommand}" IsEnabled="{Binding CanInteract}" />
                     </Grid>
@@ -193,7 +193,7 @@
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="10" Margin="0,6,0,0">
                         <Button Grid.Column="0" Text="{loc:Tr Common_Cancel}" Style="{StaticResource SecondaryActionButtonStyle}"
                                 Command="{Binding CancelDeleteAllCommand}" IsEnabled="{Binding CanInteract}" />
-                        <Button Grid.Column="1" Text="{loc:Tr BackupRecovery_DeleteAllConfirmButton}" HeightRequest="46"
+                        <Button Grid.Column="1" Text="{loc:Tr BackupRecovery_DeleteAllConfirmButton}" MinimumHeightRequest="46" LineBreakMode="WordWrap"
                                 BackgroundColor="{StaticResource Danger}" TextColor="{StaticResource White}"
                                 Command="{Binding ConfirmDeleteAllCommand}" IsEnabled="{Binding CanInteract}" />
                     </Grid>

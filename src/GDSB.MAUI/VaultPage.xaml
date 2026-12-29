@@ -102,11 +102,11 @@
                         </Grid>
                         <Grid ColumnDefinitions="*,*" ColumnSpacing="8"
                               InputTransparent="True" CascadeInputTransparent="False">
-                            <Button Grid.Column="0" Text="{loc:Tr Vault_CopyUserButton}" FontSize="12.5" HeightRequest="36"
+                            <Button Grid.Column="0" Text="{loc:Tr Vault_CopyUserButton}" FontSize="12.5" LineBreakMode="WordWrap"
                                     BackgroundColor="{StaticResource SurfaceDark}" TextColor="{StaticResource TextPrimaryDark}"
                                     IsVisible="{Binding HasUser}"
                                     Command="{Binding CopyUserCommand}" />
-                            <Button Grid.Column="1" Text="{loc:Tr Vault_CopyPasswordButton}" FontSize="12.5" HeightRequest="36"
+                            <Button Grid.Column="1" Text="{loc:Tr Vault_CopyPasswordButton}" FontSize="12.5" LineBreakMode="WordWrap"
                                     BackgroundColor="{StaticResource SurfaceDark}" TextColor="{StaticResource TextPrimaryDark}"
                                     IsVisible="{Binding HasPass}"
                                     Command="{Binding CopyPasswordCommand}">
@@ -193,22 +193,23 @@
                 </Grid>
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" IsVisible="{Binding IsVaultListVisible}">
                     <Border Grid.Column="0" BackgroundColor="{StaticResource SurfaceCardDark}" Stroke="{StaticResource BorderDarkBrush}"
-                            StrokeShape="RoundRectangle 12" Padding="14,0" HeightRequest="44">
+                            StrokeShape="RoundRectangle 12" Padding="14,0" MinimumHeightRequest="44">
                         <Grid ColumnDefinitions="*,Auto">
+                            <!-- Mínimos menores que os 44 dos estilos: com a borda, 44 de conteúdo passaria da altura do campo. -->
                             <Entry x:Name="CompactSearchEntry" Grid.Column="0" Placeholder="{loc:Tr Vault_SearchPlaceholder}" Text="{Binding SearchText}"
                                    TextColor="{StaticResource TextPrimaryDark}" PlaceholderColor="{StaticResource TextMutedDark}"
-                                   BackgroundColor="Transparent" VerticalOptions="Center" />
+                                   BackgroundColor="Transparent" VerticalOptions="Center" MinimumHeightRequest="42" />
                             <!-- Só aparece com texto digitado: sem isto era preciso apagar letra por letra
                                  pelo teclado pra limpar a busca. -->
                             <Button Grid.Column="1" Text="&#10005;" IsVisible="{Binding HasSearchText}"
                                     Command="{Binding ClearSearchCommand}"
                                     SemanticProperties.Description="{loc:Tr Vault_ClearSearchDescription}"
                                     BackgroundColor="Transparent" TextColor="{StaticResource TextSecondaryDark}"
-                                    WidthRequest="30" HeightRequest="30" Padding="0" FontSize="12"
+                                    WidthRequest="30" MinimumHeightRequest="42" Padding="0" FontSize="12"
                                     VerticalOptions="Center" />
                         </Grid>
                     </Border>
-                    <Button Grid.Column="1" Text="&#43;" FontSize="20" WidthRequest="44" HeightRequest="44" Padding="0"
+                    <Button Grid.Column="1" Text="&#43;" FontSize="20" WidthRequest="44" HeightRequest="44" MinimumHeightRequest="44" Padding="0"
                             Style="{StaticResource PrimaryActionButtonStyle}"
                             Command="{Binding AddNewItemCommand}"
                             SemanticProperties.Description="{loc:Tr Vault_NewItemTitle}" />
@@ -283,20 +284,20 @@
                     </Grid>
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" IsVisible="{Binding IsVaultListVisible}">
                         <Border Grid.Column="0" BackgroundColor="{StaticResource SurfaceCardDark}" Stroke="{StaticResource BorderDarkBrush}"
-                                StrokeShape="RoundRectangle 12" Padding="14,0" HeightRequest="42">
+                                StrokeShape="RoundRectangle 12" Padding="14,0" MinimumHeightRequest="42" VerticalOptions="Center">
                             <Grid ColumnDefinitions="*,Auto">
                                 <Entry x:Name="WideSearchEntry" Grid.Column="0" Placeholder="{loc:Tr Vault_SearchPlaceholder}" Text="{Binding SearchText}"
                                        TextColor="{StaticResource TextPrimaryDark}" PlaceholderColor="{StaticResource TextMutedDark}"
-                                       BackgroundColor="Transparent" VerticalOptions="Center" />
+                                       BackgroundColor="Transparent" VerticalOptions="Center" MinimumHeightRequest="40" />
                                 <Button Grid.Column="1" Text="&#10005;" IsVisible="{Binding HasSearchText}"
                                         Command="{Binding ClearSearchCommand}"
                                         SemanticProperties.Description="{loc:Tr Vault_ClearSearchDescription}"
                                         BackgroundColor="Transparent" TextColor="{StaticResource TextSecondaryDark}"
-                                        WidthRequest="28" HeightRequest="28" Padding="0" FontSize="11"
+                                        WidthRequest="28" MinimumHeightRequest="40" Padding="0" FontSize="11"
                                         VerticalOptions="Center" />
                             </Grid>
                         </Border>
-                        <Button Grid.Column="1" Text="&#43;" FontSize="18" WidthRequest="42" HeightRequest="42" Padding="0"
+                        <Button Grid.Column="1" Text="&#43;" FontSize="18" WidthRequest="42" HeightRequest="42" MinimumHeightRequest="44" Padding="0"
                                 Style="{StaticResource PrimaryActionButtonStyle}"
                                 Command="{Binding AddNewItemCommand}"
                                 SemanticProperties.Description="{loc:Tr Vault_NewItemTitle}" />

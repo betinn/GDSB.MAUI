@@ -230,6 +230,17 @@ antigo. **Nunca abrir, mover ou gravar um cofre real do dono**: teste usa cofre 
 - No Android, o mesmo arquivo tem dois endereços: Downloads devolve `raw:/storage/...` ao criar e `msf:<id>` ao
   escolher. Comparar endereço não prova nada; use `IVaultFileSystem.IsSameFile` (true, false ou `null` = não se
   sabe). O `false` só vale entre provedores locais, porque a nuvem pode abrir dois caches do mesmo documento.
+- **O Google Drive no Android serve a última versão baixada** e só busca a nova uns 2 s depois de alguém ler, sem
+  avisar. Conferir "mudou lá fora?" com uma leitura só dá falso "não mudou" e grava por cima do outro aparelho. Quem
+  decide antes de gravar usa `ReadLatestSignature` / `LatestContentReader`, que relê por até 3 s. Limites que ficam:
+  - mudança que chega nos 10 s seguintes a uma conferência, ou que o Drive leva mais de 3 s para buscar;
+  - os dois lados editados com o tablet sem conexão: o Drive sobe a versão do tablet, e a outra só fica no histórico
+    de versões do Drive;
+  - `VaultCopyService.PutBack` pode devolver o conteúdo anterior por cima de uma gravação simultânea de outro aparelho.
+- O teclado da Samsung ignora `IS_SENSITIVE` e continua sugerindo a senha depois de `ClearPrimaryClip` ou de um texto
+  vazio. A limpeza grava antes um espaço; não remova por parecer redundante.
+- Botão, chip e campo com texto usam `MinimumHeightRequest`, nunca `HeightRequest`: com a fonte do sistema grande o
+  texto era cortado. O mínimo do estilo vence um `HeightRequest` menor.
 - Limite conhecido: os backups são guardados por endereço, então o mesmo arquivo aberto por `raw:` e por `msf:`
   aparece com duas listas em "Recuperar de um backup".
 - No Android, `Dispose` de objeto Java não chama `close()`: descritor de arquivo se fecha com `Close()`.

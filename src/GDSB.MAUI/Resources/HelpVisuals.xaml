@@ -52,9 +52,9 @@
                            TextColor="{StaticResource TextPrimaryDark}" />
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
                         <Button Grid.Column="0" Text="{loc:Tr SaveAsNewFile_DeclineButton}" Style="{StaticResource SecondaryActionButtonStyle}"
-                                FontSize="12" HeightRequest="40" />
+                                FontSize="12" MinimumHeightRequest="44" />
                         <Button Grid.Column="1" Text="{loc:Tr HelpVisual_SaveAsNewFileShortButton}" Style="{StaticResource PrimaryActionButtonStyle}"
-                                FontSize="12" HeightRequest="40" />
+                                FontSize="12" MinimumHeightRequest="44" />
                     </Grid>
                 </VerticalStackLayout>
             </Border>
@@ -180,7 +180,7 @@
     <DataTemplate x:Key="HelpVisual.RestoreButton">
         <Grid InputTransparent="True" Padding="0,0,0,18" HorizontalOptions="Start">
             <Button Text="{loc:Tr BackupRecovery_RestoreButton}" Style="{StaticResource SecondaryActionButtonStyle}"
-                    WidthRequest="150" HeightRequest="42" VerticalOptions="Start" />
+                    WidthRequest="150" MinimumHeightRequest="44" VerticalOptions="Start" />
             <views:TapHintView HorizontalOptions="Start" VerticalOptions="Start" Margin="58,14,0,0" />
         </Grid>
     </DataTemplate>

@@ -62,8 +62,7 @@
         </CollectionView>
 
         <Button Grid.Row="2" Text="{loc:Tr Trash_EmptyButton}" Style="{StaticResource SecondaryActionButtonStyle}"
-                TextColor="{StaticResource Danger}" BorderWidth="0" HeightRequest="-1" MinimumHeightRequest="46"
-                Padding="14,10" LineBreakMode="WordWrap" Command="{Binding EmptyTrashCommand}" />
+                TextColor="{StaticResource Danger}" BorderWidth="0" Command="{Binding EmptyTrashCommand}" />
 
     </Grid>
 </ContentView>
