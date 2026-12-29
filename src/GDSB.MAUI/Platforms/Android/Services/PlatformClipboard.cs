@@ -52,6 +52,11 @@ namespace GDSB.MAUI.Platforms.Android.Services
         public Task ClearAsync()
         {
             var manager = GetManager();
+
+            // O teclado da Samsung ignora IS_SENSITIVE e continua sugerindo a senha depois do
+            // ClearPrimaryClip, e também depois de um texto vazio: só outro texto a tira de lá.
+            manager.PrimaryClip = ClipData.NewPlainText("GDSB", " ");
+
             if (OperatingSystem.IsAndroidVersionAtLeast(28))
                 manager.ClearPrimaryClip();
             else

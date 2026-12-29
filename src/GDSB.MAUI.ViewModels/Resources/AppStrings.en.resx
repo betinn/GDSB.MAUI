@@ -296,7 +296,7 @@
     <value>Android only.</value>
   </data>
   <data name="Protections_SensitiveCopyLabel" xml:space="preserve">
-    <value>A copied password doesn't show up in keyboard suggestions.</value>
+    <value>The app asks the keyboard not to show a copied password. Some, like Samsung's, still show it until it is cleared.</value>
   </data>
   <data name="Protections_ClipboardHistoryLabel" xml:space="preserve">
     <value>A copied password stays out of Windows clipboard history and sync.</value>

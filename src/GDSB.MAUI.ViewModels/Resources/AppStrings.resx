@@ -355,7 +355,7 @@
     <value>Só no Android.</value>
   </data>
   <data name="Protections_SensitiveCopyLabel" xml:space="preserve">
-    <value>A senha copiada não aparece nas sugestões do teclado.</value>
+    <value>O app pede ao teclado para não mostrar a senha copiada. Alguns, como o da Samsung, mostram mesmo assim até ela ser apagada.</value>
   </data>
   <data name="Protections_ClipboardHistoryLabel" xml:space="preserve">
     <value>A senha copiada fica fora do histórico e da sincronização do Windows.</value>
