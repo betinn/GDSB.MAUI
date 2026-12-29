@@ -5,10 +5,10 @@ namespace GDSB.Domain.Entities
         // Gravada, relida, igual ao que se gravou e abrindo com a senha.
         Copied,
 
-        // O destino já tinha exatamente o que a última cópia gravou nele: nada foi gravado.
+        // O destino é outro arquivo e já tinha exatamente este cofre: nada foi gravado.
         AlreadyUpToDate,
 
-        // O destino tem o mesmo conteúdo, mas não foi o app que o gravou ali: pode ser o próprio cofre
+        // O destino tem o mesmo conteúdo, e nada prova que seja outro arquivo: pode ser o próprio cofre
         // por outro endereço, e então não existe cópia nenhuma. Nada foi gravado nem registrado.
         MayBeTheVaultItself,
 

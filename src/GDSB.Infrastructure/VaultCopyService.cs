@@ -24,6 +24,12 @@ namespace GDSB.Infrastructure
             if (IsSameLocation(sourceLocation, destinationLocation))
                 return Refused(VaultCopyStatus.SameAsSource);
 
+            // O mesmo arquivo pode ter dois endereços. Só recusa aqui o que o sistema prova; sem prova, quem
+            // protege o cofre é a comparação de conteúdo abaixo.
+            var isSameFile = IsSameFile(sourceLocation, destinationLocation);
+            if (isSameFile == true)
+                return Refused(VaultCopyStatus.SameAsSource);
+
             byte[] sourceBytes;
             try
             {
@@ -61,7 +67,7 @@ namespace GDSB.Infrastructure
             if (previous is not null
                 && (previous.AsSpan().SequenceEqual(payload) || previous.AsSpan().SequenceEqual(sourceBytes)))
             {
-                return Refused(IsKnownCopy(destinationLocation, sourceLocation, previous)
+                return Refused(isSameFile == false || IsKnownCopy(destinationLocation, sourceLocation, previous)
                     ? VaultCopyStatus.AlreadyUpToDate
                     : VaultCopyStatus.MayBeTheVaultItself);
             }
@@ -107,6 +113,10 @@ namespace GDSB.Infrastructure
 
         private bool MayBeTheVaultItself(string location, string openVault, byte[] content)
         {
+            // Antes do conteúdo: o cofre pode ser regravado, ou deixar de ser lido, entre uma leitura e outra.
+            if (IsSameFile(location, openVault) is { } isSameFile)
+                return isSameFile;
+
             try
             {
                 return ReadWithinLimit(openVault).AsSpan().SequenceEqual(content) && !IsKnownCopy(location, openVault, content);
@@ -219,6 +229,19 @@ namespace GDSB.Infrastructure
                 destination, version.Nome, previous, kind, BackupStoreMode.Keep, copy.SourceLocation);
 
             return (backup, BackupRetentionPolicy.From(version.Settings));
+        }
+
+        // Uma consulta que falha vale como "não dá para saber": não derruba a cópia nem o teste.
+        private bool? IsSameFile(string first, string second)
+        {
+            try
+            {
+                return fileSystem.IsSameFile(first, second);
+            }
+            catch (Exception)
+            {
+                return null;
+            }
         }
 
         // Sem conseguir consultar o registro, a resposta é a que não promete uma cópia.

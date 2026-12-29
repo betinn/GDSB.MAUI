@@ -178,6 +178,12 @@ namespace GDSB.Infrastructure.Tests
 
         public string? Unreadable { get; set; }
 
+        // O que o sistema responde sobre dois endereços; nulo responde como o disco.
+        public Func<string, string, bool?>? SameFileAnswer { get; set; }
+
+        public bool? IsSameFile(string first, string second) =>
+            SameFileAnswer is { } answer ? answer(first, second) : _disk.IsSameFile(first, second);
+
         public bool Exists(string location)
         {
             ThrowIfUnreadable(location);

@@ -13,6 +13,9 @@ namespace GDSB.MAUI.Platforms.Android.Services
         // Valor de DocumentsContract.Document.COLUMN_LAST_MODIFIED (milissegundos desde 1970).
         private const string LastModifiedColumn = "last_modified";
 
+        // Cada arquivo aberto pelo app aparece aqui como um link para o caminho real.
+        private const string OpenDescriptorsFolder = "/proc/self/fd/";
+
         private static readonly LocalFileSystem LocalFiles = new();
 
         // False faz o ProfileFileService gravar sem backup, então só sai daqui com prova de que não há
@@ -172,6 +175,62 @@ namespace GDSB.MAUI.Platforms.Android.Services
             {
                 // Há provedor que recusa a coluna na consulta: a data é só informativa.
                 return null;
+            }
+        }
+
+        // O mesmo arquivo de Downloads tem um endereço quando é criado (raw:/storage/...) e outro quando é
+        // escolhido (msf:123): só o arquivo que cada endereço abre diz se é o mesmo.
+        public bool? IsSameFile(string first, string second)
+        {
+            try
+            {
+                if (string.Equals(first, second, StringComparison.Ordinal))
+                    return true;
+
+                if (!IsContentUri(first) && !IsContentUri(second))
+                    return LocalFiles.IsSameFile(first, second);
+
+                return SharedStoragePath.AreSame(
+                    ResolveRealPath(first), ResolveRealPath(second), IsLocalFile(first) && IsLocalFile(second));
+            }
+            catch (Exception)
+            {
+                // Endereço que não abre não prova nada, nem que é o mesmo arquivo nem que é outro.
+                return null;
+            }
+        }
+
+        private static bool IsLocalFile(string location) =>
+            !IsContentUri(location)
+            || global::Android.Net.Uri.Parse(location)?.Authority
+                is CopyDestinationDescriber.ExternalStorageAuthority
+                or CopyDestinationDescriber.DownloadsAuthority
+                or CopyDestinationDescriber.MediaAuthority;
+
+        // Sempre "r": aqui o endereço pode ser o do próprio cofre, e abrir para gravar poderia truncá-lo.
+        private static string? ResolveRealPath(string location)
+        {
+            if (!IsContentUri(location))
+                return Path.GetFullPath(location);
+
+            var resolver = global::Android.App.Application.Context.ContentResolver;
+            var uri = global::Android.Net.Uri.Parse(location);
+            if (uri is null)
+                return null;
+
+            using var descriptor = resolver?.OpenFileDescriptor(uri, "r");
+            if (descriptor is null)
+                return null;
+
+            try
+            {
+                return global::Android.Systems.Os.Readlink($"{OpenDescriptorsFolder}{descriptor.Fd}");
+            }
+            finally
+            {
+                // O Dispose só solta a referência ao objeto Java: sem o Close, o arquivo do cofre
+                // ficaria aberto até o coletor passar.
+                descriptor.Close();
             }
         }
 

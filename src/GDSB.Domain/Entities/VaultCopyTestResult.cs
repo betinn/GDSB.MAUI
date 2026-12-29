@@ -14,8 +14,8 @@ namespace GDSB.Domain.Entities
     }
 
     // VaultName, ItemCount e MayBeTheVaultItself só têm valor quando Status é Opened; Kind é nulo quando não
-    // deu para ler. MayBeTheVaultItself: o conteúdo é igual ao do cofre aberto, e não há registro de que o
-    // app tenha posto uma cópia ali.
+    // deu para ler. MayBeTheVaultItself: o sistema prova que é o cofre aberto, ou o conteúdo é igual ao dele
+    // e nada prova que seja outro arquivo nem que o app tenha posto uma cópia ali.
     public sealed record VaultCopyTestResult(
         VaultCopyTestStatus Status,
         VaultFileKind? Kind = null,

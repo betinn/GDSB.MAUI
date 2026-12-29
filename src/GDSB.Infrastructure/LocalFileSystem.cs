@@ -62,6 +62,21 @@ namespace GDSB.Infrastructure
 
         public void WriteAllBytes(string location, byte[] data) => File.WriteAllBytes(location, data);
 
+        // Caminhos diferentes não provam nada: junção, unidade mapeada ou link levam ao mesmo arquivo.
+        public bool? IsSameFile(string first, string second)
+        {
+            try
+            {
+                return string.Equals(Path.GetFullPath(first), Path.GetFullPath(second), StringComparison.OrdinalIgnoreCase)
+                    ? true
+                    : null;
+            }
+            catch (Exception)
+            {
+                return null;
+            }
+        }
+
         // O buffer cresce com o que de fato chega: pedir um teto alto para um arquivo pequeno não
         // aloca o teto.
         public static byte[] ReadUpTo(Stream stream, int maxBytes)

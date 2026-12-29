@@ -10,9 +10,9 @@ namespace GDSB.MAUI.Platforms.Android.Services
     // Diz para onde a cópia foi, pelo provedor do Storage Access Framework que atende a Uri.
     public sealed class CopyDestinationDescriber : ICopyDestinationDescriber
     {
-        private const string ExternalStorageAuthority = "com.android.externalstorage.documents";
-        private const string DownloadsAuthority = "com.android.providers.downloads.documents";
-        private const string MediaAuthority = "com.android.providers.media.documents";
+        internal const string ExternalStorageAuthority = "com.android.externalstorage.documents";
+        internal const string DownloadsAuthority = "com.android.providers.downloads.documents";
+        internal const string MediaAuthority = "com.android.providers.media.documents";
 
         public CopyDestination Describe(string location)
         {

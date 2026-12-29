@@ -770,5 +770,171 @@ namespace GDSB.Infrastructure.Tests
             Assert.Equal(VaultCopyTestStatus.Opened, result.Status);
             Assert.False(result.MayBeTheVaultItself);
         }
+
+        public enum SystemAnswer
+        {
+            SameFile,
+            DifferentFiles,
+            Unknown,
+            Fails,
+        }
+
+        private void SystemAnswers(SystemAnswer answer) =>
+            _app.Files.SameFileAnswer = (_, _) => answer switch
+            {
+                SystemAnswer.SameFile => true,
+                SystemAnswer.DifferentFiles => false,
+                SystemAnswer.Unknown => null,
+                _ => throw new InvalidOperationException("o sistema não respondeu"),
+            };
+
+        // O Android dá um endereço ao criar a cópia e outro ao escolhê-la: o registro não a reconhece.
+        [Theory]
+        [InlineData(SystemAnswer.SameFile, true)]
+        [InlineData(SystemAnswer.DifferentFiles, false)]
+        [InlineData(SystemAnswer.Unknown, true)]
+        [InlineData(SystemAnswer.Fails, true)]
+        public void TestingACopyUnderAnotherAddress_FollowsWhatTheSystemSays(SystemAnswer answer, bool expected)
+        {
+            const string PickedAddress = "content://downloads/document/msf:1000284429";
+            _app.CreateVault(_source);
+            Assert.Equal(VaultCopyStatus.Copied, Copy().Status);
+            _app.Files.Alias = (PickedAddress, _destination);
+            SystemAnswers(answer);
+
+            var result = _app.Copies.Test(PickedAddress, VaultUnlockCode, _source);
+
+            Assert.Equal(VaultCopyTestStatus.Opened, result.Status);
+            Assert.Equal(expected, result.MayBeTheVaultItself);
+        }
+
+        [Theory]
+        [InlineData(SystemAnswer.SameFile, true)]
+        [InlineData(SystemAnswer.DifferentFiles, false)]
+        [InlineData(SystemAnswer.Unknown, false)]
+        [InlineData(SystemAnswer.Fails, false)]
+        public void TestingAKnownCopy_OnlyWarnsWhenTheSystemProvesItIsTheVault(SystemAnswer answer, bool expected)
+        {
+            _app.CreateVault(_source);
+            Assert.Equal(VaultCopyStatus.Copied, Copy().Status);
+            SystemAnswers(answer);
+
+            var result = _app.Copies.Test(_destination, VaultUnlockCode, _source);
+
+            Assert.Equal(VaultCopyTestStatus.Opened, result.Status);
+            Assert.Equal(expected, result.MayBeTheVaultItself);
+        }
+
+        [Theory]
+        [InlineData(SystemAnswer.DifferentFiles)]
+        [InlineData(SystemAnswer.Unknown)]
+        public void TestingOtherContent_DoesNotWarnWithoutProofThatItIsTheVault(SystemAnswer answer)
+        {
+            _app.CreateVault(_source);
+            _app.CreateVault(_destination);
+            SystemAnswers(answer);
+
+            var result = _app.Copies.Test(_destination, VaultUnlockCode, _source);
+
+            Assert.Equal(VaultCopyTestStatus.Opened, result.Status);
+            Assert.False(result.MayBeTheVaultItself);
+        }
+
+        // Um sincronizador pode regravar o cofre, ou tirá-lo do alcance, entre as duas leituras.
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void TestingTheVaultItself_WarnsEvenWhenItsContentCannotBeCompared(bool openVaultIsUnreadable)
+        {
+            _app.CreateVault(_source);
+            _app.CreateVault(_destination);
+            _app.Files.Unreadable = openVaultIsUnreadable ? _source : null;
+            SystemAnswers(SystemAnswer.SameFile);
+
+            var result = _app.Copies.Test(_destination, VaultUnlockCode, _source);
+
+            Assert.Equal(VaultCopyTestStatus.Opened, result.Status);
+            Assert.True(result.MayBeTheVaultItself);
+        }
+
+        // Um provedor que entrega o destino vazio engana a comparação de conteúdo: aí só saber que é o
+        // mesmo arquivo impede a gravação sobre o cofre.
+        [Theory]
+        [InlineData(false, false)]
+        [InlineData(true, false)]
+        [InlineData(false, true)]
+        public void CopyingOntoTheVaultUnderAnotherAddress_IsRefusedBeforeAnythingIsWritten(bool oldFormat, bool shownAsEmpty)
+        {
+            if (oldFormat)
+                _app.CreateOldVault(_source);
+            else
+                _app.CreateVault(_source);
+            var vault = File.ReadAllBytes(_source);
+            var writes = _app.Files.Writes;
+            _app.Files.Alias = (_destination, _source);
+            _app.Files.HidesSizes = shownAsEmpty;
+            _app.Files.ShownAsEmpty = shownAsEmpty ? _destination : null;
+            SystemAnswers(SystemAnswer.SameFile);
+
+            AssertResult(VaultCopyStatus.SameAsSource, VaultCopyDestinationState.Untouched, Copy());
+
+            Assert.Equal(writes, _app.Files.Writes);
+            Assert.Equal(vault, File.ReadAllBytes(_source));
+            Assert.Empty(_app.Store.List());
+        }
+
+        [Theory]
+        [InlineData(SystemAnswer.SameFile, VaultCopyStatus.SameAsSource)]
+        [InlineData(SystemAnswer.DifferentFiles, VaultCopyStatus.AlreadyUpToDate)]
+        [InlineData(SystemAnswer.Unknown, VaultCopyStatus.MayBeTheVaultItself)]
+        [InlineData(SystemAnswer.Fails, VaultCopyStatus.MayBeTheVaultItself)]
+        public void CopyingOverAnIdenticalUnknownFile_FollowsWhatTheSystemSays(SystemAnswer answer, VaultCopyStatus expected)
+        {
+            _app.CreateVault(_source);
+            File.Copy(_source, _destination);
+            var vault = File.ReadAllBytes(_source);
+            var writes = _app.Files.Writes;
+            SystemAnswers(answer);
+
+            AssertResult(expected, VaultCopyDestinationState.Untouched, Copy());
+
+            Assert.Equal(writes, _app.Files.Writes);
+            Assert.Equal(vault, File.ReadAllBytes(_source));
+            Assert.Equal(vault, File.ReadAllBytes(_destination));
+        }
+
+        [Theory]
+        [InlineData(SystemAnswer.DifferentFiles)]
+        [InlineData(SystemAnswer.Unknown)]
+        [InlineData(SystemAnswer.Fails)]
+        public void WithoutProofThatItIsTheVault_TheCopyIsMade(SystemAnswer answer)
+        {
+            _app.CreateVault(_source);
+            var vault = File.ReadAllBytes(_source);
+            SystemAnswers(answer);
+
+            AssertResult(VaultCopyStatus.Copied, VaultCopyDestinationState.Written, Copy());
+            AssertResult(VaultCopyStatus.AlreadyUpToDate, VaultCopyDestinationState.Untouched, Copy());
+
+            Assert.Equal(vault, File.ReadAllBytes(_source));
+            Assert.Equal(vault, File.ReadAllBytes(_destination));
+        }
+
+        [Theory]
+        [InlineData("cofre.gdsbx", true)]
+        [InlineData("COFRE.GDSBX", true)]
+        [InlineData("./cofre.gdsbx", true)]
+        [InlineData("copia.gdsbx", null)]
+        public void LocalFileSystem_OnlyProvesThatEqualPathsAreTheSameFile(string name, bool? expected)
+        {
+            var disk = new LocalFileSystem();
+            var other = $"{Path.GetDirectoryName(_source)}/{name}";
+
+            Assert.Equal(expected, disk.IsSameFile(_source, other));
+            Assert.Equal(expected, disk.IsSameFile(other, _source));
+            Assert.Null(disk.IsSameFile(_source, string.Empty));
+            Assert.Null(disk.IsSameFile(null!, _source));
+            Assert.Null(disk.IsSameFile(_source, "cofre\0.gdsbx"));
+        }
     }
 }

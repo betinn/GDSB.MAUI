@@ -30,5 +30,9 @@ namespace GDSB.Domain.Interfaces
         byte[] ReadPrefix(string location, int maxBytes);
 
         void WriteAllBytes(string location, byte[] data);
+
+        // Dois endereços podem levar ao mesmo arquivo. True: provado que é o mesmo; false: provado que
+        // são arquivos diferentes; null: não dá para saber. Nunca lança.
+        bool? IsSameFile(string first, string second) => null;
     }
 }

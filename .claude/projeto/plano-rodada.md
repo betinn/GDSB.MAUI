@@ -27,13 +27,17 @@ para PR cuja base é `seis-propostas/**`.
 
 | # | Fase | Proposta | Status | PR |
 |---|------|----------|--------|-----|
-| 1 | Abrir cofre com qualquer MIME, por seletor e por "Abrir com" | correção | ✅ aberto | [betinn/GDSB.MAUI#39](https://github.com/betinn/GDSB.MAUI/pull/39) |
-| 2 | Lista que abre, mostra e acha | M1 | ✅ aberto | [betinn/GDSB.MAUI#40](https://github.com/betinn/GDSB.MAUI/pull/40) |
-| 3 | Editor que ajuda e não perde trabalho | M2 | ✅ aberto | [betinn/GDSB.MAUI#41](https://github.com/betinn/GDSB.MAUI/pull/41) |
-| 4 | Bloqueio de verdade | M4 | ✅ aberto | [betinn/GDSB.MAUI#42](https://github.com/betinn/GDSB.MAUI/pull/42) |
-| 5 | Cópia que sobrevive ao aparelho | M5 | ✅ aberto | [betinn/GDSB.MAUI#43](https://github.com/betinn/GDSB.MAUI/pull/43) |
-| 6 | Avisar antes de sobrescrever | N4 | ✅ aberto | [betinn/GDSB.MAUI#44](https://github.com/betinn/GDSB.MAUI/pull/44) |
-| 7 | Excluir com volta (lixeira) | M3 | ✅ aberto | [betinn/GDSB.MAUI#45](https://github.com/betinn/GDSB.MAUI/pull/45) |
+| 1 | Abrir cofre com qualquer MIME, por seletor e por "Abrir com" | correção | ✅ no #46 | [betinn/GDSB.MAUI#39](https://github.com/betinn/GDSB.MAUI/pull/39) (fechado) |
+| 2 | Lista que abre, mostra e acha | M1 | ✅ no #46 | [betinn/GDSB.MAUI#40](https://github.com/betinn/GDSB.MAUI/pull/40) (fechado) |
+| 3 | Editor que ajuda e não perde trabalho | M2 | ✅ no #46 | [betinn/GDSB.MAUI#41](https://github.com/betinn/GDSB.MAUI/pull/41) (fechado) |
+| 4 | Bloqueio de verdade | M4 | ✅ no #46 | [betinn/GDSB.MAUI#42](https://github.com/betinn/GDSB.MAUI/pull/42) (fechado) |
+| 5 | Cópia que sobrevive ao aparelho | M5 | ✅ no #46 | [betinn/GDSB.MAUI#43](https://github.com/betinn/GDSB.MAUI/pull/43) (fechado) |
+| 6 | Avisar antes de sobrescrever | N4 | ✅ no #46 | [betinn/GDSB.MAUI#44](https://github.com/betinn/GDSB.MAUI/pull/44) (fechado) |
+| 7 | Excluir com volta (lixeira) | M3 | ✅ no #46 | [betinn/GDSB.MAUI#45](https://github.com/betinn/GDSB.MAUI/pull/45) (fechado) |
+
+Tudo sai na mesma versão, então o dono pediu um PR só:
+[betinn/GDSB.MAUI#46](https://github.com/betinn/GDSB.MAUI/pull/46), contra a `main`. Os sete ficaram fechados sem merge, com o
+detalhe e as revisões de cada parte.
 
 ### Regra acima de todas
 
@@ -213,7 +217,8 @@ antigo. **Nunca abrir, mover ou gravar um cofre real do dono**: teste usa cofre 
 - `Clipboard` só funciona na thread de tela no Windows. Fora dela falha, e em tarefa sem espera o
   erro some.
 - Nesta máquina (Windows do dono) `net10.0-android` **compila**; o emulador não sobe (falta driver de
-  hipervisor). Tudo que é runtime de Android vai para o roteiro manual, dito como não testado.
+  hipervisor). Runtime de Android só com aparelho por USB, com `-p:ApplicationId=gdsb.app.teste` para não tocar no
+  app do dono; sem aparelho, vai para o roteiro manual, dito como não testado.
 - `[RelayCommand]` com parâmetro vindo do XAML recebe `string`.
 - Com fases sobrepostas no mesmo diretório, contar teste do PR ali mente: monte a árvore só com os
   arquivos do PR num worktree e rode lá.
@@ -222,6 +227,15 @@ antigo. **Nunca abrir, mover ou gravar um cofre real do dono**: teste usa cofre 
   singleton em ViewModel vaza. Quem assina é a página, em `OnAppearing`/`OnDisappearing`.
 - O teclado virtual do Android não passa por `OnUserInteraction` nem `DispatchKeyEvent`.
 - App em segundo plano no Android 10+ **não lê** a área de transferência, mas escreve.
+- No Android, o mesmo arquivo tem dois endereços: Downloads devolve `raw:/storage/...` ao criar e `msf:<id>` ao
+  escolher. Comparar endereço não prova nada; use `IVaultFileSystem.IsSameFile` (true, false ou `null` = não se
+  sabe). O `false` só vale entre provedores locais, porque a nuvem pode abrir dois caches do mesmo documento.
+- Limite conhecido: os backups são guardados por endereço, então o mesmo arquivo aberto por `raw:` e por `msf:`
+  aparece com duas listas em "Recuperar de um backup".
+- No Android, `Dispose` de objeto Java não chama `close()`: descritor de arquivo se fecha com `Close()`.
+- No Android, `ScrollView` preenchendo um cartão centralizado estica o cartão até o fim da tela.
+- Digitar no seletor de salvar o nome de um arquivo que já existe cria "nome (1)"; tocar no arquivo e confirmar
+  "Substituir" entrega o próprio arquivo ao app.
 
 ## Rodada 4 — app multilíngue (pt-BR padrão + inglês) — **concluída**
 

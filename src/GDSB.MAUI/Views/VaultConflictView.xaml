@@ -24,7 +24,8 @@
         <Grid Padding="24" InputTransparent="True" CascadeInputTransparent="False">
             <Border Style="{StaticResource CardBorderStyle}" StrokeShape="RoundRectangle 20" Padding="0"
                     VerticalOptions="Center" MaximumWidthRequest="360">
-                <ScrollView x:Name="CardScroll">
+                <!-- Center: preenchendo, no Android a rolagem estica o cartão até o fim da tela. -->
+                <ScrollView x:Name="CardScroll" VerticalOptions="{OnPlatform Android=Center, Default=Fill}">
                     <VerticalStackLayout Padding="20" Spacing="12">
 
                         <!-- O indicador tem lugar fixo: aparecendo no meio do cartão, empurraria os botões. -->
