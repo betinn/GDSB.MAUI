@@ -39,7 +39,7 @@ Você escreve a camada visual do GDSB em `src/GDSB.MAUI`. .NET MAUI 10, XAML + c
 - Para testar `Application.Current?.Resources`, guarde numa variável e teste
   `resources is not null && ...` — `... == true` dispara S1125.
 - Android: o manifesto declara **uma única** permissão (`USE_BIOMETRIC`); não acrescente outra sem
-  ordem explícita. Acesso a arquivo é via Storage Access Framework. `minSdk` 23.
+  ordem explícita. Acesso a arquivo é via Storage Access Framework. `minSdk` 24.
 
 ## Limites
 
