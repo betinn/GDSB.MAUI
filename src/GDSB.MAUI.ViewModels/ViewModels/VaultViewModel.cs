@@ -69,7 +69,7 @@ namespace GDSB.MAUI.ViewModels
             Conflict = conflict;
             TrashNotice = new UndoNoticeViewModel(
                 conflict.Clock, interactions.UiDispatcher, localizationService, UndoTrashAsync);
-            _vaultEvents = new OpenVaultEvents(_vaultSessionService, _idleLockService, OnLocking, OnVaultReloaded, TrashNotice.Hide);
+            _vaultEvents = new OpenVaultEvents(_vaultSessionService, _idleLockService, OnLocking, OnVaultReloaded, OnVaultLeft);
             // O teclado virtual do Android não passa pelos toques da janela: digitar conta aqui.
             Editor.PropertyChanged += (_, _) => _idleLockService.NotifyActivity();
         }
@@ -270,6 +270,8 @@ namespace GDSB.MAUI.ViewModels
                 RefreshItems();
             }
 
+            // O cofre anterior, se houver, não pode seguir em uso com a senha dele.
+            _vault?.StopKeepingCurrent();
             _vault = OpenVault.From(query, _vault, Conflict.Clock);
 
             if (_profile is null || _vault is null)
@@ -277,6 +279,7 @@ namespace GDSB.MAUI.ViewModels
 
             _vault.TrackBaseline(_profile);
             _vaultEvents.Follow(_vault);
+            StartKeepingCurrent(_vault);
 
             if (_drafts.Take(_vault.Location) is { } draft)
                 Recover(draft);

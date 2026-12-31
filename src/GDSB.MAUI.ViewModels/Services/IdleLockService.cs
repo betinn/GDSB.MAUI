@@ -59,6 +59,8 @@ namespace GDSB.MAUI.Services
 
         public event EventHandler<LockingEventArgs>? Locking;
 
+        public event EventHandler? ActivityNoticed;
+
         public bool IsLockPending => _isLocking || DueReason() is not null;
 
         // As regras de quem está aberto, ou de quem está para abrir.
@@ -86,6 +88,10 @@ namespace GDSB.MAUI.Services
             }
 
             _lastActivity = _timeProvider.GetUtcNow();
+
+            // Uma abertura em andamento também renova a contagem, mas ainda não há cofre em uso.
+            if (_vaultSessionService.IsOpen)
+                ActivityNoticed?.Invoke(this, EventArgs.Empty);
         }
 
         public void OnSleep()

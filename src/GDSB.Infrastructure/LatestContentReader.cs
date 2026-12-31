@@ -15,16 +15,57 @@ namespace GDSB.Infrastructure
         // Toques seguidos no favorito não podem custar a espera inteira cada um.
         private static readonly TimeSpan StaysCurrentFor = TimeSpan.FromSeconds(10);
 
+        // A renovação se repete enquanto a pessoa usa o cofre: relê menos, e não recomeça logo em seguida.
+        private static readonly TimeSpan RefreshRereadInterval = TimeSpan.FromSeconds(1);
+        private static readonly TimeSpan RefreshNotNeededFor = TimeSpan.FromSeconds(2);
+
         private readonly TimeProvider _clock = clock ?? TimeProvider.System;
         private readonly Action<TimeSpan> _wait = wait ?? Thread.Sleep;
         private readonly ConcurrentDictionary<string, Moment> _currentSince = new();
+        private readonly ConcurrentDictionary<string, TaskCompletionSource> _refreshing = new();
 
         public bool MayBeBehind(string location) =>
             fileSystem.MayServeStaleContent(location) && !IsCurrent(location);
 
         // Quem chama avisa quando o próprio app gravou ali.
         public void MarkCurrent(string location) =>
-            _currentSince[location] = new Moment(_clock.GetTimestamp(), _clock.GetUtcNow());
+            _currentSince[location] = Now();
+
+        // Quem chama avisa quando viu ali o que não esperava: o provedor ainda pode voltar à versão velha,
+        // e a próxima gravação tem de esperar por inteiro. Vence uma renovação em andamento.
+        public void MarkBehind(string location) => _currentSince[location] = NotCurrent();
+
+        // Faz em segundo plano a espera de Read. Só vale se todas as leituras trouxerem o que o app já
+        // conhece; senão quem gravar espera por inteiro. Não lança.
+        public void Refresh(string location, Func<byte[]?> read, Func<byte[], bool> isKnown)
+        {
+            // Lida uma vez só, antes de tudo: é contra ela que se descobre se alguém marcou no meio.
+            var before = _currentSince.GetValueOrDefault(location);
+            if (!fileSystem.MayServeStaleContent(location) || IsWithin(before, RefreshNotNeededFor))
+                return;
+
+            var refresh = new TaskCompletionSource();
+            if (!_refreshing.TryAdd(location, refresh))
+                return;
+
+            try
+            {
+                Replace(location, before, StaysKnown(location, read, isKnown) ? Now() : NotCurrent());
+            }
+            finally
+            {
+                _refreshing.TryRemove(location, out _);
+                refresh.SetResult();
+            }
+        }
+
+        // Para quem vai esperar de qualquer jeito: a renovação em andamento já fez parte da espera. O teto
+        // é porque uma leitura da nuvem pode travar. Quem chama confere MayBeBehind de novo.
+        public void WaitForRefresh(string location)
+        {
+            if (_refreshing.TryGetValue(location, out var refresh) && MayBeBehind(location))
+                refresh.Task.Wait(MaxWait);
+        }
 
         // needsNoWait: o conteúdo já responde a quem chamou, seja qual for a versão mais nova. Null
         // (comprovadamente sem arquivo) nunca espera. Uma releitura que falha lança.
@@ -34,7 +75,7 @@ namespace GDSB.Infrastructure
             if (first is null || needsNoWait(first) || !MayBeBehind(location))
                 return new LatestContent(first, null);
 
-            var latest = WaitForAnother(location, first, read);
+            var latest = WaitForAnother(location, first, read, RereadInterval);
             MarkCurrent(location);
             return latest is null ? new LatestContent(first, null) : new LatestContent(latest, first);
         }
@@ -50,16 +91,41 @@ namespace GDSB.Infrastructure
             if (seen.Outdated is null || !seen.Outdated.AsSpan().SequenceEqual(now))
                 return;
 
-            _currentSince.TryRemove(location, out _);
+            MarkBehind(location);
             throw new IOException($"O arquivo em {location} voltou a uma versão antiga; nada foi gravado.");
         }
 
-        private byte[]? WaitForAnother(string location, byte[] first, Func<byte[]?> read)
+        private bool StaysKnown(string location, Func<byte[]?> read, Func<byte[], bool> isKnown)
+        {
+            try
+            {
+                return read() is { Length: > 0 } first
+                    && isKnown(first)
+                    && WaitForAnother(location, first, read, RefreshRereadInterval) is null;
+            }
+            catch (Exception)
+            {
+                // Uma leitura que falhou não prova nada sobre o que está lá.
+                return false;
+            }
+        }
+
+        // Uma gravação do próprio app durante a renovação vale mais do que ela, que conferia o conteúdo
+        // anterior: se a marca já é outra, fica como está.
+        private void Replace(string location, Moment? before, Moment after)
+        {
+            if (before is null)
+                _currentSince.TryAdd(location, after);
+            else
+                _currentSince.TryUpdate(location, after, before);
+        }
+
+        private byte[]? WaitForAnother(string location, byte[] first, Func<byte[]?> read, TimeSpan interval)
         {
             var start = _clock.GetTimestamp();
             for (var left = MaxWait; left > TimeSpan.Zero; left = MaxWait - _clock.GetElapsedTime(start))
             {
-                _wait(left < RereadInterval ? left : RereadInterval);
+                _wait(left < interval ? left : interval);
 
                 var again = read();
                 ThrowIfLost(location, first, again);
@@ -80,18 +146,33 @@ namespace GDSB.Infrastructure
 
         // Os dois relógios têm de concordar: o monotônico para enquanto o aparelho dorme, e o de parede
         // pode ser atrasado.
-        private bool IsCurrent(string location)
+        private bool IsWithin(Moment? since, TimeSpan limit)
         {
-            if (!_currentSince.TryGetValue(location, out var since))
+            if (since is null)
                 return false;
 
             var onTheWall = _clock.GetUtcNow() - since.At;
-            return _clock.GetElapsedTime(since.Timestamp) < StaysCurrentFor
+            return _clock.GetElapsedTime(since.Timestamp) < limit
                 && onTheWall >= TimeSpan.Zero
-                && onTheWall < StaysCurrentFor;
+                && onTheWall < limit;
         }
 
-        private readonly record struct Moment(long Timestamp, DateTimeOffset At);
+        private bool IsCurrent(string location) =>
+            IsWithin(_currentSince.GetValueOrDefault(location), StaysCurrentFor);
+
+        private Moment Now() => new(_clock.GetTimestamp(), _clock.GetUtcNow());
+
+        // Em vez de tirar a marca: sem nada no lugar, uma renovação que começou antes não veria que ela
+        // foi posta e invalidada no meio.
+        private static Moment NotCurrent() => new(0, DateTimeOffset.MinValue);
+
+        // Classe, e não record: duas marcas do mesmo instante têm de ser diferentes para Replace.
+        private sealed class Moment(long timestamp, DateTimeOffset at)
+        {
+            public long Timestamp { get; } = timestamp;
+
+            public DateTimeOffset At { get; } = at;
+        }
     }
 
     // Outdated: a primeira leitura, quando outra versão apareceu durante a espera.

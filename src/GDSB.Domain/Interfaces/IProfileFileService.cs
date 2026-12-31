@@ -35,6 +35,14 @@ namespace GDSB.Domain.Interfaces
         // segundos: nunca na thread de tela.
         string ReadLatestSignature(string location, string knownSignature) => ReadSignature(location);
 
+        // Faz antes a espera que Save faria num lugar que pode entregar a versão velha, para a próxima
+        // gravação não a fazer com a pessoa olhando. Só lê, não lança, e volta na hora se ainda não é preciso
+        // conferir de novo. knownSignature é a do conteúdo que o app conhece: com outra coisa no arquivo, a
+        // espera de Save continua valendo. Pode levar segundos: nunca na thread de tela.
+        void KeepCurrent(string location, string knownSignature)
+        {
+        }
+
         // Guarda como backup a versão que vai sair da tela porque o arquivo mudou por fora, sem ler nem
         // gravar o cofre (ver BackupStoreMode.Replaced). signature é a do conteúdo do arquivo de que
         // profile saiu: a mesma versão, sem alterações, não é guardada duas vezes. Nunca apaga um backup

@@ -208,7 +208,14 @@ namespace GDSB.Infrastructure.Tests
         // Cada leitura de conteúdo, na ordem.
         public List<string> Reads { get; } = [];
 
-        public bool MayServeStaleContent(string location) => location == StalePlace;
+        // Avisa que alguém vai decidir se precisa esperar: é o sinal para sincronizar duas threads.
+        public Action? DuringStaleCheck { get; set; }
+
+        public bool MayServeStaleContent(string location)
+        {
+            DuringStaleCheck?.Invoke();
+            return location == StalePlace;
+        }
 
         // O que o sistema responde sobre dois endereços; nulo responde como o disco.
         public Func<string, string, bool?>? SameFileAnswer { get; set; }

@@ -61,6 +61,10 @@ namespace GDSB.MAUI.Services
         // a retenção e expulsaria os backups dos outros dias.
         private static readonly TimeSpan OwnBackupWindow = TimeSpan.FromHours(1);
 
+        // Por quanto tempo depois do último uso a conferência continua, e a pausa entre uma e outra.
+        private static readonly TimeSpan InUseWindow = TimeSpan.FromMinutes(2);
+        private static readonly TimeSpan KeepCurrentInterval = TimeSpan.FromSeconds(1);
+
         // Uma leitura ou gravação do arquivo por vez: assim nenhuma leitura vê uma gravação daqui pela
         // metade. Pode ficar preso pelo tempo de uma leitura da nuvem, e por isso só se pega em
         // segundo plano, sempre antes de _state.
@@ -85,6 +89,10 @@ namespace GDSB.MAUI.Services
         // Muda a cada alteração começada ou terminada e a cada conteúdo novo.
         private int _revision;
         private bool _isFrozen;
+
+        // O último uso do cofre; null quando ele não está em uso.
+        private DateTimeOffset? _lastUse;
+        private bool _isKeepingCurrent;
 
         // A base que já foi para os backups, pela assinatura dela.
         private string? _keptSignature;
@@ -167,6 +175,66 @@ namespace GDSB.MAUI.Services
         {
             lock (_state)
                 _isFrozen = true;
+        }
+
+        /// <summary>
+        /// A pessoa está usando o cofre: mantém em dia, em segundo plano, a conferência do arquivo que a
+        /// próxima gravação faria com ela esperando. Volta na hora e não lança; pode ser chamado a cada
+        /// toque. Para sozinho algum tempo depois do último uso. Ver IProfileFileService.KeepCurrent.
+        /// </summary>
+        public void KeepCurrentWhileInUse(IProfileFileService files)
+        {
+            lock (_state)
+            {
+                if (_isFrozen)
+                    return;
+
+                _lastUse = _clock.GetUtcNow();
+                if (_isKeepingCurrent)
+                    return;
+
+                _isKeepingCurrent = true;
+            }
+
+            _ = Task.Run(() => KeepCurrentAsync(files));
+        }
+
+        /// <summary>A pessoa saiu do cofre: nenhuma conferência nova começa até o próximo uso.</summary>
+        public void StopKeepingCurrent()
+        {
+            lock (_state)
+                _lastUse = null;
+        }
+
+        // Não pega _file nem _keeping: nem uma gravação nem o bloqueio podem esperar por ela.
+        private async Task KeepCurrentAsync(IProfileFileService files)
+        {
+            try
+            {
+                while (ContinuesKeepingCurrent())
+                {
+                    files.KeepCurrent(Location, Signature);
+                    await Task.Delay(KeepCurrentInterval, _clock);
+                }
+            }
+            catch (Exception)
+            {
+                // É só um adiantamento: Save confere por conta própria, e o próximo uso recomeça.
+                lock (_state)
+                    _isKeepingCurrent = false;
+            }
+        }
+
+        // Decidir parar e deixar de constar como em andamento é um passo só: um uso que chegue logo
+        // depois começa outra. Um uso à frente de agora é relógio que andou para trás: para.
+        private bool ContinuesKeepingCurrent()
+        {
+            lock (_state)
+            {
+                var idle = _clock.GetUtcNow() - _lastUse;
+                _isKeepingCurrent = !_isFrozen && idle >= TimeSpan.Zero && idle < InUseWindow;
+                return _isKeepingCurrent;
+            }
         }
 
         /// <summary>

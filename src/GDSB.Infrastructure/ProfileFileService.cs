@@ -61,13 +61,25 @@ namespace GDSB.Infrastructure
         // Sem _writeLock: guardar uma versão no bloqueio do cofre não pode ficar esperando a nuvem.
         public string ReadLatestSignature(string location, string knownSignature)
         {
+            _latest.WaitForRefresh(location);
             var latest = _latest.Read(
                 location,
                 () => ReadAsIO(location),
                 content => VaultContentReader.SignatureOf(content) != knownSignature);
 
-            return VaultContentReader.SignatureOf(latest.Content!);
+            var signature = VaultContentReader.SignatureOf(latest.Content!);
+            if (signature != knownSignature)
+                _latest.MarkBehind(location);
+
+            return signature;
         }
+
+        // Sem _writeLock, e sem tocar no que o app sabe do arquivo: só adianta a espera.
+        public void KeepCurrent(string location, string knownSignature) =>
+            _latest.Refresh(
+                location,
+                () => fileSystem.ReadAllBytes(location),
+                content => VaultContentReader.SignatureOf(content) == knownSignature);
 
         public OwnWriteState InspectOwnWrite(string location)
         {
@@ -138,6 +150,7 @@ namespace GDSB.Infrastructure
 
             // A espera pela versão nova fica fora do lock. A leitura que vale, para a conferência e para o
             // backup, é a de dentro dele: outra gravação do app pode ter passado na frente.
+            _latest.WaitForRefresh(location);
             var seen = _latest.MayBeBehind(location) ? WaitForLatest(location, options) : null;
 
             lock (_writeLock)
@@ -157,10 +170,19 @@ namespace GDSB.Infrastructure
                     || (content.Length == 0 && options.IsNewFile));
 
             // Já aqui: o provedor pode voltar a entregar a versão velha na leitura seguinte.
-            if (seen.Content is not null && IsChangedOutside(location, seen.Content, options.ExpectedSignature))
-                throw new VaultChangedOutsideException(location);
+            if (seen.Content is not null)
+                ThrowIfChangedOutside(location, seen.Content, options);
 
             return seen;
+        }
+
+        private void ThrowIfChangedOutside(string location, byte[] content, SaveOptions options)
+        {
+            if (!IsChangedOutside(location, content, options.ExpectedSignature))
+                return;
+
+            _latest.MarkBehind(location);
+            throw new VaultChangedOutsideException(location);
         }
 
         // A ordem importa: o backup só acrescenta antes da gravação; o que apaga backup (rajada e
@@ -284,8 +306,7 @@ namespace GDSB.Infrastructure
             if (content is null)
                 return null;
 
-            if (IsChangedOutside(location, content, options.ExpectedSignature))
-                throw new VaultChangedOutsideException(location);
+            ThrowIfChangedOutside(location, content, options);
 
             if (IsLeftoverOfUnfinishedWrite(location, content))
                 return null;

@@ -51,6 +51,12 @@ namespace GDSB.MAUI.Services
         /// <summary>Toque, tecla ou mouse com o app em primeiro plano.</summary>
         void NotifyActivity();
 
+        /// <summary>
+        /// Um uso do cofre aberto que renovou a contagem. Sai a cada toque e a cada tecla, na thread de
+        /// tela: quem ouve não pode demorar.
+        /// </summary>
+        event EventHandler? ActivityNoticed;
+
         void OnSleep();
 
         /// <summary>O app voltou ou a janela foi ativada. Pode ser chamado mais de uma vez.</summary>

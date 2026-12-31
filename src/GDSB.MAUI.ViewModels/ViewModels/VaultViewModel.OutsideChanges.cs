@@ -68,6 +68,24 @@ namespace GDSB.MAUI.ViewModels
             }
         }
 
+        // Chamado logo depois de _vaultEvents.Follow, que solta em OnVaultLeft a assinatura anterior.
+        private void StartKeepingCurrent(OpenVault vault)
+        {
+            _idleLockService.ActivityNoticed += OnActivityNoticed;
+            vault.KeepCurrentWhileInUse(_profileFileService);
+        }
+
+        private void OnActivityNoticed(object? sender, EventArgs e) =>
+            _vault?.KeepCurrentWhileInUse(_profileFileService);
+
+        // A sessão acabou, por qualquer caminho, ou a tela vai acompanhar o cofre de novo.
+        private void OnVaultLeft()
+        {
+            _idleLockService.ActivityNoticed -= OnActivityNoticed;
+            _vault?.StopKeepingCurrent();
+            TrashNotice.Hide();
+        }
+
         // Um bloqueio vem logo atrás e leva a memória embora, e o que o outro aparelho gravou pode não
         // ter a última versão daqui. Não dando para guardar, o bloqueio segue.
         private async Task KeepBaselineAsync(OpenVault vault)

@@ -1,5 +1,6 @@
 using GDSB.Domain.Entities;
 using GDSB.Domain.Interfaces;
+using System.Collections.Concurrent;
 
 namespace GDSB.MAUI.Tests.Fakes
 {
@@ -53,6 +54,25 @@ namespace GDSB.MAUI.Tests.Fakes
         public Func<string, string> ReadSignatureHandler { get; set; } = _ => string.Empty;
 
         public string ReadSignature(string location) => ReadSignatureHandler(location);
+
+        // KeepCurrent chega de outra thread.
+        private readonly ConcurrentQueue<(string Location, string Signature)> _keepCurrentCalls = new();
+        private readonly SemaphoreSlim _keepCurrentCalled = new(0);
+
+        public IReadOnlyList<(string Location, string Signature)> KeepCurrentCalls => _keepCurrentCalls.ToArray();
+
+        // Roda dentro de KeepCurrent, para falhar ou para segurá-lo em andamento.
+        public Action? OnKeepCurrent { get; set; }
+
+        /// <summary>Espera a próxima chamada de KeepCurrent. Cada uma é entregue a uma espera só.</summary>
+        public Task<bool> KeepCurrentCalledAsync(TimeSpan ceiling) => _keepCurrentCalled.WaitAsync(ceiling);
+
+        public void KeepCurrent(string location, string knownSignature)
+        {
+            _keepCurrentCalls.Enqueue((location, knownSignature));
+            _keepCurrentCalled.Release();
+            OnKeepCurrent?.Invoke();
+        }
 
         public List<(string Location, Profile Profile, string Password, string Signature)> KeepVersionCalls { get; } = new();
 

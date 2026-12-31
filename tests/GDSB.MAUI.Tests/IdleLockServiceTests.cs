@@ -14,11 +14,13 @@ namespace GDSB.MAUI.Tests
             public VaultSessionService Session { get; } = new();
             public IdleLockService Lock { get; }
             public int Lockings { get; private set; }
+            public int NoticedActivities { get; private set; }
 
             public Sut()
             {
                 Lock = TestServices.IdleLock(Session, Navigation, Time);
                 Lock.Locking += (_, _) => Lockings++;
+                Lock.ActivityNoticed += (_, _) => NoticedActivities++;
             }
 
             public Sut Open(int minutes = 2, bool idleLock = true)
@@ -518,6 +520,48 @@ namespace GDSB.MAUI.Tests
             sut.Time.Advance(Minutes(1));
 
             sut.AssertLocked();
+        }
+
+        [Fact]
+        public void ATouchOnTheOpenVaultIsNoticed()
+        {
+            var sut = new Sut().Open();
+
+            sut.Lock.NotifyActivity();
+
+            Assert.Equal(1, sut.NoticedActivities);
+        }
+
+        [Fact]
+        public void ATouchWithNoVaultOpenIsNotNoticed()
+        {
+            var sut = new Sut();
+
+            sut.Lock.NotifyActivity();
+
+            Assert.Equal(0, sut.NoticedActivities);
+        }
+
+        [Fact]
+        public void ATouchWhileAVaultIsStillBeingOpenedIsNotNoticed()
+        {
+            var sut = new Sut();
+            using var opening = sut.Lock.TrackOpening();
+
+            sut.Lock.NotifyActivity();
+
+            Assert.Equal(0, sut.NoticedActivities);
+        }
+
+        [Fact]
+        public void ATouchOnAVaultThatAlreadyExpiredIsNotNoticed()
+        {
+            var sut = new Sut().Open();
+            sut.Time.Jump(Minutes(30));
+
+            sut.Lock.NotifyActivity();
+
+            Assert.Equal(0, sut.NoticedActivities);
         }
     }
 }
