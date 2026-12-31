@@ -16,7 +16,7 @@ namespace GDSB.MAUI.Tests
 
             public Sut()
             {
-                Coordinator = new BiometricOptInCoordinator(BiometricUnlockService, AlertService, PreferencesService, LocalizationService);
+                Coordinator = TestServices.OptIn(BiometricUnlockService, AlertService, PreferencesService, LocalizationService);
             }
         }
 
@@ -29,6 +29,21 @@ namespace GDSB.MAUI.Tests
 
             Assert.Equal("content://vault", sut.PreferencesService.GetString(BiometricOptInCoordinator.LastLocationPreferenceKey, null));
             Assert.Equal("Meu Cofre", sut.PreferencesService.GetString(BiometricOptInCoordinator.LastVaultNamePreferenceKey, null));
+        }
+
+        [Theory]
+        [InlineData(true, "content://other", true)]
+        [InlineData(false, "content://other", false)]
+        [InlineData(true, "content://vault", false)]
+        public async Task TheShortcutOnlyBelongsToAnotherVaultWhenEnabledAndAimedElsewhere(bool enabled, string openVault, bool expected)
+        {
+            var sut = new Sut();
+            sut.BiometricUnlockService.IsEnabled = enabled;
+            sut.Coordinator.RememberVault("content://vault", "Meu Cofre");
+
+            var usedByAnother = await sut.Coordinator.IsUsedByAnotherVaultAsync(openVault);
+
+            Assert.Equal(expected, usedByAnother);
         }
 
         [Fact]
@@ -80,6 +95,7 @@ namespace GDSB.MAUI.Tests
             Assert.True(sut.Coordinator.IsVisible);
 
             sut.Coordinator.AcceptCommand.Execute(null);
+            sut.Coordinator.ConfirmIntervalCommand.Execute(null);
             await offerTask;
 
             Assert.False(sut.Coordinator.IsVisible);

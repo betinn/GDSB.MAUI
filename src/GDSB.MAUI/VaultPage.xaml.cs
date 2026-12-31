@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel;
+using System.Runtime.CompilerServices;
 using GDSB.MAUI.Services;
 using GDSB.MAUI.ViewModels;
 using GDSB.MAUI.Views;
@@ -16,16 +17,28 @@ public partial class VaultPage : ContentPage
 
     private readonly VaultViewModel _viewModel;
     private readonly ILocalizationService _localization;
-    private CancellationTokenSource? _toastCts;
+
+    // Janela em que os eventos foram assinados: guardada porque a propriedade Window já pode estar nula
+    // quando a página sai, e a janela vive mais que a página.
+    private Window? _subscribedWindow;
+
+    private bool _isShowing;
+
+#if WINDOWS
+    private Platforms.Windows.WindowCloseGuard? _closeGuard;
+#endif
 
     // TranslationY da folha quando o arrasto começou, e o último TotalY visto no Running - ver
     // comentário em OnEditorSheetPanUpdated sobre por que o Completed do Android não serve.
     private double _sheetPanStart;
     private double _sheetLastTotalY;
 
+    private readonly Thickness _sheetPadding;
+
     public VaultPage(VaultViewModel viewModel, ILocalizationService localization)
     {
         InitializeComponent();
+        _sheetPadding = EditorSheet.Padding;
         _viewModel = viewModel;
         _localization = localization;
         BindingContext = _viewModel;
@@ -34,6 +47,11 @@ public partial class VaultPage : ContentPage
         _viewModel.SecretUpdated += OnSecretUpdated;
         _viewModel.SecretDeleted += OnSecretDeleted;
         _viewModel.PropertyChanged += OnViewModelPropertyChanged;
+        _viewModel.FocusSearchRequested += OnFocusSearchRequested;
+        _viewModel.CloseAppRequested += OnCloseAppRequested;
+        _viewModel.Conflict.PropertyChanged += OnConflictPropertyChanged;
+        TrashNoticeView.SizeChanged += OnTrashNoticeSizeChanged;
+        TrashNoticeView.PropertyChanged += OnTrashNoticePropertyChanged;
     }
 
     protected override void OnSizeAllocated(double width, double height)
@@ -42,7 +60,7 @@ public partial class VaultPage : ContentPage
         _viewModel.OnSizeChanged(width);
     }
 
-    protected override void OnAppearing()
+    protected override async void OnAppearing()
     {
         base.OnAppearing();
 
@@ -51,45 +69,158 @@ public partial class VaultPage : ContentPage
         // outra também.
         HelpSheet.StartListening();
 
+        _isShowing = true;
+        SubscribeWindow();
+
 #if ANDROID
         // O teclado virtual pode continuar aberto do Entry de senha da tela anterior
         // (Unlock/CreateVault) - fecha explicitamente ao entrar no cofre.
         Platforms.Android.KeyboardDismissal.Hide();
 #endif
+
+        await _viewModel.CheckOutsideChangeAsync();
     }
 
     protected override void OnDisappearing()
     {
         base.OnDisappearing();
         HelpSheet.StopListening();
+        _isShowing = false;
+        UnsubscribeWindow();
+        _viewModel.HideSecrets();
     }
 
-    private async void OnToastRequested(object? sender, string message)
+    // O voltar do aparelho no Android (botão ou gesto) só passa por aqui, nunca pelo
+    // BackButtonBehavior. Devolver false deixaria o Shell desempilhar a página, e com ela a edição.
+    protected override bool OnBackButtonPressed()
     {
-        if (_toastCts is not null)
-            await _toastCts.CancelAsync();
-        var cts = new CancellationTokenSource();
-        _toastCts = cts;
+        if (HelpSheet.IsOpen)
+            HelpSheet.Hide();
+        else if (_viewModel.GoBackCommand.CanExecute(null))
+            _viewModel.GoBackCommand.Execute(null);
 
-        ToastLabel.Text = message;
-        await ToastBorder.FadeToAsync(1, 120);
-
-        try
-        {
-            await Task.Delay(1600, cts.Token);
-            await ToastBorder.FadeToAsync(0, 220);
-        }
-        catch (TaskCanceledException)
-        {
-            // Um novo toast chegou antes do delay acabar - a chamada nova assume o fade-out.
-        }
+        return true;
     }
+
+    // Na primeira vez que o Shell mostra a página, OnAppearing roda antes de Window ser preenchida:
+    // assinar só ali não assinava nada, e a senha mostrada grande continuava aberta na volta ao app.
+    protected override void OnPropertyChanged([CallerMemberName] string? propertyName = null)
+    {
+        base.OnPropertyChanged(propertyName);
+
+        if (_isShowing && propertyName == nameof(Window))
+            SubscribeWindow();
+    }
+
+    // Stopped, e não Deactivated: no Windows, Deactivated dispara só de clicar em outra janela, que é
+    // justamente o que se faz para digitar lá a senha mostrada grande.
+    private void SubscribeWindow()
+    {
+        UnsubscribeWindow();
+        _subscribedWindow = Window;
+        if (_subscribedWindow is not null)
+        {
+            _subscribedWindow.Stopped += OnWindowStopped;
+            _subscribedWindow.Resumed += OnWindowReturned;
+#if WINDOWS
+            _subscribedWindow.Activated += OnWindowReturned;
+#endif
+        }
+
+#if WINDOWS
+        // Só enquanto o cofre está à vista: nas outras telas a janela fecha direto.
+        _closeGuard = Platforms.Windows.WindowCloseGuard.Attach(_subscribedWindow, _viewModel.CanCloseApp);
+#endif
+    }
+
+    private void UnsubscribeWindow()
+    {
+#if WINDOWS
+        _closeGuard?.Dispose();
+        _closeGuard = null;
+#endif
+
+        if (_subscribedWindow is null)
+            return;
+
+        _subscribedWindow.Stopped -= OnWindowStopped;
+        _subscribedWindow.Resumed -= OnWindowReturned;
+#if WINDOWS
+        _subscribedWindow.Activated -= OnWindowReturned;
+#endif
+        _subscribedWindow = null;
+    }
+
+    private void OnWindowStopped(object? sender, EventArgs e) => _viewModel.HideSecrets();
+
+    private async void OnWindowReturned(object? sender, EventArgs e) => await _viewModel.CheckOutsideChangeAsync();
+
+    // A pessoa mandou fechar, foi perguntada e respondeu: agora fecha de verdade.
+    private void OnCloseAppRequested(object? sender, EventArgs e)
+    {
+        var window = _subscribedWindow;
+        if (window is null)
+            return;
+
+        UnsubscribeWindow();
+
+        // Fora do clique que respondeu à pergunta: a janela não se desfaz por baixo do próprio botão.
+        Dispatcher.Dispatch(() => Application.Current?.CloseWindow(window));
+    }
+
+    private void OnFocusSearchRequested(object? sender, EventArgs e)
+    {
+        // Com a pergunta ou o aviso de conflito abertos o campo de busca está coberto.
+        if (_viewModel.IsConfirmingClose || _viewModel.Conflict.IsOpen)
+            return;
+
+        // Os dois layouts existem ao mesmo tempo na árvore - só o visível recebe o foco.
+        var entry = _viewModel.IsWideLayout ? WideSearchEntry : CompactSearchEntry;
+        entry.Focus();
+
+#if WINDOWS
+        (entry.Handler?.PlatformView as Microsoft.UI.Xaml.Controls.TextBox)?.SelectAll();
+#endif
+    }
+
+#if WINDOWS
+    protected override void OnHandlerChanged()
+    {
+        base.OnHandlerChanged();
+
+        if (Handler?.PlatformView is not Microsoft.UI.Xaml.UIElement element)
+            return;
+
+        var accelerator = new Microsoft.UI.Xaml.Input.KeyboardAccelerator
+        {
+            Key = global::Windows.System.VirtualKey.F,
+            Modifiers = global::Windows.System.VirtualKeyModifiers.Control,
+        };
+        accelerator.Invoked += OnSearchAcceleratorInvoked;
+        element.KeyboardAccelerators.Add(accelerator);
+
+        // Sem isto o WinUI mostra um tooltip "Ctrl+F" ao pousar o mouse em qualquer ponto da página.
+        element.KeyboardAcceleratorPlacementMode = Microsoft.UI.Xaml.Input.KeyboardAcceleratorPlacementMode.Hidden;
+    }
+
+    private void OnSearchAcceleratorInvoked(
+        Microsoft.UI.Xaml.Input.KeyboardAccelerator sender,
+        Microsoft.UI.Xaml.Input.KeyboardAcceleratorInvokedEventArgs args)
+    {
+        // Com outra página por cima na pilha do Shell, o atalho não é desta.
+        if (Shell.Current?.CurrentPage != this)
+            return;
+
+        args.Handled = true;
+        _viewModel.FocusSearchCommand.Execute(null);
+    }
+#endif
 
     // Os três selos, por cima da lista já atualizada. Só chegam aqui quando a gravação no
     // arquivo deu certo - ver os eventos correspondentes no VaultViewModel.
-    // S2325 ("make static") é falso positivo: SealOverlay é um elemento nomeado do XAML (campo de
-    // instância gerado por InitializeComponent), mas o Sonar não resolve esse tipo de campo
-    // gerado - mesmo caso de HasErrorMessage/CanInteract em VaultSettingsViewModel.
+    // S2325 ("make static") é falso positivo: SealOverlay e Toast são elementos nomeados do XAML
+    // (campos de instância gerados por InitializeComponent), mas o Sonar não resolve esse tipo de
+    // campo gerado - mesmo caso de HasErrorMessage/CanInteract em VaultSettingsViewModel.
 #pragma warning disable S2325
     private async void OnSecretCreated(object? sender, EventArgs e)
         => await SealOverlay.PlayAsync(LockSealMode.Create, _localization.Get("Seal_SecretCreated"), 760);
@@ -99,6 +230,8 @@ public partial class VaultPage : ContentPage
 
     private async void OnSecretDeleted(object? sender, EventArgs e)
         => await SealOverlay.PlayAsync(LockSealMode.Delete, _localization.Get("Seal_SecretDeleted"), 740);
+
+    private async void OnToastRequested(object? sender, string message) => await Toast.ShowAsync(message);
 #pragma warning restore S2325
 
     // Fechar pelo "X", pelo toque no scrim ou salvando não mexe em TranslationY - só o próprio
@@ -109,6 +242,51 @@ public partial class VaultPage : ContentPage
     {
         if (e.PropertyName == nameof(VaultViewModel.IsCompactEditorOpen) && _viewModel.IsCompactEditorOpen)
             ResetSheet();
+
+        // O painel de ajuda fica por cima de tudo: aberto, esconderia a pergunta.
+        if (e.PropertyName == nameof(VaultViewModel.IsConfirmingClose) && _viewModel.IsConfirmingClose)
+            HelpSheet.Hide();
+
+        // Escolher outro filtro também é tocar fora do menu; aberto, ele gastaria o próximo voltar.
+        if (e.PropertyName == nameof(VaultViewModel.IsTrashSelected) && !_viewModel.IsTrashSelected)
+            _viewModel.CloseTrashMenu();
+    }
+
+    private void OnTrashNoticeSizeChanged(object? sender, EventArgs e) => MakeRoomForTrashNotice();
+
+    private void OnTrashNoticePropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(IsVisible))
+            MakeRoomForTrashNotice();
+    }
+
+    // Com o aviso à vista, listas e editor terminam acima dele, e o toast comum sobe.
+#pragma warning disable S2325
+    private void MakeRoomForTrashNotice()
+    {
+        var room = TrashNoticeView.IsVisible ? Math.Max(0, TrashNoticeView.Height) : 0;
+        var margin = new Thickness(0, 0, 0, room);
+
+        CompactListHost.Margin = margin;
+        WideListHost.Margin = margin;
+        WideDetailHost.Margin = margin;
+        EditorSheet.Padding = new Thickness(
+            _sheetPadding.Left, _sheetPadding.Top, _sheetPadding.Right, _sheetPadding.Bottom + room);
+        Toast.TranslationY = -Math.Max(0, room - TrashNoticeView.BottomGap);
+    }
+#pragma warning restore S2325
+
+    private void OnConflictPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(VaultConflictViewModel.IsOpen) || !_viewModel.Conflict.IsOpen)
+            return;
+
+        HelpSheet.Hide();
+
+#if ANDROID
+        // Com o teclado aberto o aviso ficaria espremido no que sobra da tela.
+        Platforms.Android.KeyboardDismissal.Hide();
+#endif
     }
 
     private async void OnEditorSheetPanUpdated(object? sender, PanUpdatedEventArgs e)
@@ -172,18 +350,23 @@ public partial class VaultPage : ContentPage
         var height = EditorSheet.Height;
         var threshold = Math.Max(SheetDismissMinThreshold, height * SheetDismissFractionThreshold);
 
-        if (offset >= threshold)
+        var dismiss = offset >= threshold;
+
+        // Com algo não salvo a folha não sai: volta à posição aberta e a pergunta aparece.
+        if (dismiss && !(_viewModel.IsEditingItem && _viewModel.Editor.IsDirty))
         {
             // Completa a saída antes de fechar de fato, senão o IsVisible=False do binding cortaria
             // a folha no meio da tela em vez de deixá-la terminar de sair.
             await EditorSheet.TranslateToAsync(0, height, 160, Easing.CubicIn);
-            _viewModel.CloseEditorCommand.Execute(null);
-            ResetSheet();
         }
         else
         {
             await EditorSheet.TranslateToAsync(0, 0, 140, Easing.CubicOut);
-            ResetSheet();
         }
+
+        if (dismiss)
+            _viewModel.RequestCloseEditorCommand.Execute(null);
+
+        ResetSheet();
     }
 }

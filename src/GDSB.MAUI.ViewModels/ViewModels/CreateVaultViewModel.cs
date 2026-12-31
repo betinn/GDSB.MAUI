@@ -19,22 +19,26 @@ namespace GDSB.MAUI.ViewModels
         private readonly INavigationService _navigationService;
         private readonly IBiometricUnlockService _biometricUnlockService;
         private readonly IVaultSessionService _vaultSessionService;
+        private readonly IAlertService _alertService;
+        private readonly ExternalCopyTracker _externalCopies;
 
         public CreateVaultViewModel(
-            IProfileFileService profileFileService,
+            VaultAccess vaultAccess,
             IFilePickerService filePickerService,
             INavigationService navigationService,
             IBiometricUnlockService biometricUnlockService,
-            IVaultSessionService vaultSessionService,
+            IAlertService alertService,
             ILocalizationService localizationService,
             BiometricOptInCoordinator biometricOptIn)
             : base(localizationService)
         {
-            _profileFileService = profileFileService;
+            _profileFileService = vaultAccess.ProfileFileService;
             _filePickerService = filePickerService;
             _navigationService = navigationService;
             _biometricUnlockService = biometricUnlockService;
-            _vaultSessionService = vaultSessionService;
+            _vaultSessionService = vaultAccess.VaultSessionService;
+            _alertService = alertService;
+            _externalCopies = vaultAccess.ExternalCopies;
             BiometricOptIn = biometricOptIn;
             VaultName = Localization.Get("CreateVault_DefaultVaultName");
         }
@@ -71,6 +75,8 @@ namespace GDSB.MAUI.ViewModels
         public string CreateButtonText => IsBusy ? Localization.Get("CreateVault_ButtonBusyText") : Localization.Get("CreateVault_ButtonIdleText");
 #pragma warning restore S2325
 
+        protected override string MasterCandidate => Password;
+
         [RelayCommand]
         private Task GoBackAsync() => _navigationService.GoBackAsync();
 
@@ -97,10 +103,15 @@ namespace GDSB.MAUI.ViewModels
                 return;
             }
 
+            // Guardada aqui: a senha conferida e confirmada é a que vai para o arquivo.
+            var enteredPassword = Password;
+            if (!await ConfirmWeakMasterAsync(_alertService, enteredPassword))
+                return;
+
             string? location;
             try
             {
-                location = await _filePickerService.PickSaveLocationAsync($"{VaultName}.GDSBX");
+                location = await _filePickerService.PickSaveLocationAsync(VaultFileNaming.For(VaultName));
             }
             catch (Exception)
             {
@@ -112,6 +123,7 @@ namespace GDSB.MAUI.ViewModels
                 return;
 
             IsBusy = true;
+            using var opening = BiometricOptIn.TrackOpening();
             try
             {
                 var profile = new Profile
@@ -128,10 +140,10 @@ namespace GDSB.MAUI.ViewModels
                         BackupRetentionDays = BackupRetentionDays,
                     },
                 };
-                var enteredPassword = Password;
 
-                await Task.Run(() => _profileFileService.Save(location, profile, enteredPassword));
-                _vaultSessionService.Start(profile.Settings);
+                var signature = await Task.Run(
+                    () => _profileFileService.Save(location, profile, enteredPassword, SaveOptions.NewFile));
+                _externalCopies.Forget(location);
 
                 // Um cofre novo nunca deve herdar o atalho de biometria de outro que o usuário
                 // tinha aberto antes - sem isso, criar o cofre B com a biometria do cofre A ainda
@@ -150,13 +162,30 @@ namespace GDSB.MAUI.ViewModels
 
                 BiometricOptIn.ForgetVault();
                 BiometricOptIn.RememberVault(location, profile.Nome);
-                await BiometricOptIn.MaybeOfferAsync(enteredPassword);
+                BiometricOptIn.RecordMasterEntry();
+                var file = new PickedFile(location, profile.Nome);
+
+                await BiometricOptIn.OfferBeforeOpeningAsync(enteredPassword, profile.Settings, opening);
+
+                // O cofre está criado, mas não abre sozinho: a tela de senha diz por quê.
+                if (opening.ExpiredReason is not null)
+                {
+                    opening.Discard(file);
+                    Password = string.Empty;
+                    ConfirmPassword = string.Empty;
+                    await _navigationService.GoHomeAsync();
+                    return;
+                }
+
+                // Só agora: com o convite na tela ainda não há cofre aberto para bloquear.
+                _vaultSessionService.Start(profile.Settings, file);
 
                 await _navigationService.NavigateToRootAsync("VaultPage", new Dictionary<string, object>
                 {
                     ["Profile"] = profile,
                     ["Location"] = location,
                     ["Password"] = enteredPassword,
+                    ["Signature"] = signature,
                 });
             }
             catch (Exception)
@@ -181,6 +210,8 @@ namespace GDSB.MAUI.ViewModels
             OnPropertyChanged(nameof(CanInteract));
             OnPropertyChanged(nameof(CreateButtonText));
         }
+
+        partial void OnPasswordChanged(string value) => NotifyMasterStrengthChanged();
 
         partial void OnErrorMessageChanged(string? value) => OnPropertyChanged(nameof(HasErrorMessage));
     }

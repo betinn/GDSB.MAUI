@@ -43,6 +43,23 @@ namespace GDSB.Infrastructure.Encryption.Legacy
 
             return profile;
         }
+
+        // Só leitura e sem senha: responde se o texto é um envelope que GetProfileDecrypted aceitaria
+        // tentar decifrar. Usa a mesma extração dele, para a classificação nunca recusar um cofre que
+        // o leitor abriria.
+        internal static bool IsEnvelope(string fileContent)
+        {
+            try
+            {
+                ExtractJsonData(fileContent, "profileEncrypted");
+                return true;
+            }
+            catch (ArgumentException)
+            {
+                return false;
+            }
+        }
+
         private static string ExtractJsonData(string json, string property)
         {
             try

@@ -132,6 +132,9 @@
   <data name="Unlock_ChooseFileButton" xml:space="preserve">
     <value>Escolher arquivo do cofre</value>
   </data>
+  <data name="Unlock_OpenExistingVaultButton" xml:space="preserve">
+    <value>Abrir um cofre que já tenho</value>
+  </data>
   <data name="Unlock_ChangeFileButton" xml:space="preserve">
     <value>Trocar</value>
   </data>
@@ -171,6 +174,9 @@
   <data name="Common_Delete" xml:space="preserve">
     <value>Excluir</value>
   </data>
+  <data name="Common_Close" xml:space="preserve">
+    <value>Fechar</value>
+  </data>
   <data name="Common_RequiredFieldsLegend" xml:space="preserve">
     <value>* campos obrigatórios</value>
   </data>
@@ -184,13 +190,34 @@
     <value>Mínimo de 8 caracteres</value>
   </data>
   <data name="Vault_CopyUserButton" xml:space="preserve">
-    <value>Usuário</value>
+    <value>Copiar usuário</value>
   </data>
   <data name="Vault_CopyPasswordButton" xml:space="preserve">
-    <value>Senha</value>
+    <value>Copiar senha</value>
   </data>
   <data name="Vault_SearchPlaceholder" xml:space="preserve">
-    <value>Buscar por nome...</value>
+    <value>Buscar nome, usuário, site...</value>
+  </data>
+  <data name="Vault_ClearSearchDescription" xml:space="preserve">
+    <value>Limpar busca</value>
+  </data>
+  <data name="Vault_FavoriteDescription" xml:space="preserve">
+    <value>Marcar como favorito</value>
+  </data>
+  <data name="Vault_UnfavoriteDescription" xml:space="preserve">
+    <value>Tirar dos favoritos</value>
+  </data>
+  <data name="Vault_NoUserLine" xml:space="preserve">
+    <value>sem usuário</value>
+  </data>
+  <data name="Vault_FoundInNotesBadge" xml:space="preserve">
+    <value>encontrado na observação</value>
+  </data>
+  <data name="Vault_SearchResultCountOne" xml:space="preserve">
+    <value>1 resultado</value>
+  </data>
+  <data name="Vault_SearchResultCountMany" xml:space="preserve">
+    <value>{0} resultados</value>
   </data>
   <data name="Vault_FilterAllChip" xml:space="preserve">
     <value>Todos</value>
@@ -200,6 +227,27 @@
   </data>
   <data name="Vault_EmptyEditorState" xml:space="preserve">
     <value>Selecione um item na lista ao lado ou crie um novo</value>
+  </data>
+  <data name="Vault_EmptyVaultTitle" xml:space="preserve">
+    <value>Seu cofre está vazio</value>
+  </data>
+  <data name="Vault_EmptyVaultMessage" xml:space="preserve">
+    <value>Toque em + para guardar a primeira senha.</value>
+  </data>
+  <data name="Vault_EmptySearchTitle" xml:space="preserve">
+    <value>Nada encontrado para "{0}"</value>
+  </data>
+  <data name="Vault_EmptySearchMessage" xml:space="preserve">
+    <value>A busca olha nome, usuário, site e observação. Confira a grafia ou tente só um pedaço.</value>
+  </data>
+  <data name="Vault_EmptySearchInFavoritesMessage" xml:space="preserve">
+    <value>A busca olhou só os favoritos. Toque em Todos para procurar no cofre inteiro.</value>
+  </data>
+  <data name="Vault_EmptyFavoritesTitle" xml:space="preserve">
+    <value>Nenhum favorito ainda</value>
+  </data>
+  <data name="Vault_EmptyFavoritesMessage" xml:space="preserve">
+    <value>Toque na estrela de um item para ele aparecer aqui.</value>
   </data>
   <data name="SaveAsNewFile_Title" xml:space="preserve">
     <value>Salvar também num arquivo novo?</value>
@@ -238,7 +286,13 @@
     <value>CONFIRMAR SENHA NOVA</value>
   </data>
   <data name="VaultSettings_DeleteOldBackupsLabel" xml:space="preserve">
-    <value>Excluir os backups antigos deste cofre (continuam cifrados com a senha antiga)</value>
+    <value>Apagar os backups antigos</value>
+  </data>
+  <data name="VaultSettings_DeleteOldBackupsHint" xml:space="preserve">
+    <value>Eles abrem com a senha antiga. Mantidos, servem de socorro se algo der errado. Se você está trocando porque a senha vazou, o certo é apagar.</value>
+  </data>
+  <data name="VaultSettings_ExternalCopiesNote" xml:space="preserve">
+    <value>Cópias que você guardou em outro lugar continuam abrindo com a senha antiga.</value>
   </data>
   <data name="VaultSettings_ChangePasswordButton" xml:space="preserve">
     <value>Trocar senha</value>
@@ -259,10 +313,10 @@
     <value>90s</value>
   </data>
   <data name="Protections_AutoLockLabel" xml:space="preserve">
-    <value>Bloqueio automático</value>
+    <value>Bloquear depois de ficar parado</value>
   </data>
   <data name="Protections_AutoLockWarning" xml:space="preserve">
-    <value>Desligar deixa o cofre aberto indefinidamente em segundo plano.</value>
+    <value>Desligar deixa o cofre aberto, parado ou em segundo plano, até a tela apagar ou o computador ser travado.</value>
   </data>
   <data name="Protections_AutoLockChip1min" xml:space="preserve">
     <value>1 min</value>
@@ -275,6 +329,54 @@
   </data>
   <data name="Protections_AutoLockChip15min" xml:space="preserve">
     <value>15 min</value>
+  </data>
+  <data name="Protections_IdleLockHint" xml:space="preserve">
+    <value>Qualquer toque ou tecla reinicia a contagem.</value>
+  </data>
+  <data name="Protections_ScreenOffLabel" xml:space="preserve">
+    <value>Bloqueia ao apagar a tela</value>
+  </data>
+  <data name="Protections_SessionLockLabel" xml:space="preserve">
+    <value>Bloqueia ao travar o computador</value>
+  </data>
+  <data name="Protections_ScreenOffHint" xml:space="preserve">
+    <value>Se a tela voltar em até 30 s, não pede a senha.</value>
+  </data>
+  <data name="Protections_AlwaysOn" xml:space="preserve">
+    <value>Sempre ligado</value>
+  </data>
+  <data name="Protections_BlockCaptureLabel" xml:space="preserve">
+    <value>Impedir capturas de tela</value>
+  </data>
+  <data name="Protections_BlockCaptureHint" xml:space="preserve">
+    <value>Também esconde o cofre na lista de apps recentes.</value>
+  </data>
+  <data name="Protections_AndroidOnly" xml:space="preserve">
+    <value>Só no Android.</value>
+  </data>
+  <data name="Protections_SensitiveCopyLabel" xml:space="preserve">
+    <value>O app pede ao teclado para não mostrar a senha copiada. Alguns, como o da Samsung, mostram mesmo assim até ela ser apagada.</value>
+  </data>
+  <data name="Protections_ClipboardHistoryLabel" xml:space="preserve">
+    <value>A senha copiada fica fora do histórico e da sincronização do Windows.</value>
+  </data>
+  <data name="Protections_MasterPromptLabel" xml:space="preserve">
+    <value>Pedir a senha mestra a cada</value>
+  </data>
+  <data name="Protections_MasterPromptChipNever" xml:space="preserve">
+    <value>Nunca</value>
+  </data>
+  <data name="Protections_MasterPromptChip7" xml:space="preserve">
+    <value>7 dias</value>
+  </data>
+  <data name="Protections_MasterPromptChip15" xml:space="preserve">
+    <value>15 dias</value>
+  </data>
+  <data name="Protections_MasterPromptChip30" xml:space="preserve">
+    <value>30 dias</value>
+  </data>
+  <data name="Protections_MasterPromptChip90" xml:space="preserve">
+    <value>90 dias</value>
   </data>
   <data name="Backups_SectionLabel" xml:space="preserve">
     <value>BACKUPS</value>
@@ -301,10 +403,13 @@
     <value>30 dias</value>
   </data>
   <data name="Backups_RetentionByCountNote" xml:space="preserve">
-    <value>Ao passar do limite de versões, a mais antiga é apagada. A versão mais recente nunca é apagada.</value>
+    <value>Ao passar do limite de versões, a mais antiga é apagada. A versão mais recente nunca é apagada. Versões trocadas por outro aparelho ficam à parte, até 10, e não contam no limite escolhido.</value>
   </data>
   <data name="Backups_RetentionByDaysNote" xml:space="preserve">
-    <value>Backups mais antigos que o limite escolhido são apagados. A versão mais recente nunca é apagada.</value>
+    <value>Backups mais antigos que o limite escolhido são apagados. A versão mais recente nunca é apagada. Versões trocadas por outro aparelho ficam à parte, até 10, e não contam no limite escolhido.</value>
+  </data>
+  <data name="Backups_Checking" xml:space="preserve">
+    <value>Conferindo os backups antigos. Pode levar um minuto…</value>
   </data>
   <data name="CreateVault_Title" xml:space="preserve">
     <value>Novo cofre</value>
@@ -322,13 +427,13 @@
     <value>Ao copiar uma senha ou usuário, o app apaga o valor da área de transferência depois do tempo escolhido.</value>
   </data>
   <data name="CreateVault_AutoLockHelperText" xml:space="preserve">
-    <value>Volta pra tela de senha se o app ficar em segundo plano além do tempo escolhido.</value>
+    <value>Volta pra tela de senha se o app ficar parado ou em segundo plano além do tempo escolhido.</value>
   </data>
   <data name="BackupRecovery_Title" xml:space="preserve">
     <value>Recuperar backup</value>
   </data>
   <data name="BackupRecovery_HelperText" xml:space="preserve">
-    <value>Backups são gerados automaticamente antes de cada gravação. Restaurar sempre cria um arquivo novo - o cofre original nunca é sobrescrito.</value>
+    <value>Backups são gerados automaticamente quando o cofre muda: no máximo um por hora, além do mais recente. Restaurar sempre cria um arquivo novo - o cofre original nunca é sobrescrito. Versões trocadas por outro aparelho ficam à parte, até 10, e não contam no limite escolhido.</value>
   </data>
   <data name="BackupRecovery_EmptyTitle" xml:space="preserve">
     <value>Nenhum backup por aqui</value>
@@ -366,14 +471,44 @@
   <data name="BackupRecovery_DeleteAllConfirmButton" xml:space="preserve">
     <value>Excluir todos</value>
   </data>
+  <data name="BackupRecovery_ForeignLabel" xml:space="preserve">
+    <value>Pode ser de outro cofre ou de outro aparelho</value>
+  </data>
+  <data name="BackupRecovery_ReplacedLabel" xml:space="preserve">
+    <value>Guardada quando o arquivo mudou em outro aparelho. Não conta no limite de backups.</value>
+  </data>
   <data name="ItemEditor_UserLabel" xml:space="preserve">
     <value>USUÁRIO</value>
   </data>
   <data name="ItemEditor_PasswordLabel" xml:space="preserve">
     <value>SENHA</value>
   </data>
+  <data name="ItemEditor_NoPassword" xml:space="preserve">
+    <value>sem senha</value>
+  </data>
   <data name="ItemEditor_ObsLabel" xml:space="preserve">
     <value>OBSERVAÇÕES</value>
+  </data>
+  <data name="ItemEditor_SiteLabel" xml:space="preserve">
+    <value>SITE</value>
+  </data>
+  <data name="ItemEditor_OpenSiteButton" xml:space="preserve">
+    <value>Abrir</value>
+  </data>
+  <data name="ItemEditor_ShowLargeTitle" xml:space="preserve">
+    <value>Mostrar grande: para ditar ou digitar em outro aparelho</value>
+  </data>
+  <data name="ItemEditor_ShowLargeButton" xml:space="preserve">
+    <value>Mostrar grande</value>
+  </data>
+  <data name="ItemEditor_ShowLargeLegend" xml:space="preserve">
+    <value>Números em rosa, símbolos em amarelo. Fecha sozinha ao sair da tela.</value>
+  </data>
+  <data name="ItemEditor_ShowLargeSpaceLegend" xml:space="preserve">
+    <value>␣ é um espaço.</value>
+  </data>
+  <data name="ItemEditor_ReadingHint" xml:space="preserve">
+    <value>Aqui nada é editado por engano. Para mudar, toque em Editar.</value>
   </data>
   <data name="ItemEditor_EditButton" xml:space="preserve">
     <value>Editar</value>
@@ -395,6 +530,114 @@
   </data>
   <data name="ItemEditor_SaveButton" xml:space="preserve">
     <value>Salvar</value>
+  </data>
+  <data name="ItemEditor_SaveAndCopyButton" xml:space="preserve">
+    <value>Salvar e copiar senha</value>
+  </data>
+  <data name="ItemEditor_GenerateButton" xml:space="preserve">
+    <value>Gerar</value>
+  </data>
+  <data name="ItemEditor_ShowPassword" xml:space="preserve">
+    <value>Mostrar senha</value>
+  </data>
+  <data name="ItemEditor_HidePassword" xml:space="preserve">
+    <value>Esconder senha</value>
+  </data>
+  <data name="Generator_Title" xml:space="preserve">
+    <value>Senha sugerida</value>
+  </data>
+  <data name="Generator_RegenerateButton" xml:space="preserve">
+    <value>Gerar outra</value>
+  </data>
+  <data name="Generator_LengthLabel" xml:space="preserve">
+    <value>Tamanho {0}</value>
+  </data>
+  <data name="Generator_DecreaseLength" xml:space="preserve">
+    <value>Diminuir tamanho</value>
+  </data>
+  <data name="Generator_IncreaseLength" xml:space="preserve">
+    <value>Aumentar tamanho</value>
+  </data>
+  <data name="Generator_LettersChip" xml:space="preserve">
+    <value>Letras</value>
+  </data>
+  <data name="Generator_DigitsChip" xml:space="preserve">
+    <value>Números</value>
+  </data>
+  <data name="Generator_SymbolsChip" xml:space="preserve">
+    <value>Símbolos</value>
+  </data>
+  <data name="Generator_AvoidLookalikesChip" xml:space="preserve">
+    <value>Evitar parecidos (0/O, l/1)</value>
+  </data>
+  <data name="Generator_LowercaseOnlyChip" xml:space="preserve">
+    <value>Só minúsculas</value>
+  </data>
+  <data name="Generator_BankShortcut" xml:space="preserve">
+    <value>Senha de banco: só números</value>
+  </data>
+  <data name="Generator_BankNote" xml:space="preserve">
+    <value>Só números é fraca: use apenas onde o banco não aceita outra.</value>
+  </data>
+  <data name="Generator_UseButton" xml:space="preserve">
+    <value>Usar esta senha</value>
+  </data>
+  <data name="Generator_UseHint" xml:space="preserve">
+    <value>Troca a senha do campo acima. Dá para desfazer até salvar.</value>
+  </data>
+  <data name="Generator_UndoButton" xml:space="preserve">
+    <value>Desfazer: voltar à senha anterior</value>
+  </data>
+  <data name="Strength_WeakShortPredictable" xml:space="preserve">
+    <value>Fraca · curta e previsível</value>
+  </data>
+  <data name="Strength_WeakShort" xml:space="preserve">
+    <value>Fraca · curta</value>
+  </data>
+  <data name="Strength_WeakPredictable" xml:space="preserve">
+    <value>Fraca · previsível</value>
+  </data>
+  <data name="Strength_WeakSimple" xml:space="preserve">
+    <value>Fraca · pouco variada</value>
+  </data>
+  <data name="Strength_FairLonger" xml:space="preserve">
+    <value>Razoável · mais longa fica melhor</value>
+  </data>
+  <data name="Strength_FairVaried" xml:space="preserve">
+    <value>Razoável · mais variada fica melhor</value>
+  </data>
+  <data name="Strength_StrongLongVaried" xml:space="preserve">
+    <value>Forte · longa e variada</value>
+  </data>
+  <data name="Strength_StrongLong" xml:space="preserve">
+    <value>Forte · longa</value>
+  </data>
+  <data name="UnsavedChanges_Title" xml:space="preserve">
+    <value>Salvar antes de sair?</value>
+  </data>
+  <data name="UnsavedChanges_Message" xml:space="preserve">
+    <value>Você digitou coisas que ainda não foram salvas.</value>
+  </data>
+  <data name="UnsavedChanges_SaveButton" xml:space="preserve">
+    <value>Salvar e sair</value>
+  </data>
+  <data name="UnsavedChanges_KeepButton" xml:space="preserve">
+    <value>Continuar editando</value>
+  </data>
+  <data name="UnsavedChanges_DiscardButton" xml:space="preserve">
+    <value>Descartar</value>
+  </data>
+  <data name="WeakMaster_Title" xml:space="preserve">
+    <value>Senha mestra fraca</value>
+  </data>
+  <data name="WeakMaster_Message" xml:space="preserve">
+    <value>Quem tentar adivinhar esta senha tem boa chance de conseguir, e ela abre todas as outras. Uma frase com quatro ou mais palavras já resolve.</value>
+  </data>
+  <data name="WeakMaster_UseAnywayButton" xml:space="preserve">
+    <value>Usar assim mesmo</value>
+  </data>
+  <data name="WeakMaster_ChooseAnotherButton" xml:space="preserve">
+    <value>Escolher outra</value>
   </data>
   <data name="Onboarding_Slide1SampleFileName" xml:space="preserve">
     <value>meu-cofre.GDSBX</value>
@@ -423,6 +666,15 @@
   <data name="BiometricOptIn_DeclineButton" xml:space="preserve">
     <value>Agora não</value>
   </data>
+  <data name="BiometricOptIn_IntervalTitle" xml:space="preserve">
+    <value>De quanto em quanto tempo pedir a senha mestra?</value>
+  </data>
+  <data name="BiometricOptIn_IntervalBody" xml:space="preserve">
+    <value>Quem só usa a biometria pode esquecer a senha mestra, e sem ela ninguém abre o cofre. Dá para mudar depois em Editar cofre.</value>
+  </data>
+  <data name="BiometricOptIn_IntervalConfirmButton" xml:space="preserve">
+    <value>Pronto</value>
+  </data>
   <data name="HelpSheet_DismissButton" xml:space="preserve">
     <value>Entendi</value>
   </data>
@@ -430,13 +682,16 @@
     <value>Salvar como novo</value>
   </data>
   <data name="HelpVisual_DeleteOldBackupsLabel" xml:space="preserve">
-    <value>Excluir os backups antigos deste cofre</value>
+    <value>Apagar os backups antigos</value>
   </data>
   <data name="HelpVisual_SampleItemName" xml:space="preserve">
     <value>Netflix</value>
   </data>
   <data name="HelpVisual_SampleItemUrl" xml:space="preserve">
     <value>netflix.com</value>
+  </data>
+  <data name="HelpVisual_SampleItemUser" xml:space="preserve">
+    <value>maria@exemplo.com</value>
   </data>
   <data name="HelpVisual_SampleItemInitial" xml:space="preserve">
     <value>N</value>
@@ -457,7 +712,7 @@
     <value>Automático</value>
   </data>
   <data name="Unlock_GenericErrorMessage" xml:space="preserve">
-    <value>Senha incorreta ou arquivo corrompido.</value>
+    <value>Senha incorreta ou arquivo corrompido. Confira a senha. Se ela estiver certa, o arquivo pode ter chegado incompleto: sincronize ou baixe de novo.</value>
   </data>
   <data name="Unlock_EmptyPasswordMessage" xml:space="preserve">
     <value>Digite a senha mestra do cofre.</value>
@@ -471,11 +726,77 @@
   <data name="Unlock_BackupFileAlertMessage" xml:space="preserve">
     <value>Este arquivo parece ser um backup gerado automaticamente pelo GDSB. Você ainda pode abri-lo normalmente com a senha mestra do cofre.</value>
   </data>
+  <data name="Unlock_FileNotAVaultMessage" xml:space="preserve">
+    <value>"{0}" não é um cofre do GDSB. O arquivo não foi alterado. Escolha o arquivo .GDSBX do seu cofre.</value>
+  </data>
+  <data name="Unlock_FileTruncatedMessage" xml:space="preserve">
+    <value>"{0}" está incompleto: só uma parte do cofre chegou a este aparelho. O arquivo não foi alterado. Espere a nuvem terminar de sincronizar, ou baixe o arquivo de novo, e tente outra vez.</value>
+  </data>
+  <data name="Unlock_FileEmptyMessage" xml:space="preserve">
+    <value>"{0}" está vazio. O arquivo não foi alterado. Se ele vem da nuvem, espere terminar de sincronizar; se continuar vazio, use "Recuperar de um backup".</value>
+  </data>
+  <data name="Unlock_FileNewerVersionMessage" xml:space="preserve">
+    <value>"{0}" foi gravado por uma versão mais nova do GDSB. O arquivo não foi alterado. Atualize o app e tente de novo.</value>
+  </data>
+  <data name="Unlock_FileReadErrorMessage" xml:space="preserve">
+    <value>Não deu para ler "{0}". Confira a conexão e se o arquivo ainda está no mesmo lugar, e tente de novo. Nada foi alterado.</value>
+  </data>
+  <data name="Unlock_BiometricOpenFailedMessage" xml:space="preserve">
+    <value>A senha guardada na biometria não abriu este cofre. Ela pode ter sido trocada. Toque em "Trocar cofre", escolha o arquivo e digite a senha mestra.</value>
+  </data>
+  <data name="Unlock_MigrationFailedMessage" xml:space="preserve">
+    <value>O cofre abriu, mas não deu para atualizá-lo ao formato novo. Se ele não abrir da próxima vez, use "Recuperar de um backup" na tela inicial.</value>
+  </data>
+  <data name="Unlock_ReadOnlyFileTitle" xml:space="preserve">
+    <value>Aberto só para leitura</value>
+  </data>
+  <data name="Unlock_ReadOnlyFileMessage" xml:space="preserve">
+    <value>O app que enviou "{0}" não deixou o GDSB gravar nele. Você pode consultar as senhas, mas o que mudar não será salvo nesse arquivo. Para editar, abra o cofre pela tela inicial do GDSB, e não por outro app.</value>
+  </data>
+  <data name="Unlock_IncomingWhileOpenTitle" xml:space="preserve">
+    <value>Arquivo recebido</value>
+  </data>
+  <data name="Unlock_IncomingWhileOpenMessage" xml:space="preserve">
+    <value>Para abrir "{0}", volte à tela inicial. Ele já vai estar escolhido.</value>
+  </data>
   <data name="Unlock_ButtonIdleText" xml:space="preserve">
     <value>Abrir cofre</value>
   </data>
   <data name="Unlock_ButtonBusyText" xml:space="preserve">
     <value>Abrindo...</value>
+  </data>
+  <data name="Unlock_LockedAfterIdleMessage" xml:space="preserve">
+    <value>Bloqueado depois de {0} min parado. O tempo muda em Editar cofre › Proteções.</value>
+  </data>
+  <data name="Unlock_MasterPromptDueMessage" xml:space="preserve">
+    <value>Hoje pedimos a senha mestra, para você não esquecer dela. Depois a biometria volta a valer.</value>
+  </data>
+  <data name="Unlock_BiometricInvalidatedMessage" xml:space="preserve">
+    <value>A biometria deste aparelho mudou, por isso o desbloqueio por biometria foi desligado. Digite a senha mestra para ligar de novo.</value>
+  </data>
+  <data name="Unlock_LockedByScreenOffMessage" xml:space="preserve">
+    <value>Bloqueado porque a tela apagou. Essa proteção fica sempre ligada.</value>
+  </data>
+  <data name="Unlock_LockedBySessionLockMessage" xml:space="preserve">
+    <value>Bloqueado porque o computador foi travado. Essa proteção fica sempre ligada.</value>
+  </data>
+  <data name="Unlock_PendingDraftMessage" xml:space="preserve">
+    <value>O que você estava digitando volta quando você abrir este cofre.</value>
+  </data>
+  <data name="Unlock_SaveAsInterruptedMessage" xml:space="preserve">
+    <value>O cofre foi bloqueado antes de salvar o arquivo novo. Se um arquivo vazio ficou no lugar escolhido, apague-o e salve de novo.</value>
+  </data>
+  <data name="Unlock_CloseWithDraftTitle" xml:space="preserve">
+    <value>Fechar sem salvar?</value>
+  </data>
+  <data name="Unlock_CloseWithDraftMessage" xml:space="preserve">
+    <value>Você digitou coisas que ainda não foram salvas. Abra o cofre para recuperá-las.</value>
+  </data>
+  <data name="Unlock_CloseWithDraftDiscard" xml:space="preserve">
+    <value>Descartar e fechar</value>
+  </data>
+  <data name="Unlock_CloseWithDraftKeep" xml:space="preserve">
+    <value>Continuar aqui</value>
   </data>
   <data name="Common_Ok" xml:space="preserve">
     <value>Ok</value>
@@ -495,17 +816,20 @@
   <data name="Vault_SaveToLocationErrorMessage" xml:space="preserve">
     <value>Não foi possível salvar o cofre nesse local.</value>
   </data>
-  <data name="Vault_ConfirmDeleteMessage" xml:space="preserve">
-    <value>Excluir "{0}" do cofre? Essa ação não pode ser desfeita.</value>
-  </data>
   <data name="Vault_NewItemTitle" xml:space="preserve">
     <value>Novo item</value>
   </data>
   <data name="Vault_UserCopiedToast" xml:space="preserve">
-    <value>Usuário copiado</value>
+    <value>Usuário de {0} copiado</value>
   </data>
   <data name="Vault_PasswordCopiedToast" xml:space="preserve">
-    <value>Senha copiada</value>
+    <value>Senha de {0} copiada</value>
+  </data>
+  <data name="Vault_CopyFailedToast" xml:space="preserve">
+    <value>Não foi possível copiar. Tente de novo.</value>
+  </data>
+  <data name="Vault_CopiedClearSuffix" xml:space="preserve">
+    <value>{0} · sai da área de transferência em {1} s</value>
   </data>
   <data name="Vault_NameValidationMessage" xml:space="preserve">
     <value>Informe um nome para o item.</value>
@@ -525,6 +849,63 @@
   <data name="VaultSettings_MinNewPasswordLengthMessage" xml:space="preserve">
     <value>A senha nova precisa ter pelo menos {0} caracteres.</value>
   </data>
+  <data name="VaultSettings_PasswordChangedFollowUpFailedMessage" xml:space="preserve">
+    <value>A senha mestra já mudou: use a nova a partir de agora. Uma etapa seguinte falhou: confira os backups antigos e a biometria.</value>
+  </data>
+  <data name="VaultSettings_OldBackupsKeptMessage" xml:space="preserve">
+    <value>A senha foi trocada, mas o app não conseguiu reler o cofre com ela. Os backups antigos foram mantidos.</value>
+  </data>
+  <data name="VaultSettings_SomeBackupsKeptOne" xml:space="preserve">
+    <value>A senha foi trocada. 1 backup ficou, porque pode ser de outro cofre ou de outro aparelho. Ele pode abrir com a senha antiga. Para apagar, abra "Recuperar de um backup".</value>
+  </data>
+  <data name="VaultSettings_SomeBackupsKeptMany" xml:space="preserve">
+    <value>A senha foi trocada. {0} backups ficaram, porque podem ser de outro cofre ou de outro aparelho. Eles podem abrir com a senha antiga. Para apagar, abra "Recuperar de um backup".</value>
+  </data>
+  <data name="VaultSettings_BackupsNotChecked" xml:space="preserve">
+    <value>A senha foi trocada, mas não deu para conferir se sobrou algum backup antigo. Veja em "Recuperar de um backup".</value>
+  </data>
+  <data name="VaultSettings_BiometricLabel" xml:space="preserve">
+    <value>Desbloqueio por biometria</value>
+  </data>
+  <data name="VaultSettings_BiometricUnavailableText" xml:space="preserve">
+    <value>Este aparelho não tem biometria disponível.</value>
+  </data>
+  <data name="VaultSettings_BiometricNotPersistentText" xml:space="preserve">
+    <value>Este arquivo foi aberto sem permissão duradoura, então a biometria não consegue reabri-lo.</value>
+  </data>
+  <data name="VaultSettings_BiometricOtherVaultText" xml:space="preserve">
+    <value>A biometria hoje abre o cofre "{0}". Ligar aqui troca para este.</value>
+  </data>
+  <data name="VaultSettings_BiometricOnText" xml:space="preserve">
+    <value>Este cofre abre com a sua biometria.</value>
+  </data>
+  <data name="VaultSettings_BiometricPromptNextUnlockText" xml:space="preserve">
+    <value>Vamos pedir a senha mestra no próximo desbloqueio.</value>
+  </data>
+  <data name="VaultSettings_BiometricPromptInOneDayText" xml:space="preserve">
+    <value>Pedimos a senha mestra de novo em 1 dia, para você não esquecer.</value>
+  </data>
+  <data name="VaultSettings_BiometricPromptInDaysText" xml:space="preserve">
+    <value>Pedimos a senha mestra de novo em {0} dias, para você não esquecer.</value>
+  </data>
+  <data name="VaultSettings_BiometricNewFingerprintHint" xml:space="preserve">
+    <value>Se uma digital nova for cadastrada no aparelho, a biometria do cofre desliga até você digitar a senha mestra.</value>
+  </data>
+  <data name="VaultSettings_BiometricTurnOffFailedMessage" xml:space="preserve">
+    <value>Não deu para desligar a biometria. Ela continua valendo: tente de novo.</value>
+  </data>
+  <data name="VaultSettings_BiometricNewFingerprintWindowsHint" xml:space="preserve">
+    <value>No Windows, cadastrar uma digital nova não desliga a biometria do cofre.</value>
+  </data>
+  <data name="VaultSettings_BiometricPasswordLabel" xml:space="preserve">
+    <value>Digite a senha mestra para ligar</value>
+  </data>
+  <data name="VaultSettings_BiometricConfirmButton" xml:space="preserve">
+    <value>Confirmar</value>
+  </data>
+  <data name="Vault_DraftRecoveredMessage" xml:space="preserve">
+    <value>Recuperamos o que você estava digitando.</value>
+  </data>
   <data name="CreateVault_MinPasswordLengthMessage" xml:space="preserve">
     <value>A senha mestra precisa ter pelo menos {0} caracteres.</value>
   </data>
@@ -542,6 +923,9 @@
   </data>
   <data name="BackupRecovery_EmptyPasswordMessage" xml:space="preserve">
     <value>Digite a senha mestra deste backup.</value>
+  </data>
+  <data name="BackupRecovery_GenericErrorMessage" xml:space="preserve">
+    <value>Senha incorreta ou backup corrompido. Se este backup for anterior a uma troca de senha, use a senha antiga.</value>
   </data>
   <data name="BiometricOptIn_UnavailableMessage" xml:space="preserve">
     <value>Não foi possível usar a biometria. Digite a senha mestra.</value>
@@ -637,19 +1021,34 @@
     <value>Bloqueio automático</value>
   </data>
   <data name="Help_VaultProtections_Text2" xml:space="preserve">
-    <value>Se você sair do app e demorar para voltar, ele fecha o cofre e pede a senha mestra de novo. Serve para o caso de você deixar o celular na mesa e alguém pegar.</value>
+    <value>O cofre fecha e pede a senha mestra de novo quando fica parado pelo tempo que você escolher. Qualquer toque ou tecla reinicia a contagem, e o tempo com o app em segundo plano também conta. Ele também bloqueia quando a tela do celular apaga ou o computador é travado, mesmo com o bloqueio automático desligado. Nesse caso, se você voltar em até 30 segundos, não precisa digitar a senha.</value>
   </data>
   <data name="Help_VaultProtections_VisualCaption" xml:space="preserve">
     <value>Toque em um dos tempos para escolher. O que estiver colorido é o que está valendo.</value>
+  </data>
+  <data name="Help_VaultProtections_Heading3" xml:space="preserve">
+    <value>Capturas de tela</value>
+  </data>
+  <data name="Help_VaultProtections_Text3" xml:space="preserve">
+    <value>No Android, "Impedir capturas de tela" não deixa fotografar nem gravar a tela do app, e também esconde o cofre na lista de apps recentes. Já vem ligado, e você pode desligar em Editar cofre, na parte de Proteções. No Windows essa opção não está disponível.</value>
+  </data>
+  <data name="Help_VaultProtections_Heading4" xml:space="preserve">
+    <value>Biometria e senha mestra</value>
+  </data>
+  <data name="Help_VaultProtections_Text4" xml:space="preserve">
+    <value>Em Editar cofre, na parte de Proteções, você liga ou desliga o desbloqueio por biometria quando quiser. Para ligar, o app pede a senha mestra. No Android, se uma digital nova for cadastrada no aparelho, a biometria desliga até você digitar a senha mestra. No Windows, cadastrar uma digital nova não desliga a biometria do cofre. Se quiser, escolha também de quanto em quanto tempo o app volta a pedir a senha mestra, para você não esquecer dela. Com "Nunca", ele não faz esse pedido.</value>
   </data>
   <data name="Help_VaultBackups_Title" xml:space="preserve">
     <value>Backups automáticos</value>
   </data>
   <data name="Help_VaultBackups_Text1" xml:space="preserve">
-    <value>Toda vez que você salva alguma coisa, o app guarda antes uma cópia de como o cofre estava. Assim, se você apagar um item sem querer, dá para voltar atrás.</value>
+    <value>O app guarda cópias de como o cofre estava antes das suas mudanças, para você poder voltar atrás. É no máximo uma versão por hora: ficam a de antes de uma sequência de mudanças e a mais recente. Marcar um favorito não gera versão.</value>
   </data>
   <data name="Help_VaultBackups_Text2" xml:space="preserve">
-    <value>Aqui você decide quantas dessas cópias ficam guardadas. "Por quantidade" guarda um número fixo de versões. "Por tempo" guarda as dos últimos dias que você escolher. A cópia mais recente nunca é apagada, aconteça o que acontecer.</value>
+    <value>Aqui você decide quantas dessas cópias ficam guardadas. "Por quantidade" guarda um número fixo de versões. "Por tempo" guarda as dos últimos dias que você escolher. A cópia mais recente nunca é apagada, aconteça o que acontecer. Versões trocadas por outro aparelho ficam à parte, até 10, e não contam no limite escolhido.</value>
+  </data>
+  <data name="Help_VaultBackups_Text3" xml:space="preserve">
+    <value>Esses backups ficam neste aparelho e se perdem com ele. Para isso existe "Salvar cópia do cofre em…", em Editar cofre. A cópia abre com a senha mestra que valia quando foi feita.</value>
   </data>
   <data name="Help_VaultBackups_VisualCaption" xml:space="preserve">
     <value>Toque em "Por quantidade" ou "Por tempo" para escolher a regra. Logo abaixo aparecem os valores disponíveis.</value>
@@ -661,37 +1060,37 @@
     <value>Para trocar, o app pede a senha atual primeiro - é assim que ele confere que é você mesmo. Depois da troca, é a senha nova que abre este cofre.</value>
   </data>
   <data name="Help_ChangeMasterUnlockCode_Text2" xml:space="preserve">
-    <value>Atenção com os backups: as cópias guardadas antes da troca continuam presas à senha antiga. Se um dia você precisar restaurar uma delas, é a senha antiga que vai funcionar, não a nova. Por isso vale anotar a antiga em algum lugar seguro, ou marcar a caixa que apaga essas cópias de uma vez.</value>
+    <value>Os backups feitos antes da troca continuam abrindo com a senha antiga. A opção "Apagar os backups antigos" vem desmarcada: mantidos, eles servem de socorro se algo der errado. Marque se você está trocando porque a senha vazou. Cópias que você guardou em outro lugar continuam abrindo com a senha antiga.</value>
   </data>
   <data name="Help_ChangeMasterUnlockCode_Text3" xml:space="preserve">
     <value>Se você usa a digital para abrir o cofre, não precisa fazer nada: o app reconfigura a biometria sozinho com a senha nova.</value>
   </data>
   <data name="Help_ChangeMasterUnlockCode_VisualCaption" xml:space="preserve">
-    <value>Marque esta caixa se você não quer guardar cópias que só abrem com a senha antiga.</value>
+    <value>Esta caixa vem desmarcada. Marque se a senha antiga vazou.</value>
   </data>
   <data name="Help_SecretUrl_Title" xml:space="preserve">
     <value>O endereço do site</value>
   </data>
   <data name="Help_SecretUrl_Text1" xml:space="preserve">
-    <value>É opcional, mas ajuda bastante: quando você preenche, o endereço vira um atalho no cartão do item. Um toque e o site abre no navegador, sem você precisar digitar.</value>
+    <value>É opcional, mas ajuda bastante: quando você preenche, o endereço fica guardado junto do item. Depois é só tocar no item na lista e em "Abrir": o site abre no navegador, sem você precisar digitar.</value>
   </data>
   <data name="Help_SecretUrl_Text2" xml:space="preserve">
     <value>Pode escrever do jeito simples, como "netflix.com" - não precisa colocar o "https://" na frente.</value>
   </data>
   <data name="Help_SecretUrl_VisualCaption" xml:space="preserve">
-    <value>Fica logo abaixo do nome do item, em rosa. Tocar nele abre o site.</value>
+    <value>Toque no item na lista: o endereço fica na parte SITE, com o botão "Abrir" ao lado.</value>
   </data>
   <data name="Help_SecretStoredValue_Title" xml:space="preserve">
     <value>A senha guardada</value>
   </data>
   <data name="Help_SecretStoredValue_Text1" xml:space="preserve">
-    <value>É a senha daquele site ou aplicativo - a que você usaria para entrar. Ela fica escondida atrás de pontinhos e só aparece quando você pede.</value>
+    <value>É a senha daquele site ou aplicativo - a que você usaria para entrar. No item, ela aparece escondida atrás de pontinhos; para ler, você abre a exibição grande. No formulário, o olhinho ao lado do campo mostra o que está escrito, e a senha volta a ficar escondida quando você sai do app.</value>
   </data>
   <data name="Help_SecretStoredValue_Text2" xml:space="preserve">
-    <value>Na hora de usar, você tem duas opções: o olhinho mostra a senha na tela, e "Copiar" manda ela direto para o "colar" do celular, sem precisar mostrar para ninguém. Se a proteção de área de transferência estiver ligada, o app apaga o valor copiado sozinho depois de alguns segundos.</value>
+    <value>Depois de salvar, toque no item na lista. O olhinho mostra a senha grande, em blocos de 4 caracteres, para você ditar ou digitar em outro aparelho, e ela fecha sozinha quando você sai da tela. "Copiar" manda a senha direto para o "colar" do celular, sem precisar mostrar para ninguém. Se a proteção de área de transferência estiver ligada, o app apaga o valor copiado sozinho depois de alguns segundos.</value>
   </data>
   <data name="Help_SecretStoredValue_VisualCaption" xml:space="preserve">
-    <value>São estes dois botões, no cartão da senha: o olhinho mostra, o "Copiar" copia.</value>
+    <value>São estes dois botões, no cartão da senha: o olhinho mostra grande, o "Copiar" copia.</value>
   </data>
   <data name="Help_SecretFavorite_Title" xml:space="preserve">
     <value>Marcar como favorito</value>
@@ -701,6 +1100,9 @@
   </data>
   <data name="Help_SecretFavorite_Text2" xml:space="preserve">
     <value>Não muda nada na segurança nem no conteúdo do item - é só uma forma de encontrar mais rápido.</value>
+  </data>
+  <data name="Help_SecretFavorite_Text3" xml:space="preserve">
+    <value>Excluir um item move para a Lixeira, que fica no fim dos filtros quando tem item. Ele sai de lá sozinho depois de 30 dias, na próxima vez que você salvar um item.</value>
   </data>
   <data name="Help_SecretFavorite_VisualCaption" xml:space="preserve">
     <value>É esta estrelinha, que passa a aparecer no cartão do item na lista.</value>
@@ -712,7 +1114,7 @@
     <value>Como estas cópias aparecem aqui</value>
   </data>
   <data name="Help_BackupRecovery_Text1" xml:space="preserve">
-    <value>Toda vez que você salva algo no cofre, o app guarda antes uma cópia de como ele estava. Essas cópias ficam numa pasta privada do aplicativo, nunca junto do seu arquivo, para não bagunçar a sua pasta. Quantas ficam guardadas é o que você escolheu em Editar cofre, na parte de Backups.</value>
+    <value>O app guarda cópias de como o cofre estava antes das suas mudanças: no máximo uma versão por hora, ficando a de antes de uma sequência de mudanças e a mais recente. Marcar um favorito não gera versão. Elas ficam numa pasta privada do app, neste aparelho, e se perdem com ele. Para ter uma cópia fora, use "Salvar cópia do cofre em…", em Editar cofre. Quantas versões ficam é o que você escolheu lá, na parte de Backups. Versões trocadas por outro aparelho ficam à parte, até 10, e não contam no limite escolhido.</value>
   </data>
   <data name="Help_BackupRecovery_VisualCaption1" xml:space="preserve">
     <value>Cada cópia vira um cartão como este, com a data e a hora em que foi guardada.</value>
@@ -767,5 +1169,398 @@
   </data>
   <data name="Onboarding_AdvanceButtonFinish" xml:space="preserve">
     <value>Começar</value>
+  </data>
+  <data name="VaultSettings_BiometricReadOnlyText" xml:space="preserve">
+    <value>Este cofre foi aberto só para leitura, então a biometria não pode ser ligada para ele.</value>
+  </data>
+  <data name="Copy_SectionTitle" xml:space="preserve">
+    <value>Cópia fora deste aparelho</value>
+  </data>
+  <data name="Copy_SaveButton" xml:space="preserve">
+    <value>Salvar cópia do cofre em…</value>
+  </data>
+  <data name="Copy_SaveHint" xml:space="preserve">
+    <value>Drive, OneDrive, pendrive: você escolhe onde.</value>
+  </data>
+  <data name="Copy_TestButton" xml:space="preserve">
+    <value>Testar cópia</value>
+  </data>
+  <data name="Copy_None" xml:space="preserve">
+    <value>O app ainda não gravou nenhuma cópia deste cofre.</value>
+  </data>
+  <data name="Copy_WhenFormat" xml:space="preserve">
+    <value>Última cópia: {0}</value>
+  </data>
+  <data name="Copy_WhereFormat" xml:space="preserve">
+    <value>{0} · {1}</value>
+  </data>
+  <data name="Copy_Checked" xml:space="preserve">
+    <value>Gravada e relida neste aparelho</value>
+  </data>
+  <data name="Copy_CloudNote" xml:space="preserve">
+    <value>O app gravou o arquivo e conferiu que ele abre. Ele não vê se o arquivo já subiu para a nuvem: confira no app do Drive.</value>
+  </data>
+  <data name="Copy_OnThisDevice" xml:space="preserve">
+    <value>Esta cópia ficou neste mesmo aparelho. Se ele quebrar, ela se perde junto.</value>
+  </data>
+  <data name="Copy_UnknownPlaceNote" xml:space="preserve">
+    <value>O app não sabe se este lugar fica fora do aparelho. Confira se a cópia chega até você sem ele.</value>
+  </data>
+  <data name="Copy_OldPasswordNote" xml:space="preserve">
+    <value>Esta cópia foi feita antes de você trocar a senha mestra: ela abre com a senha antiga.</value>
+  </data>
+  <data name="Copy_LostTitle" xml:space="preserve">
+    <value>A última cópia deste cofre não serve mais</value>
+  </data>
+  <data name="Copy_LostHint" xml:space="preserve">
+    <value>O arquivo dela ficou incompleto ou recebeu outro cofre. Salve outra cópia.</value>
+  </data>
+  <data name="Copy_OutdatedOne" xml:space="preserve">
+    <value>desatualizada: 1 alteração depois dela</value>
+  </data>
+  <data name="Copy_OutdatedFormat" xml:space="preserve">
+    <value>desatualizada: {0} alterações depois dela</value>
+  </data>
+  <data name="Copy_PendingOne" xml:space="preserve">
+    <value>1 alteração sem cópia fora deste aparelho</value>
+  </data>
+  <data name="Copy_PendingFormat" xml:space="preserve">
+    <value>{0} alterações sem cópia fora deste aparelho</value>
+  </data>
+  <data name="Copy_PendingHint" xml:space="preserve">
+    <value>Se o celular quebrar ou for roubado, elas se perdem.</value>
+  </data>
+  <data name="Copy_PendingHintOne" xml:space="preserve">
+    <value>Se o celular quebrar ou for roubado, ela se perde.</value>
+  </data>
+  <data name="Copy_Progress" xml:space="preserve">
+    <value>Gravando e conferindo a cópia…</value>
+  </data>
+  <data name="Copy_DoneTitle" xml:space="preserve">
+    <value>Cópia conferida</value>
+  </data>
+  <data name="Copy_AlreadyUpToDate" xml:space="preserve">
+    <value>Esse arquivo já tinha exatamente este cofre. Nada precisou ser gravado.</value>
+  </data>
+  <data name="Copy_SameAsSource" xml:space="preserve">
+    <value>Esse é o próprio cofre aberto. Escolha outro lugar ou outro nome.</value>
+  </data>
+  <data name="Copy_MayBeTheVaultItself" xml:space="preserve">
+    <value>Esse arquivo é igual ao cofre aberto e pode ser ele mesmo, por outro caminho. O app não o contou como cópia.</value>
+  </data>
+  <data name="Copy_SourceFailed" xml:space="preserve">
+    <value>Não deu para ler o cofre agora, então nenhuma cópia foi feita. O cofre não foi alterado.</value>
+  </data>
+  <data name="Copy_SourceChanged" xml:space="preserve">
+    <value>O arquivo do cofre mudou fora do app e não é mais igual ao que está aberto. Nenhuma cópia foi feita. Abra o cofre de novo e tente outra vez.</value>
+  </data>
+  <data name="Copy_DestinationUnreadable" xml:space="preserve">
+    <value>Já existe um arquivo nesse lugar e não deu para lê-lo. Por segurança, nada foi gravado.</value>
+  </data>
+  <data name="Copy_BackupFailed" xml:space="preserve">
+    <value>Não deu para guardar o arquivo que já estava nesse lugar. Por segurança, nada foi gravado.</value>
+  </data>
+  <data name="Copy_WriteFailed" xml:space="preserve">
+    <value>A cópia não foi gravada. O cofre continua intacto.</value>
+  </data>
+  <data name="Copy_VerificationFailed" xml:space="preserve">
+    <value>A cópia foi gravada, mas não abriu na conferência. Não conte com ela: tente de novo em outro lugar. O cofre continua intacto.</value>
+  </data>
+  <data name="Copy_DestinationIncomplete" xml:space="preserve">
+    <value>O arquivo que ficou nesse lugar está incompleto. Apague-o e faça outra cópia.</value>
+  </data>
+  <data name="Copy_TestHint" xml:space="preserve">
+    <value>Escolha o arquivo da cópia e digite a senha mestra: o app diz se ela abre.</value>
+  </data>
+  <data name="Copy_TestPrompt" xml:space="preserve">
+    <value>Digite a senha mestra para testar "{0}"</value>
+  </data>
+  <data name="Copy_TestRunButton" xml:space="preserve">
+    <value>Testar</value>
+  </data>
+  <data name="Copy_TestOpenedFormat" xml:space="preserve">
+    <value>A cópia abre. Cofre "{0}", {1} itens.</value>
+  </data>
+  <data name="Copy_TestOpenedOneFormat" xml:space="preserve">
+    <value>A cópia abre. Cofre "{0}", 1 item.</value>
+  </data>
+  <data name="Copy_TestFewerItemsFormat" xml:space="preserve">
+    <value>Ela tem {0} itens, e o cofre aberto tem {1}.</value>
+  </data>
+  <data name="Copy_TestFewerItemsOneFormat" xml:space="preserve">
+    <value>Ela tem 1 item, e o cofre aberto tem {0}.</value>
+  </data>
+  <data name="Copy_TestWrongPassword" xml:space="preserve">
+    <value>Não abriu com essa senha. Se você trocou a senha mestra depois desta cópia, tente a senha antiga. Se nenhuma abrir, o arquivo está danificado.</value>
+  </data>
+  <data name="Copy_TestUnreadable" xml:space="preserve">
+    <value>Não deu para ler esse arquivo.</value>
+  </data>
+  <data name="Copy_TestIsTheVault" xml:space="preserve">
+    <value>Esse é o próprio cofre aberto, não uma cópia. Escolha o arquivo da cópia.</value>
+  </data>
+  <data name="Copy_TestMayBeTheVault" xml:space="preserve">
+    <value>O arquivo abre, mas é igual ao cofre que está aberto e pode ser ele mesmo, não uma cópia. Confira onde ele está guardado.</value>
+  </data>
+  <data name="Conflict_Title" xml:space="preserve">
+    <value>O cofre mudou em outro aparelho</value>
+  </data>
+  <data name="Conflict_SavedUnknownTime" xml:space="preserve">
+    <value>Este arquivo foi salvo por outro aparelho.</value>
+  </data>
+  <data name="Conflict_SavedJustNow" xml:space="preserve">
+    <value>Este arquivo foi salvo há menos de 1 minuto por outro aparelho.</value>
+  </data>
+  <data name="Conflict_SavedMinuteAgo" xml:space="preserve">
+    <value>Este arquivo foi salvo há 1 minuto por outro aparelho.</value>
+  </data>
+  <data name="Conflict_SavedMinutesAgo" xml:space="preserve">
+    <value>Este arquivo foi salvo há {0} minutos por outro aparelho.</value>
+  </data>
+  <data name="Conflict_SavedHourAgo" xml:space="preserve">
+    <value>Este arquivo foi salvo há 1 hora por outro aparelho.</value>
+  </data>
+  <data name="Conflict_SavedHoursAgo" xml:space="preserve">
+    <value>Este arquivo foi salvo há {0} horas por outro aparelho.</value>
+  </data>
+  <data name="Conflict_SavedDayAgo" xml:space="preserve">
+    <value>Este arquivo foi salvo há 1 dia por outro aparelho.</value>
+  </data>
+  <data name="Conflict_SavedDaysAgo" xml:space="preserve">
+    <value>Este arquivo foi salvo há {0} dias por outro aparelho.</value>
+  </data>
+  <data name="Conflict_PendingOne" xml:space="preserve">
+    <value>Sua alteração ainda não foi gravada:</value>
+  </data>
+  <data name="Conflict_PendingMany" xml:space="preserve">
+    <value>Suas {0} alterações ainda não foram gravadas:</value>
+  </data>
+  <data name="Conflict_ChangePassword" xml:space="preserve">
+    <value>senha alterada</value>
+  </data>
+  <data name="Conflict_ChangeUser" xml:space="preserve">
+    <value>usuário alterado</value>
+  </data>
+  <data name="Conflict_ChangeName" xml:space="preserve">
+    <value>nome alterado</value>
+  </data>
+  <data name="Conflict_ChangeUrl" xml:space="preserve">
+    <value>site alterado</value>
+  </data>
+  <data name="Conflict_ChangeNotes" xml:space="preserve">
+    <value>anotações alteradas</value>
+  </data>
+  <data name="Conflict_ChangeFavorite" xml:space="preserve">
+    <value>favorito alterado</value>
+  </data>
+  <data name="Conflict_ChangeNewItem" xml:space="preserve">
+    <value>item novo</value>
+  </data>
+  <data name="Conflict_UnnamedItem" xml:space="preserve">
+    <value>Item sem nome</value>
+  </data>
+  <data name="Conflict_MergeButton" xml:space="preserve">
+    <value>Juntar as duas versões</value>
+  </data>
+  <data name="Conflict_MergeSubtitleOne" xml:space="preserve">
+    <value>Fica o que o outro aparelho salvou, mais a sua alteração.</value>
+  </data>
+  <data name="Conflict_MergeSubtitleMany" xml:space="preserve">
+    <value>Fica o que o outro aparelho salvou, mais as suas {0} alterações.</value>
+  </data>
+  <data name="Conflict_SaveElsewhereButton" xml:space="preserve">
+    <value>Guardar o meu em outro arquivo</value>
+  </data>
+  <data name="Conflict_SaveElsewhereSubtitle" xml:space="preserve">
+    <value>Você fica com dois cofres para comparar.</value>
+  </data>
+  <data name="Conflict_DiscardButtonOne" xml:space="preserve">
+    <value>Descartar a minha alteração</value>
+  </data>
+  <data name="Conflict_DiscardButtonMany" xml:space="preserve">
+    <value>Descartar as minhas {0} alterações</value>
+  </data>
+  <data name="Conflict_DiscardHint" xml:space="preserve">
+    <value>Pede confirmação antes.</value>
+  </data>
+  <data name="Conflict_Footer" xml:space="preserve">
+    <value>Este aviso aparece quando o arquivo mudou e há uma alteração sua sem gravar.</value>
+  </data>
+  <data name="Conflict_DiscardConfirmTitle" xml:space="preserve">
+    <value>Descartar?</value>
+  </data>
+  <data name="Conflict_DiscardConfirmOne" xml:space="preserve">
+    <value>A sua alteração será perdida. Isso não dá para desfazer.</value>
+  </data>
+  <data name="Conflict_DiscardConfirmMany" xml:space="preserve">
+    <value>As suas {0} alterações serão perdidas. Isso não dá para desfazer.</value>
+  </data>
+  <data name="Conflict_DiscardUnopenableOne" xml:space="preserve">
+    <value>O arquivo de fora não abre, então o app volta para a tela de senha. A sua alteração será perdida. O cofre como estava antes dela fica em "Recuperar de um backup".</value>
+  </data>
+  <data name="Conflict_DiscardUnopenableMany" xml:space="preserve">
+    <value>O arquivo de fora não abre, então o app volta para a tela de senha. As suas {0} alterações serão perdidas. O cofre como estava antes delas fica em "Recuperar de um backup".</value>
+  </data>
+  <data name="Conflict_DiscardConfirmAccept" xml:space="preserve">
+    <value>Descartar</value>
+  </data>
+  <data name="Conflict_DiscardConfirmStay" xml:space="preserve">
+    <value>Voltar</value>
+  </data>
+  <data name="Conflict_LeaveIncompleteTitle" xml:space="preserve">
+    <value>Sair sem arrumar o arquivo?</value>
+  </data>
+  <data name="Conflict_LeaveIncompleteMessage" xml:space="preserve">
+    <value>Não dá para ler o cofre agora, e ele pode ter ficado incompleto. As suas alterações estão no outro arquivo. Se faltar algo no cofre, procure a versão anterior em "Recuperar de um backup".</value>
+  </data>
+  <data name="Conflict_LeaveIncompleteAccept" xml:space="preserve">
+    <value>Sair</value>
+  </data>
+  <data name="Conflict_LeaveIncompleteStay" xml:space="preserve">
+    <value>Continuar aqui</value>
+  </data>
+  <data name="Conflict_MergeUnavailableText" xml:space="preserve">
+    <value>O arquivo de fora não abre com a sua senha. Se ele ainda está sincronizando, espere um pouco e tente juntar de novo. Se a senha foi trocada em outro aparelho, guarde o seu em outro arquivo.</value>
+  </data>
+  <data name="Conflict_ReadFailedMessage" xml:space="preserve">
+    <value>Não foi possível ler o arquivo agora. Tente de novo em instantes.</value>
+  </data>
+  <data name="Conflict_StillChangingMessage" xml:space="preserve">
+    <value>O arquivo está mudando neste momento. Espere um pouco e tente de novo.</value>
+  </data>
+  <data name="Conflict_WriteInterruptedMessage" xml:space="preserve">
+    <value>A gravação parou no meio e o arquivo ficou incompleto. As duas versões continuam aqui: tente juntar de novo.</value>
+  </data>
+  <data name="Conflict_WriteUncertainMessage" xml:space="preserve">
+    <value>A gravação deu erro e não dá para ler o arquivo agora. As suas alterações continuam aqui: tente de novo em instantes.</value>
+  </data>
+  <data name="Conflict_SameFileMessage" xml:space="preserve">
+    <value>Esse é o próprio cofre aberto. Escolha outro arquivo.</value>
+  </data>
+  <data name="Conflict_ThisDeviceSuffix" xml:space="preserve">
+    <value> (deste aparelho)</value>
+  </data>
+  <data name="Conflict_MergedToast" xml:space="preserve">
+    <value>As duas versões foram juntadas.</value>
+  </data>
+  <data name="Conflict_MergedKeptToast" xml:space="preserve">
+    <value>As duas versões foram juntadas. O cofre como estava aqui ficou em "Recuperar de um backup".</value>
+  </data>
+  <data name="Conflict_SavedElsewhereToast" xml:space="preserve">
+    <value>As suas alterações foram guardadas no outro arquivo.</value>
+  </data>
+  <data name="Conflict_DiscardedKeptToast" xml:space="preserve">
+    <value>As alterações foram descartadas. O cofre como estava antes delas ficou em "Recuperar de um backup".</value>
+  </data>
+  <data name="Conflict_NotesTitle" xml:space="preserve">
+    <value>Confira no cofre</value>
+  </data>
+  <data name="Conflict_NoteEditedOnBothSides" xml:space="preserve">
+    <value>{0}: está diferente na outra versão. Ficaram os dois; o deste aparelho está como "{0}{1}".</value>
+  </data>
+  <data name="Conflict_NoteEditedItemNotFound" xml:space="preserve">
+    <value>{0}: não foi achado na outra versão. O deste aparelho entrou como "{0}{1}".</value>
+  </data>
+  <data name="Conflict_NoteEditedUnsure" xml:space="preserve">
+    <value>{0}: não deu para saber qual é o mesmo item na outra versão. O deste aparelho entrou como "{0}{1}".</value>
+  </data>
+  <data name="Conflict_NoteEditedButTrashed" xml:space="preserve">
+    <value>{0}: o que existia está na Lixeira. O que você editou aqui entrou como "{0}{1}".</value>
+  </data>
+  <data name="Conflict_NoteRemovalChangedOutside" xml:space="preserve">
+    <value>{0}: não foi excluído, porque está diferente na outra versão.</value>
+  </data>
+  <data name="Conflict_NoteRemovalNotFound" xml:space="preserve">
+    <value>{0}: não foi achado na outra versão; nada foi excluído.</value>
+  </data>
+  <data name="Conflict_NoteRemovalUnsure" xml:space="preserve">
+    <value>{0}: não foi excluído, porque não deu para saber qual é o mesmo item na outra versão.</value>
+  </data>
+  <data name="Conflict_NoteFavoriteNotApplied" xml:space="preserve">
+    <value>{0}: o favorito não foi aplicado.</value>
+  </data>
+  <data name="Conflict_ReloadedToast" xml:space="preserve">
+    <value>O cofre foi atualizado: mudou em outro aparelho.</value>
+  </data>
+  <data name="Conflict_ReloadedKeptToast" xml:space="preserve">
+    <value>O cofre foi atualizado: mudou em outro aparelho. A versão que estava aqui ficou em "Recuperar de um backup".</value>
+  </data>
+  <data name="Conflict_FavoriteNotSavedToast" xml:space="preserve">
+    <value>O favorito não foi salvo: o cofre mudou em outro aparelho.</value>
+  </data>
+  <data name="Conflict_FavoriteNotSavedKeptToast" xml:space="preserve">
+    <value>O favorito não foi salvo: o cofre mudou em outro aparelho. A versão que estava aqui ficou em "Recuperar de um backup".</value>
+  </data>
+  <data name="Conflict_SettingsReloadedMessage" xml:space="preserve">
+    <value>O cofre mudou em outro aparelho e foi atualizado. Confira e salve de novo.</value>
+  </data>
+  <data name="Conflict_SettingsUnopenableMessage" xml:space="preserve">
+    <value>O cofre mudou em outro aparelho e não abre com a senha atual. Nada foi gravado.</value>
+  </data>
+  <data name="Conflict_SettingsUnreadableMessage" xml:space="preserve">
+    <value>O cofre mudou em outro aparelho e não deu para ler agora. Nada foi gravado.</value>
+  </data>
+  <data name="Help_VaultName_Heading1" xml:space="preserve">
+    <value>Em mais de um aparelho</value>
+  </data>
+  <data name="Help_VaultName_Text3" xml:space="preserve">
+    <value>Se você usa o mesmo cofre em mais de um aparelho, o app confere se o arquivo mudou antes de gravar. Se houver uma alteração sua em jogo, ele pergunta o que fazer. Isso reduz o risco de perder alterações, mas não elimina: a nuvem pode entregar aqui uma versão antiga do arquivo. Espere a sincronização terminar antes de editar em outro aparelho.</value>
+  </data>
+  <data name="Trash_MovedNotice" xml:space="preserve">
+    <value>{0} movido para a Lixeira</value>
+  </data>
+  <data name="Trash_UndoButton" xml:space="preserve">
+    <value>Desfazer</value>
+  </data>
+  <data name="Trash_ChipFormat" xml:space="preserve">
+    <value>Lixeira {0}</value>
+  </data>
+  <data name="Trash_Explanation" xml:space="preserve">
+    <value>A senha continua guardada até o item ser apagado de vez.</value>
+  </data>
+  <data name="Trash_DaysLeftMany" xml:space="preserve">
+    <value>apagado de vez em {0} dias</value>
+  </data>
+  <data name="Trash_DaysLeftOne" xml:space="preserve">
+    <value>apagado de vez em 1 dia</value>
+  </data>
+  <data name="Trash_DueOnNextSave" xml:space="preserve">
+    <value>apagado de vez na próxima vez que você salvar um item</value>
+  </data>
+  <data name="Trash_RestoreButton" xml:space="preserve">
+    <value>Restaurar</value>
+  </data>
+  <data name="Trash_MoreOptions" xml:space="preserve">
+    <value>Mais opções</value>
+  </data>
+  <data name="Trash_DeleteForeverButton" xml:space="preserve">
+    <value>Excluir de vez</value>
+  </data>
+  <data name="Trash_DeleteForeverTitle" xml:space="preserve">
+    <value>Excluir de vez?</value>
+  </data>
+  <data name="Trash_DeleteForeverMessage" xml:space="preserve">
+    <value>"{0}" será apagado do cofre, com a senha. Isso não pode ser desfeito.</value>
+  </data>
+  <data name="Trash_EmptyButton" xml:space="preserve">
+    <value>Esvaziar lixeira</value>
+  </data>
+  <data name="Trash_EmptyTitle" xml:space="preserve">
+    <value>Esvaziar a lixeira?</value>
+  </data>
+  <data name="Trash_EmptyMessageOne" xml:space="preserve">
+    <value>1 item será apagado de vez, com a senha. Isso não pode ser desfeito.</value>
+  </data>
+  <data name="Trash_EmptyMessageMany" xml:space="preserve">
+    <value>{0} itens serão apagados de vez, com as senhas. Isso não pode ser desfeito.</value>
+  </data>
+  <data name="Trash_ChangeMoved" xml:space="preserve">
+    <value>movido para a Lixeira</value>
+  </data>
+  <data name="Trash_ChangeRestored" xml:space="preserve">
+    <value>restaurado</value>
+  </data>
+  <data name="Trash_ChangeDeletedForever" xml:space="preserve">
+    <value>apagado de vez</value>
   </data>
 </root>

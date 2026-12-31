@@ -1,4 +1,5 @@
 using GDSB.Domain.Entities;
+using GDSB.MAUI.Services;
 using GDSB.MAUI.Tests.Fakes;
 using GDSB.MAUI.ViewModels;
 using Xunit;
@@ -23,7 +24,16 @@ namespace GDSB.MAUI.Tests
 
             public Sut()
             {
-                ViewModel = new VaultViewModel(ClipboardService, AlertService, ProfileFileService, NavigationService, AppLauncherService, VaultSessionService, LocalizationService);
+                var generator = new PasswordGeneratorViewModel(new FakePreferencesService(), LocalizationService);
+
+                var access = TestServices.Access(ProfileFileService);
+                ViewModel = new VaultViewModel(
+                    new VaultInteractions(ClipboardService, AlertService, AppLauncherService, new FakeUiDispatcher()),
+                    access,
+                    NavigationService,
+                    TestServices.Lifecycle(VaultSessionService),
+                    LocalizationService,
+                    new ItemEditorViewModel(generator, LocalizationService), TestServices.Conflict(access, LocalizationService));
             }
 
             public void LoadProfile(Profile profile)
@@ -111,7 +121,7 @@ namespace GDSB.MAUI.Tests
             Assert.True(sut.ViewModel.IsEditingItem);
             Assert.True(sut.ViewModel.IsEditorOpen);
             Assert.Null(sut.ViewModel.SelectedItem);
-            Assert.Equal(string.Empty, sut.ViewModel.EditBoxName);
+            Assert.Equal(string.Empty, sut.ViewModel.Editor.Name);
         }
 
         [Fact]
@@ -120,12 +130,12 @@ namespace GDSB.MAUI.Tests
             var sut = new Sut();
             sut.LoadProfile(ProfileWithBoxes());
             sut.ViewModel.AddNewItemCommand.Execute(null);
-            sut.ViewModel.EditBoxName = string.Empty;
-            sut.ViewModel.EditPassword = "pass";
+            sut.ViewModel.Editor.Name = string.Empty;
+            sut.ViewModel.Editor.Password = "pass";
 
             await sut.ViewModel.SaveItemCommand.ExecuteAsync(null);
 
-            Assert.Equal("Vault_NameValidationMessage", sut.ViewModel.ValidationError);
+            Assert.Equal("Vault_NameValidationMessage", sut.ViewModel.Editor.ValidationError);
             Assert.Empty(sut.ProfileFileService.SaveCalls);
         }
 
@@ -136,8 +146,8 @@ namespace GDSB.MAUI.Tests
             var profile = ProfileWithBoxes();
             sut.LoadProfile(profile);
             sut.ViewModel.AddNewItemCommand.Execute(null);
-            sut.ViewModel.EditBoxName = "Netflix";
-            sut.ViewModel.EditPassword = "segredo";
+            sut.ViewModel.Editor.Name = "Netflix";
+            sut.ViewModel.Editor.Password = "segredo";
 
             await sut.ViewModel.SaveItemCommand.ExecuteAsync(null);
 
@@ -157,21 +167,21 @@ namespace GDSB.MAUI.Tests
             sut.ViewModel.EditItemCommand.Execute(item);
 
             Assert.True(sut.ViewModel.IsEditingItem);
-            Assert.Equal("Netflix", sut.ViewModel.EditBoxName);
-            Assert.Equal("pass", sut.ViewModel.EditPassword);
+            Assert.Equal("Netflix", sut.ViewModel.Editor.Name);
+            Assert.Equal("pass", sut.ViewModel.Editor.Password);
         }
 
         [Fact]
-        public async Task ConfirmDeleteAsync_RemovesItemAndPersists()
+        public async Task DeletingAnItem_TakesItOffTheListAndSaves()
         {
             var sut = new Sut();
             var profile = ProfileWithBoxes(Box("Netflix"));
             sut.LoadProfile(profile);
             var item = sut.ViewModel.Items[0];
 
-            await sut.ViewModel.ConfirmDeleteCommand.ExecuteAsync(item);
+            await sut.ViewModel.DeleteItemCommand.ExecuteAsync(item);
 
-            Assert.Empty(profile.Boxes);
+            Assert.NotNull(Assert.Single(profile.Boxes).ExcluidoEm);
             Assert.Empty(sut.ViewModel.Items);
             Assert.Single(sut.ProfileFileService.SaveCalls);
         }
@@ -188,7 +198,25 @@ namespace GDSB.MAUI.Tests
             await sut.ViewModel.CopyUserCommand.ExecuteAsync(item);
 
             Assert.Equal(new[] { "user" }, sut.ClipboardService.Calls);
-            Assert.Equal("Vault_UserCopiedToast", toastMessage);
+            Assert.Equal("Vault_CopiedClearSuffix", toastMessage);
+            Assert.Equal("Vault_UserCopiedToast", sut.LocalizationService.FormatCalls[0].Key);
+            Assert.Equal(new object[] { "Netflix" }, sut.LocalizationService.FormatCalls[0].Args);
+        }
+
+        // Sem o aviso, a pessoa colaria no site o que estava copiado antes.
+        [Fact]
+        public async Task ACopyThatFailedSaysSoInsteadOfClaimingItWorked()
+        {
+            var sut = new Sut();
+            sut.LoadProfile(ProfileWithBoxes(Box("Netflix")));
+            sut.ClipboardService.SetException = new InvalidOperationException("área de transferência ocupada");
+            var toasts = new List<string>();
+            sut.ViewModel.ToastRequested += (_, message) => toasts.Add(message);
+
+            await sut.ViewModel.CopyUserCommand.ExecuteAsync(sut.ViewModel.Items[0]);
+            await sut.ViewModel.CopyPasswordCommand.ExecuteAsync(sut.ViewModel.Items[0]);
+
+            Assert.Equal(new[] { "Vault_CopyFailedToast", "Vault_CopyFailedToast" }, toasts);
         }
 
         [Fact]
@@ -203,7 +231,9 @@ namespace GDSB.MAUI.Tests
             await sut.ViewModel.CopyPasswordCommand.ExecuteAsync(item);
 
             Assert.Equal(new[] { "pass" }, sut.ClipboardService.Calls);
-            Assert.Equal("Vault_PasswordCopiedToast", toastMessage);
+            Assert.Equal("Vault_CopiedClearSuffix", toastMessage);
+            Assert.Equal("Vault_PasswordCopiedToast", sut.LocalizationService.FormatCalls[0].Key);
+            Assert.Equal(new object[] { "Netflix" }, sut.LocalizationService.FormatCalls[0].Args);
         }
 
         [Fact]
@@ -233,12 +263,12 @@ namespace GDSB.MAUI.Tests
         }
 
         [Fact]
-        public async Task GoHomeAsync_ClearsVaultSession()
+        public async Task GoBackAsync_FromTheList_ClearsVaultSessionAndGoesHome()
         {
             var sut = new Sut();
             sut.LoadProfile(ProfileWithBoxes());
 
-            await sut.ViewModel.GoHomeCommand.ExecuteAsync(null);
+            await sut.ViewModel.GoBackCommand.ExecuteAsync(null);
 
             Assert.Equal(1, sut.VaultSessionService.ClearCallCount);
             Assert.Equal(1, sut.NavigationService.GoHomeCallCount);
@@ -256,8 +286,11 @@ namespace GDSB.MAUI.Tests
             var navigation = Assert.Single(sut.NavigationService.NavigateToCalls);
             Assert.Equal("VaultSettingsPage", navigation.Route);
             Assert.Same(profile, navigation.Parameters!["Profile"]);
-            Assert.Equal(Location, navigation.Parameters!["Location"]);
-            Assert.Equal(Password, navigation.Parameters!["Password"]);
+            var vault = Assert.IsType<OpenVault>(navigation.Parameters![OpenVault.NavigationKey]);
+            Assert.Equal(Location, vault.Location);
+            string? used = null;
+            vault.Use(secret => used = secret);
+            Assert.Equal(Password, used);
         }
 
         [Fact]

@@ -73,6 +73,9 @@
   <data name="Unlock_ChooseFileButton" xml:space="preserve">
     <value>Choose vault file</value>
   </data>
+  <data name="Unlock_OpenExistingVaultButton" xml:space="preserve">
+    <value>Open a vault I already have</value>
+  </data>
   <data name="Unlock_ChangeFileButton" xml:space="preserve">
     <value>Change</value>
   </data>
@@ -112,6 +115,9 @@
   <data name="Common_Delete" xml:space="preserve">
     <value>Delete</value>
   </data>
+  <data name="Common_Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
   <data name="Common_RequiredFieldsLegend" xml:space="preserve">
     <value>* required fields</value>
   </data>
@@ -125,13 +131,34 @@
     <value>At least 8 characters</value>
   </data>
   <data name="Vault_CopyUserButton" xml:space="preserve">
-    <value>Username</value>
+    <value>Copy username</value>
   </data>
   <data name="Vault_CopyPasswordButton" xml:space="preserve">
-    <value>Password</value>
+    <value>Copy password</value>
   </data>
   <data name="Vault_SearchPlaceholder" xml:space="preserve">
-    <value>Search by name...</value>
+    <value>Search name, username, website...</value>
+  </data>
+  <data name="Vault_ClearSearchDescription" xml:space="preserve">
+    <value>Clear search</value>
+  </data>
+  <data name="Vault_FavoriteDescription" xml:space="preserve">
+    <value>Add to favorites</value>
+  </data>
+  <data name="Vault_UnfavoriteDescription" xml:space="preserve">
+    <value>Remove from favorites</value>
+  </data>
+  <data name="Vault_NoUserLine" xml:space="preserve">
+    <value>no username</value>
+  </data>
+  <data name="Vault_FoundInNotesBadge" xml:space="preserve">
+    <value>found in notes</value>
+  </data>
+  <data name="Vault_SearchResultCountOne" xml:space="preserve">
+    <value>1 result</value>
+  </data>
+  <data name="Vault_SearchResultCountMany" xml:space="preserve">
+    <value>{0} results</value>
   </data>
   <data name="Vault_FilterAllChip" xml:space="preserve">
     <value>All</value>
@@ -141,6 +168,27 @@
   </data>
   <data name="Vault_EmptyEditorState" xml:space="preserve">
     <value>Select an item from the list or create a new one</value>
+  </data>
+  <data name="Vault_EmptyVaultTitle" xml:space="preserve">
+    <value>Your vault is empty</value>
+  </data>
+  <data name="Vault_EmptyVaultMessage" xml:space="preserve">
+    <value>Tap + to save your first password.</value>
+  </data>
+  <data name="Vault_EmptySearchTitle" xml:space="preserve">
+    <value>Nothing found for "{0}"</value>
+  </data>
+  <data name="Vault_EmptySearchMessage" xml:space="preserve">
+    <value>Search looks at name, username, website and notes. Check the spelling or try just part of the word.</value>
+  </data>
+  <data name="Vault_EmptySearchInFavoritesMessage" xml:space="preserve">
+    <value>Only your favorites were searched. Tap All to search the whole vault.</value>
+  </data>
+  <data name="Vault_EmptyFavoritesTitle" xml:space="preserve">
+    <value>No favorites yet</value>
+  </data>
+  <data name="Vault_EmptyFavoritesMessage" xml:space="preserve">
+    <value>Tap the star on an item and it will show up here.</value>
   </data>
   <data name="SaveAsNewFile_Title" xml:space="preserve">
     <value>Also save to a new file?</value>
@@ -179,7 +227,13 @@
     <value>CONFIRM NEW PASSWORD</value>
   </data>
   <data name="VaultSettings_DeleteOldBackupsLabel" xml:space="preserve">
-    <value>Delete this vault's old backups (they remain encrypted with the old password)</value>
+    <value>Delete old backups</value>
+  </data>
+  <data name="VaultSettings_DeleteOldBackupsHint" xml:space="preserve">
+    <value>They open with the old password. If you keep them, they're a safety net in case something goes wrong. If you're changing it because the password leaked, you should delete them.</value>
+  </data>
+  <data name="VaultSettings_ExternalCopiesNote" xml:space="preserve">
+    <value>Copies you stored elsewhere will still open with the old password.</value>
   </data>
   <data name="VaultSettings_ChangePasswordButton" xml:space="preserve">
     <value>Change password</value>
@@ -200,10 +254,10 @@
     <value>90s</value>
   </data>
   <data name="Protections_AutoLockLabel" xml:space="preserve">
-    <value>Automatic lock</value>
+    <value>Lock after being idle</value>
   </data>
   <data name="Protections_AutoLockWarning" xml:space="preserve">
-    <value>Turning this off leaves the vault open indefinitely in the background.</value>
+    <value>Turning this off keeps the vault open, idle or in the background, until the screen turns off or the computer is locked.</value>
   </data>
   <data name="Protections_AutoLockChip1min" xml:space="preserve">
     <value>1 min</value>
@@ -216,6 +270,54 @@
   </data>
   <data name="Protections_AutoLockChip15min" xml:space="preserve">
     <value>15 min</value>
+  </data>
+  <data name="Protections_IdleLockHint" xml:space="preserve">
+    <value>Any tap or key press restarts the countdown.</value>
+  </data>
+  <data name="Protections_ScreenOffLabel" xml:space="preserve">
+    <value>Locks when the screen turns off</value>
+  </data>
+  <data name="Protections_SessionLockLabel" xml:space="preserve">
+    <value>Locks when you lock the computer</value>
+  </data>
+  <data name="Protections_ScreenOffHint" xml:space="preserve">
+    <value>If the screen comes back within 30 s, no password is needed.</value>
+  </data>
+  <data name="Protections_AlwaysOn" xml:space="preserve">
+    <value>Always on</value>
+  </data>
+  <data name="Protections_BlockCaptureLabel" xml:space="preserve">
+    <value>Block screen captures</value>
+  </data>
+  <data name="Protections_BlockCaptureHint" xml:space="preserve">
+    <value>Also hides the vault in the recent apps list.</value>
+  </data>
+  <data name="Protections_AndroidOnly" xml:space="preserve">
+    <value>Android only.</value>
+  </data>
+  <data name="Protections_SensitiveCopyLabel" xml:space="preserve">
+    <value>The app asks the keyboard not to show a copied password. Some, like Samsung's, still show it until it is cleared.</value>
+  </data>
+  <data name="Protections_ClipboardHistoryLabel" xml:space="preserve">
+    <value>A copied password stays out of Windows clipboard history and sync.</value>
+  </data>
+  <data name="Protections_MasterPromptLabel" xml:space="preserve">
+    <value>Ask for the master password every</value>
+  </data>
+  <data name="Protections_MasterPromptChipNever" xml:space="preserve">
+    <value>Never</value>
+  </data>
+  <data name="Protections_MasterPromptChip7" xml:space="preserve">
+    <value>7 days</value>
+  </data>
+  <data name="Protections_MasterPromptChip15" xml:space="preserve">
+    <value>15 days</value>
+  </data>
+  <data name="Protections_MasterPromptChip30" xml:space="preserve">
+    <value>30 days</value>
+  </data>
+  <data name="Protections_MasterPromptChip90" xml:space="preserve">
+    <value>90 days</value>
   </data>
   <data name="Backups_SectionLabel" xml:space="preserve">
     <value>BACKUPS</value>
@@ -242,10 +344,13 @@
     <value>30 days</value>
   </data>
   <data name="Backups_RetentionByCountNote" xml:space="preserve">
-    <value>Past the version limit, the oldest one is deleted. The most recent version is never deleted.</value>
+    <value>Past the version limit, the oldest one is deleted. The most recent version is never deleted. Versions replaced by another device are kept separately, up to 10, and don't count toward the limit you chose.</value>
   </data>
   <data name="Backups_RetentionByDaysNote" xml:space="preserve">
-    <value>Backups older than the chosen limit are deleted. The most recent version is never deleted.</value>
+    <value>Backups older than the chosen limit are deleted. The most recent version is never deleted. Versions replaced by another device are kept separately, up to 10, and don't count toward the limit you chose.</value>
+  </data>
+  <data name="Backups_Checking" xml:space="preserve">
+    <value>Checking the old backups. This may take a minute…</value>
   </data>
   <data name="CreateVault_Title" xml:space="preserve">
     <value>New vault</value>
@@ -263,13 +368,13 @@
     <value>When you copy a password or username, the app clears the clipboard after the chosen time.</value>
   </data>
   <data name="CreateVault_AutoLockHelperText" xml:space="preserve">
-    <value>Returns to the password screen if the app stays in the background past the chosen time.</value>
+    <value>Returns to the password screen if the app stays idle or in the background past the chosen time.</value>
   </data>
   <data name="BackupRecovery_Title" xml:space="preserve">
     <value>Recover backup</value>
   </data>
   <data name="BackupRecovery_HelperText" xml:space="preserve">
-    <value>Backups are created automatically before every save. Restoring always creates a new file - the original vault is never overwritten.</value>
+    <value>Backups are created automatically when the vault changes: at most one per hour, plus the most recent one. Restoring always creates a new file - the original vault is never overwritten. Versions replaced by another device are kept separately, up to 10, and don't count toward the limit you chose.</value>
   </data>
   <data name="BackupRecovery_EmptyTitle" xml:space="preserve">
     <value>No backups yet</value>
@@ -307,14 +412,44 @@
   <data name="BackupRecovery_DeleteAllConfirmButton" xml:space="preserve">
     <value>Delete all</value>
   </data>
+  <data name="BackupRecovery_ForeignLabel" xml:space="preserve">
+    <value>May be from another vault or another device</value>
+  </data>
+  <data name="BackupRecovery_ReplacedLabel" xml:space="preserve">
+    <value>Kept when the file changed on another device. Doesn't count toward the backup limit.</value>
+  </data>
   <data name="ItemEditor_UserLabel" xml:space="preserve">
     <value>USERNAME</value>
   </data>
   <data name="ItemEditor_PasswordLabel" xml:space="preserve">
     <value>PASSWORD</value>
   </data>
+  <data name="ItemEditor_NoPassword" xml:space="preserve">
+    <value>no password</value>
+  </data>
   <data name="ItemEditor_ObsLabel" xml:space="preserve">
     <value>NOTES</value>
+  </data>
+  <data name="ItemEditor_SiteLabel" xml:space="preserve">
+    <value>WEBSITE</value>
+  </data>
+  <data name="ItemEditor_OpenSiteButton" xml:space="preserve">
+    <value>Open</value>
+  </data>
+  <data name="ItemEditor_ShowLargeTitle" xml:space="preserve">
+    <value>Large view: to read aloud or type on another device</value>
+  </data>
+  <data name="ItemEditor_ShowLargeButton" xml:space="preserve">
+    <value>Show large</value>
+  </data>
+  <data name="ItemEditor_ShowLargeLegend" xml:space="preserve">
+    <value>Numbers in pink, symbols in yellow. Closes by itself when you leave the screen.</value>
+  </data>
+  <data name="ItemEditor_ShowLargeSpaceLegend" xml:space="preserve">
+    <value>␣ is a space.</value>
+  </data>
+  <data name="ItemEditor_ReadingHint" xml:space="preserve">
+    <value>Nothing gets changed by accident here. To make changes, tap Edit.</value>
   </data>
   <data name="ItemEditor_EditButton" xml:space="preserve">
     <value>Edit</value>
@@ -336,6 +471,114 @@
   </data>
   <data name="ItemEditor_SaveButton" xml:space="preserve">
     <value>Save</value>
+  </data>
+  <data name="ItemEditor_SaveAndCopyButton" xml:space="preserve">
+    <value>Save and copy password</value>
+  </data>
+  <data name="ItemEditor_GenerateButton" xml:space="preserve">
+    <value>Generate</value>
+  </data>
+  <data name="ItemEditor_ShowPassword" xml:space="preserve">
+    <value>Show password</value>
+  </data>
+  <data name="ItemEditor_HidePassword" xml:space="preserve">
+    <value>Hide password</value>
+  </data>
+  <data name="Generator_Title" xml:space="preserve">
+    <value>Suggested password</value>
+  </data>
+  <data name="Generator_RegenerateButton" xml:space="preserve">
+    <value>Generate another</value>
+  </data>
+  <data name="Generator_LengthLabel" xml:space="preserve">
+    <value>Length {0}</value>
+  </data>
+  <data name="Generator_DecreaseLength" xml:space="preserve">
+    <value>Decrease length</value>
+  </data>
+  <data name="Generator_IncreaseLength" xml:space="preserve">
+    <value>Increase length</value>
+  </data>
+  <data name="Generator_LettersChip" xml:space="preserve">
+    <value>Letters</value>
+  </data>
+  <data name="Generator_DigitsChip" xml:space="preserve">
+    <value>Numbers</value>
+  </data>
+  <data name="Generator_SymbolsChip" xml:space="preserve">
+    <value>Symbols</value>
+  </data>
+  <data name="Generator_AvoidLookalikesChip" xml:space="preserve">
+    <value>Avoid look-alikes (0/O, l/1)</value>
+  </data>
+  <data name="Generator_LowercaseOnlyChip" xml:space="preserve">
+    <value>Lowercase only</value>
+  </data>
+  <data name="Generator_BankShortcut" xml:space="preserve">
+    <value>Bank password: numbers only</value>
+  </data>
+  <data name="Generator_BankNote" xml:space="preserve">
+    <value>Numbers only is weak: use it only where the bank won't accept anything else.</value>
+  </data>
+  <data name="Generator_UseButton" xml:space="preserve">
+    <value>Use this password</value>
+  </data>
+  <data name="Generator_UseHint" xml:space="preserve">
+    <value>Replaces the password in the field above. You can undo it until you save.</value>
+  </data>
+  <data name="Generator_UndoButton" xml:space="preserve">
+    <value>Undo: go back to the previous password</value>
+  </data>
+  <data name="Strength_WeakShortPredictable" xml:space="preserve">
+    <value>Weak · short and predictable</value>
+  </data>
+  <data name="Strength_WeakShort" xml:space="preserve">
+    <value>Weak · short</value>
+  </data>
+  <data name="Strength_WeakPredictable" xml:space="preserve">
+    <value>Weak · predictable</value>
+  </data>
+  <data name="Strength_WeakSimple" xml:space="preserve">
+    <value>Weak · not varied enough</value>
+  </data>
+  <data name="Strength_FairLonger" xml:space="preserve">
+    <value>Fair · better if longer</value>
+  </data>
+  <data name="Strength_FairVaried" xml:space="preserve">
+    <value>Fair · better if more varied</value>
+  </data>
+  <data name="Strength_StrongLongVaried" xml:space="preserve">
+    <value>Strong · long and varied</value>
+  </data>
+  <data name="Strength_StrongLong" xml:space="preserve">
+    <value>Strong · long</value>
+  </data>
+  <data name="UnsavedChanges_Title" xml:space="preserve">
+    <value>Save before leaving?</value>
+  </data>
+  <data name="UnsavedChanges_Message" xml:space="preserve">
+    <value>You've typed things that haven't been saved yet.</value>
+  </data>
+  <data name="UnsavedChanges_SaveButton" xml:space="preserve">
+    <value>Save and leave</value>
+  </data>
+  <data name="UnsavedChanges_KeepButton" xml:space="preserve">
+    <value>Keep editing</value>
+  </data>
+  <data name="UnsavedChanges_DiscardButton" xml:space="preserve">
+    <value>Discard</value>
+  </data>
+  <data name="WeakMaster_Title" xml:space="preserve">
+    <value>Weak master password</value>
+  </data>
+  <data name="WeakMaster_Message" xml:space="preserve">
+    <value>Anyone trying to guess this password has a good chance of getting it, and it opens all your other passwords. A phrase of four or more words is enough to fix that.</value>
+  </data>
+  <data name="WeakMaster_UseAnywayButton" xml:space="preserve">
+    <value>Use it anyway</value>
+  </data>
+  <data name="WeakMaster_ChooseAnotherButton" xml:space="preserve">
+    <value>Choose another</value>
   </data>
   <data name="Onboarding_Slide1SampleFileName" xml:space="preserve">
     <value>my-vault.GDSBX</value>
@@ -364,6 +607,15 @@
   <data name="BiometricOptIn_DeclineButton" xml:space="preserve">
     <value>Not now</value>
   </data>
+  <data name="BiometricOptIn_IntervalTitle" xml:space="preserve">
+    <value>How often should we ask for the master password?</value>
+  </data>
+  <data name="BiometricOptIn_IntervalBody" xml:space="preserve">
+    <value>If you only use biometrics, you can forget the master password, and without it nobody can open the vault. You can change this later in Edit vault.</value>
+  </data>
+  <data name="BiometricOptIn_IntervalConfirmButton" xml:space="preserve">
+    <value>Done</value>
+  </data>
   <data name="HelpSheet_DismissButton" xml:space="preserve">
     <value>Got it</value>
   </data>
@@ -371,13 +623,16 @@
     <value>Save as new</value>
   </data>
   <data name="HelpVisual_DeleteOldBackupsLabel" xml:space="preserve">
-    <value>Delete this vault's old backups</value>
+    <value>Delete old backups</value>
   </data>
   <data name="HelpVisual_SampleItemName" xml:space="preserve">
     <value>Netflix</value>
   </data>
   <data name="HelpVisual_SampleItemUrl" xml:space="preserve">
     <value>netflix.com</value>
+  </data>
+  <data name="HelpVisual_SampleItemUser" xml:space="preserve">
+    <value>maria@example.com</value>
   </data>
   <data name="HelpVisual_SampleItemInitial" xml:space="preserve">
     <value>N</value>
@@ -398,7 +653,7 @@
     <value>Automatic</value>
   </data>
   <data name="Unlock_GenericErrorMessage" xml:space="preserve">
-    <value>Incorrect password or corrupted file.</value>
+    <value>Incorrect password or corrupted file. Check the password. If it's right, the file may have arrived incomplete: sync it or download it again.</value>
   </data>
   <data name="Unlock_EmptyPasswordMessage" xml:space="preserve">
     <value>Enter the vault's master password.</value>
@@ -412,11 +667,77 @@
   <data name="Unlock_BackupFileAlertMessage" xml:space="preserve">
     <value>This file looks like a backup created automatically by GDSB. You can still open it normally with the vault's master password.</value>
   </data>
+  <data name="Unlock_FileNotAVaultMessage" xml:space="preserve">
+    <value>"{0}" isn't a GDSB vault. The file wasn't changed. Choose your vault's .GDSBX file.</value>
+  </data>
+  <data name="Unlock_FileTruncatedMessage" xml:space="preserve">
+    <value>"{0}" is incomplete: only part of the vault reached this device. The file wasn't changed. Wait for your cloud storage to finish syncing, or download the file again, then try once more.</value>
+  </data>
+  <data name="Unlock_FileEmptyMessage" xml:space="preserve">
+    <value>"{0}" is empty. The file wasn't changed. If it comes from cloud storage, wait for it to finish syncing; if it's still empty, use "Recover from a backup".</value>
+  </data>
+  <data name="Unlock_FileNewerVersionMessage" xml:space="preserve">
+    <value>"{0}" was saved by a newer version of GDSB. The file wasn't changed. Update the app and try again.</value>
+  </data>
+  <data name="Unlock_FileReadErrorMessage" xml:space="preserve">
+    <value>Couldn't read "{0}". Check your connection and that the file is still in the same place, then try again. Nothing was changed.</value>
+  </data>
+  <data name="Unlock_BiometricOpenFailedMessage" xml:space="preserve">
+    <value>The password saved for biometrics didn't open this vault. It may have been changed. Tap "Change vault", choose the file and enter the master password.</value>
+  </data>
+  <data name="Unlock_MigrationFailedMessage" xml:space="preserve">
+    <value>The vault opened, but it couldn't be updated to the new format. If it doesn't open next time, use "Recover from a backup" on the home screen.</value>
+  </data>
+  <data name="Unlock_ReadOnlyFileTitle" xml:space="preserve">
+    <value>Opened as read-only</value>
+  </data>
+  <data name="Unlock_ReadOnlyFileMessage" xml:space="preserve">
+    <value>The app that sent "{0}" didn't let GDSB write to it. You can view your passwords, but any changes won't be saved to this file. To edit, open the vault from the GDSB home screen, not from another app.</value>
+  </data>
+  <data name="Unlock_IncomingWhileOpenTitle" xml:space="preserve">
+    <value>File received</value>
+  </data>
+  <data name="Unlock_IncomingWhileOpenMessage" xml:space="preserve">
+    <value>To open "{0}", go back to the start screen. It will already be selected.</value>
+  </data>
   <data name="Unlock_ButtonIdleText" xml:space="preserve">
     <value>Open vault</value>
   </data>
   <data name="Unlock_ButtonBusyText" xml:space="preserve">
     <value>Opening...</value>
+  </data>
+  <data name="Unlock_LockedAfterIdleMessage" xml:space="preserve">
+    <value>Locked after {0} min idle. You can change the time in Edit vault › Protections.</value>
+  </data>
+  <data name="Unlock_MasterPromptDueMessage" xml:space="preserve">
+    <value>Today we're asking for the master password so you don't forget it. After that, biometrics work again.</value>
+  </data>
+  <data name="Unlock_BiometricInvalidatedMessage" xml:space="preserve">
+    <value>The biometrics on this device changed, so biometric unlock was turned off. Enter the master password to turn it back on.</value>
+  </data>
+  <data name="Unlock_LockedByScreenOffMessage" xml:space="preserve">
+    <value>Locked because the screen turned off. This protection is always on.</value>
+  </data>
+  <data name="Unlock_LockedBySessionLockMessage" xml:space="preserve">
+    <value>Locked because the computer was locked. This protection is always on.</value>
+  </data>
+  <data name="Unlock_PendingDraftMessage" xml:space="preserve">
+    <value>What you were typing comes back when you open this vault.</value>
+  </data>
+  <data name="Unlock_SaveAsInterruptedMessage" xml:space="preserve">
+    <value>The vault was locked before the new file was saved. If an empty file was left in the place you chose, delete it and save again.</value>
+  </data>
+  <data name="Unlock_CloseWithDraftTitle" xml:space="preserve">
+    <value>Close without saving?</value>
+  </data>
+  <data name="Unlock_CloseWithDraftMessage" xml:space="preserve">
+    <value>You typed things that haven't been saved yet. Open the vault to get them back.</value>
+  </data>
+  <data name="Unlock_CloseWithDraftDiscard" xml:space="preserve">
+    <value>Discard and close</value>
+  </data>
+  <data name="Unlock_CloseWithDraftKeep" xml:space="preserve">
+    <value>Stay here</value>
   </data>
   <data name="Common_Ok" xml:space="preserve">
     <value>OK</value>
@@ -436,17 +757,20 @@
   <data name="Vault_SaveToLocationErrorMessage" xml:space="preserve">
     <value>Couldn't save the vault to that location.</value>
   </data>
-  <data name="Vault_ConfirmDeleteMessage" xml:space="preserve">
-    <value>Delete "{0}" from the vault? This action can't be undone.</value>
-  </data>
   <data name="Vault_NewItemTitle" xml:space="preserve">
     <value>New item</value>
   </data>
   <data name="Vault_UserCopiedToast" xml:space="preserve">
-    <value>Username copied</value>
+    <value>Username for {0} copied</value>
   </data>
   <data name="Vault_PasswordCopiedToast" xml:space="preserve">
-    <value>Password copied</value>
+    <value>Password for {0} copied</value>
+  </data>
+  <data name="Vault_CopyFailedToast" xml:space="preserve">
+    <value>Couldn't copy. Try again.</value>
+  </data>
+  <data name="Vault_CopiedClearSuffix" xml:space="preserve">
+    <value>{0} · clears from clipboard in {1} s</value>
   </data>
   <data name="Vault_NameValidationMessage" xml:space="preserve">
     <value>Enter a name for the item.</value>
@@ -466,6 +790,63 @@
   <data name="VaultSettings_MinNewPasswordLengthMessage" xml:space="preserve">
     <value>The new password needs at least {0} characters.</value>
   </data>
+  <data name="VaultSettings_PasswordChangedFollowUpFailedMessage" xml:space="preserve">
+    <value>Your master password has changed: use the new one from now on. A later step failed: check your old backups and biometric unlock.</value>
+  </data>
+  <data name="VaultSettings_OldBackupsKeptMessage" xml:space="preserve">
+    <value>The password was changed, but the app couldn't read the vault back with it. The old backups were kept.</value>
+  </data>
+  <data name="VaultSettings_SomeBackupsKeptOne" xml:space="preserve">
+    <value>The password was changed. 1 backup was kept, because it may be from another vault or another device. It may open with the old password. To delete it, open "Recover from a backup".</value>
+  </data>
+  <data name="VaultSettings_SomeBackupsKeptMany" xml:space="preserve">
+    <value>The password was changed. {0} backups were kept, because they may be from another vault or another device. They may open with the old password. To delete them, open "Recover from a backup".</value>
+  </data>
+  <data name="VaultSettings_BackupsNotChecked" xml:space="preserve">
+    <value>The password was changed, but the app couldn't check whether any old backups are left. See "Recover from a backup".</value>
+  </data>
+  <data name="VaultSettings_BiometricLabel" xml:space="preserve">
+    <value>Biometric unlock</value>
+  </data>
+  <data name="VaultSettings_BiometricUnavailableText" xml:space="preserve">
+    <value>Biometrics aren't available on this device.</value>
+  </data>
+  <data name="VaultSettings_BiometricNotPersistentText" xml:space="preserve">
+    <value>This file was opened without lasting permission, so biometrics can't reopen it.</value>
+  </data>
+  <data name="VaultSettings_BiometricOtherVaultText" xml:space="preserve">
+    <value>Biometrics currently open the vault "{0}". Turning it on here switches to this one.</value>
+  </data>
+  <data name="VaultSettings_BiometricOnText" xml:space="preserve">
+    <value>This vault opens with your biometrics.</value>
+  </data>
+  <data name="VaultSettings_BiometricPromptNextUnlockText" xml:space="preserve">
+    <value>We'll ask for the master password at the next unlock.</value>
+  </data>
+  <data name="VaultSettings_BiometricPromptInOneDayText" xml:space="preserve">
+    <value>We'll ask for the master password again in 1 day, so you don't forget it.</value>
+  </data>
+  <data name="VaultSettings_BiometricPromptInDaysText" xml:space="preserve">
+    <value>We'll ask for the master password again in {0} days, so you don't forget it.</value>
+  </data>
+  <data name="VaultSettings_BiometricNewFingerprintHint" xml:space="preserve">
+    <value>If a new fingerprint is added to this device, biometric unlock for the vault turns off until you enter the master password.</value>
+  </data>
+  <data name="VaultSettings_BiometricTurnOffFailedMessage" xml:space="preserve">
+    <value>Couldn't turn off biometric unlock. It's still on: try again.</value>
+  </data>
+  <data name="VaultSettings_BiometricNewFingerprintWindowsHint" xml:space="preserve">
+    <value>On Windows, adding a new fingerprint doesn't turn off biometric unlock for the vault.</value>
+  </data>
+  <data name="VaultSettings_BiometricPasswordLabel" xml:space="preserve">
+    <value>Enter the master password to turn it on</value>
+  </data>
+  <data name="VaultSettings_BiometricConfirmButton" xml:space="preserve">
+    <value>Confirm</value>
+  </data>
+  <data name="Vault_DraftRecoveredMessage" xml:space="preserve">
+    <value>We recovered what you were typing.</value>
+  </data>
   <data name="CreateVault_MinPasswordLengthMessage" xml:space="preserve">
     <value>The master password needs at least {0} characters.</value>
   </data>
@@ -483,6 +864,9 @@
   </data>
   <data name="BackupRecovery_EmptyPasswordMessage" xml:space="preserve">
     <value>Enter this backup's master password.</value>
+  </data>
+  <data name="BackupRecovery_GenericErrorMessage" xml:space="preserve">
+    <value>Incorrect password or corrupted backup. If this backup is older than a password change, use the old password.</value>
   </data>
   <data name="BiometricOptIn_UnavailableMessage" xml:space="preserve">
     <value>Couldn't use biometrics. Enter the master password.</value>
@@ -578,19 +962,34 @@
     <value>Automatic lock</value>
   </data>
   <data name="Help_VaultProtections_Text2" xml:space="preserve">
-    <value>If you leave the app and take a while to come back, it closes the vault and asks for the master password again. It's for when you leave your phone on the table and someone picks it up.</value>
+    <value>The vault closes and asks for the master password again once it has been idle for the time you choose. Any tap or key press restarts the countdown, and time with the app in the background counts too. It also locks when your phone's screen turns off or the computer is locked, even with automatic lock turned off. In that case, if you're back within 30 seconds, you don't need to enter the password.</value>
   </data>
   <data name="Help_VaultProtections_VisualCaption" xml:space="preserve">
     <value>Tap one of the times to choose. Whichever is highlighted is the one in effect.</value>
+  </data>
+  <data name="Help_VaultProtections_Heading3" xml:space="preserve">
+    <value>Screen captures</value>
+  </data>
+  <data name="Help_VaultProtections_Text3" xml:space="preserve">
+    <value>On Android, "Block screen captures" stops screenshots and screen recordings of the app, and also hides the vault in the recent apps list. It's on from the start, and you can turn it off in Edit vault, under Protections. This option isn't available on Windows.</value>
+  </data>
+  <data name="Help_VaultProtections_Heading4" xml:space="preserve">
+    <value>Biometrics and master password</value>
+  </data>
+  <data name="Help_VaultProtections_Text4" xml:space="preserve">
+    <value>In Edit vault, under Protections, you can turn biometric unlock on or off whenever you like. To turn it on, the app asks for the master password. On Android, if a new fingerprint is added to the device, biometric unlock turns off until you enter the master password. On Windows, adding a new fingerprint doesn't turn off biometric unlock for the vault. If you like, you can also choose how often the app asks for the master password again, so you don't forget it. With "Never", it doesn't ask.</value>
   </data>
   <data name="Help_VaultBackups_Title" xml:space="preserve">
     <value>Automatic backups</value>
   </data>
   <data name="Help_VaultBackups_Text1" xml:space="preserve">
-    <value>Every time you save something, the app keeps a copy of how the vault was before. So if you delete an item by mistake, you can go back.</value>
+    <value>The app keeps copies of how the vault was before your changes, so you can go back. It's at most one version per hour: the one from before a run of changes and the latest one are kept. Marking a favorite doesn't create a version.</value>
   </data>
   <data name="Help_VaultBackups_Text2" xml:space="preserve">
-    <value>Here you decide how many of these copies are kept. "By count" keeps a fixed number of versions. "By time" keeps the ones from however many recent days you choose. The most recent copy is never deleted, no matter what.</value>
+    <value>Here you decide how many of these copies are kept. "By count" keeps a fixed number of versions. "By time" keeps the ones from however many recent days you choose. The most recent copy is never deleted, no matter what. Versions replaced by another device are kept separately, up to 10, and don't count toward the limit you chose.</value>
+  </data>
+  <data name="Help_VaultBackups_Text3" xml:space="preserve">
+    <value>These backups stay on this device and are lost with it. That's what "Save a copy of the vault to…" is for, in Edit vault. The copy opens with the master password that was in use when it was made.</value>
   </data>
   <data name="Help_VaultBackups_VisualCaption" xml:space="preserve">
     <value>Tap "By count" or "By time" to choose the rule. The available values show up right below.</value>
@@ -602,37 +1001,37 @@
     <value>To change it, the app asks for the current password first - that's how it confirms it's really you. After the change, it's the new password that opens this vault.</value>
   </data>
   <data name="Help_ChangeMasterUnlockCode_Text2" xml:space="preserve">
-    <value>Watch out for backups: copies saved before the change stay tied to the old password. If you ever need to restore one of them, it's the old password that works, not the new one. So it's worth writing the old one down somewhere safe, or checking the box that deletes those copies right away.</value>
+    <value>Backups made before the change still open with the old password. The "Delete old backups" option starts unchecked: if you keep them, they're a safety net in case something goes wrong. Check it if you're changing the password because it leaked. Copies you stored elsewhere will still open with the old password.</value>
   </data>
   <data name="Help_ChangeMasterUnlockCode_Text3" xml:space="preserve">
     <value>If you use your fingerprint to open the vault, you don't need to do anything: the app reconfigures biometrics on its own with the new password.</value>
   </data>
   <data name="Help_ChangeMasterUnlockCode_VisualCaption" xml:space="preserve">
-    <value>Check this box if you don't want to keep copies that only open with the old password.</value>
+    <value>This box starts unchecked. Check it if the old password leaked.</value>
   </data>
   <data name="Help_SecretUrl_Title" xml:space="preserve">
     <value>The site's address</value>
   </data>
   <data name="Help_SecretUrl_Text1" xml:space="preserve">
-    <value>It's optional, but it helps a lot: once you fill it in, the address becomes a shortcut on the item's card. One tap and the site opens in the browser, no typing needed.</value>
+    <value>It's optional, but it helps a lot: once you fill it in, the address is saved with the item. Later, just tap the item in the list and then "Open": the site opens in the browser, no typing needed.</value>
   </data>
   <data name="Help_SecretUrl_Text2" xml:space="preserve">
     <value>You can write it plainly, like "netflix.com" - no need to add "https://" in front.</value>
   </data>
   <data name="Help_SecretUrl_VisualCaption" xml:space="preserve">
-    <value>It sits right below the item's name, in pink. Tapping it opens the site.</value>
+    <value>Tap the item in the list: the address is under WEBSITE, next to the "Open" button.</value>
   </data>
   <data name="Help_SecretStoredValue_Title" xml:space="preserve">
     <value>The stored password</value>
   </data>
   <data name="Help_SecretStoredValue_Text1" xml:space="preserve">
-    <value>It's the password for that site or app - the one you'd use to log in. It stays hidden behind dots and only shows up when you ask.</value>
+    <value>It's the password for that site or app - the one you'd use to log in. On the item it shows up hidden behind dots; to read it, you open the large view. In the form, the eye icon next to the field shows what's written, and the password is hidden again when you leave the app.</value>
   </data>
   <data name="Help_SecretStoredValue_Text2" xml:space="preserve">
-    <value>When you need it, you have two options: the eye icon shows the password on screen, and "Copy" sends it straight to your phone's clipboard, without showing it to anyone. If the clipboard protection is on, the app clears the copied value on its own after a few seconds.</value>
+    <value>After saving, tap the item in the list. The eye icon shows the password large, in blocks of 4 characters, so you can read it aloud or type it on another device, and it closes by itself when you leave the screen. "Copy" sends the password straight to your phone's clipboard, without showing it to anyone. If the clipboard protection is on, the app clears the copied value on its own after a few seconds.</value>
   </data>
   <data name="Help_SecretStoredValue_VisualCaption" xml:space="preserve">
-    <value>These are the two buttons, on the password's card: the eye shows it, "Copy" copies it.</value>
+    <value>These are the two buttons, on the password's card: the eye shows it large, "Copy" copies it.</value>
   </data>
   <data name="Help_SecretFavorite_Title" xml:space="preserve">
     <value>Mark as favorite</value>
@@ -642,6 +1041,9 @@
   </data>
   <data name="Help_SecretFavorite_Text2" xml:space="preserve">
     <value>It doesn't change anything about the item's security or content - it's just a way to find it faster.</value>
+  </data>
+  <data name="Help_SecretFavorite_Text3" xml:space="preserve">
+    <value>Deleting an item moves it to Trash, which sits at the end of the filters when it has items. It leaves on its own after 30 days, the next time you save an item.</value>
   </data>
   <data name="Help_SecretFavorite_VisualCaption" xml:space="preserve">
     <value>This is the little star, which shows up on the item's card in the list.</value>
@@ -653,7 +1055,7 @@
     <value>How these copies show up here</value>
   </data>
   <data name="Help_BackupRecovery_Text1" xml:space="preserve">
-    <value>Every time you save something to the vault, the app keeps a copy of how it was before. These copies live in a private folder of the app, never alongside your file, so they don't clutter your folder. How many are kept is what you chose in Edit vault, under Backups.</value>
+    <value>The app keeps copies of how the vault was before your changes: at most one version per hour, keeping the one from before a run of changes and the latest one. Marking a favorite doesn't create a version. They live in a private folder of the app, on this device, and are lost with it. To have a copy elsewhere, use "Save a copy of the vault to…", in Edit vault. How many versions are kept is what you chose there, under Backups. Versions replaced by another device are kept separately, up to 10, and don't count toward the limit you chose.</value>
   </data>
   <data name="Help_BackupRecovery_VisualCaption1" xml:space="preserve">
     <value>Each copy becomes a card like this one, with the date and time it was saved.</value>
@@ -708,5 +1110,398 @@
   </data>
   <data name="Onboarding_AdvanceButtonFinish" xml:space="preserve">
     <value>Start</value>
+  </data>
+  <data name="VaultSettings_BiometricReadOnlyText" xml:space="preserve">
+    <value>This vault was opened as read-only, so biometric unlock can't be turned on for it.</value>
+  </data>
+  <data name="Copy_SectionTitle" xml:space="preserve">
+    <value>Copy outside this device</value>
+  </data>
+  <data name="Copy_SaveButton" xml:space="preserve">
+    <value>Save a copy of the vault to…</value>
+  </data>
+  <data name="Copy_SaveHint" xml:space="preserve">
+    <value>Drive, OneDrive, USB stick: you choose where.</value>
+  </data>
+  <data name="Copy_TestButton" xml:space="preserve">
+    <value>Test a copy</value>
+  </data>
+  <data name="Copy_None" xml:space="preserve">
+    <value>The app hasn't saved any copy of this vault yet.</value>
+  </data>
+  <data name="Copy_WhenFormat" xml:space="preserve">
+    <value>Last copy: {0}</value>
+  </data>
+  <data name="Copy_WhereFormat" xml:space="preserve">
+    <value>{0} · {1}</value>
+  </data>
+  <data name="Copy_Checked" xml:space="preserve">
+    <value>Saved and read back on this device</value>
+  </data>
+  <data name="Copy_CloudNote" xml:space="preserve">
+    <value>The app saved the file and checked that it opens. It can't see whether the file has reached the cloud yet: check in the Drive app.</value>
+  </data>
+  <data name="Copy_OnThisDevice" xml:space="preserve">
+    <value>This copy stayed on this same device. If the device breaks, the copy is lost with it.</value>
+  </data>
+  <data name="Copy_UnknownPlaceNote" xml:space="preserve">
+    <value>The app can't tell whether this place is off the device. Check that you can reach the copy without it.</value>
+  </data>
+  <data name="Copy_OldPasswordNote" xml:space="preserve">
+    <value>This copy was made before you changed the master password: it opens with the old password.</value>
+  </data>
+  <data name="Copy_LostTitle" xml:space="preserve">
+    <value>The last copy of this vault is no longer usable</value>
+  </data>
+  <data name="Copy_LostHint" xml:space="preserve">
+    <value>Its file was left incomplete or now holds another vault. Save another copy.</value>
+  </data>
+  <data name="Copy_OutdatedOne" xml:space="preserve">
+    <value>out of date: 1 change since then</value>
+  </data>
+  <data name="Copy_OutdatedFormat" xml:space="preserve">
+    <value>out of date: {0} changes since then</value>
+  </data>
+  <data name="Copy_PendingOne" xml:space="preserve">
+    <value>1 change with no copy outside this device</value>
+  </data>
+  <data name="Copy_PendingFormat" xml:space="preserve">
+    <value>{0} changes with no copy outside this device</value>
+  </data>
+  <data name="Copy_PendingHint" xml:space="preserve">
+    <value>If your phone breaks or is stolen, they're lost.</value>
+  </data>
+  <data name="Copy_PendingHintOne" xml:space="preserve">
+    <value>If your phone breaks or is stolen, it's lost.</value>
+  </data>
+  <data name="Copy_Progress" xml:space="preserve">
+    <value>Saving and checking the copy…</value>
+  </data>
+  <data name="Copy_DoneTitle" xml:space="preserve">
+    <value>Copy verified</value>
+  </data>
+  <data name="Copy_AlreadyUpToDate" xml:space="preserve">
+    <value>That file already held exactly this vault. Nothing needed to be written.</value>
+  </data>
+  <data name="Copy_SameAsSource" xml:space="preserve">
+    <value>That's the open vault itself. Choose another location or another name.</value>
+  </data>
+  <data name="Copy_MayBeTheVaultItself" xml:space="preserve">
+    <value>This file is identical to the open vault and may be the vault itself, reached another way. The app didn't count it as a copy.</value>
+  </data>
+  <data name="Copy_SourceFailed" xml:space="preserve">
+    <value>Couldn't read the vault right now, so no copy was made. The vault wasn't changed.</value>
+  </data>
+  <data name="Copy_SourceChanged" xml:space="preserve">
+    <value>The vault file changed outside the app and no longer matches the one that's open. No copy was made. Open the vault again and retry.</value>
+  </data>
+  <data name="Copy_DestinationUnreadable" xml:space="preserve">
+    <value>There's already a file there and it couldn't be read. To be safe, nothing was written.</value>
+  </data>
+  <data name="Copy_BackupFailed" xml:space="preserve">
+    <value>Couldn't back up the file that was already there. To be safe, nothing was written.</value>
+  </data>
+  <data name="Copy_WriteFailed" xml:space="preserve">
+    <value>The copy wasn't saved. Your vault is still intact.</value>
+  </data>
+  <data name="Copy_VerificationFailed" xml:space="preserve">
+    <value>The copy was written, but it didn't open when checked. Don't rely on it: try again somewhere else. Your vault is still intact.</value>
+  </data>
+  <data name="Copy_DestinationIncomplete" xml:space="preserve">
+    <value>The file left there is incomplete. Delete it and make another copy.</value>
+  </data>
+  <data name="Copy_TestHint" xml:space="preserve">
+    <value>Choose the copy file and enter the master password: the app tells you whether it opens.</value>
+  </data>
+  <data name="Copy_TestPrompt" xml:space="preserve">
+    <value>Enter the master password to test "{0}"</value>
+  </data>
+  <data name="Copy_TestRunButton" xml:space="preserve">
+    <value>Test</value>
+  </data>
+  <data name="Copy_TestOpenedFormat" xml:space="preserve">
+    <value>The copy opens. Vault "{0}", {1} items.</value>
+  </data>
+  <data name="Copy_TestOpenedOneFormat" xml:space="preserve">
+    <value>The copy opens. Vault "{0}", 1 item.</value>
+  </data>
+  <data name="Copy_TestFewerItemsFormat" xml:space="preserve">
+    <value>It has {0} items, and the open vault has {1}.</value>
+  </data>
+  <data name="Copy_TestFewerItemsOneFormat" xml:space="preserve">
+    <value>It has 1 item, and the open vault has {0}.</value>
+  </data>
+  <data name="Copy_TestWrongPassword" xml:space="preserve">
+    <value>It didn't open with that password. If you changed the master password after this copy was made, try the old one. If neither opens it, the file is damaged.</value>
+  </data>
+  <data name="Copy_TestUnreadable" xml:space="preserve">
+    <value>Couldn't read that file.</value>
+  </data>
+  <data name="Copy_TestIsTheVault" xml:space="preserve">
+    <value>That's the open vault itself, not a copy. Choose the copy's file.</value>
+  </data>
+  <data name="Copy_TestMayBeTheVault" xml:space="preserve">
+    <value>The file opens, but it's identical to the open vault and may be the vault itself, not a copy. Check where it's stored.</value>
+  </data>
+  <data name="Conflict_Title" xml:space="preserve">
+    <value>The vault changed on another device</value>
+  </data>
+  <data name="Conflict_SavedUnknownTime" xml:space="preserve">
+    <value>This file was saved by another device.</value>
+  </data>
+  <data name="Conflict_SavedJustNow" xml:space="preserve">
+    <value>This file was saved less than 1 minute ago by another device.</value>
+  </data>
+  <data name="Conflict_SavedMinuteAgo" xml:space="preserve">
+    <value>This file was saved 1 minute ago by another device.</value>
+  </data>
+  <data name="Conflict_SavedMinutesAgo" xml:space="preserve">
+    <value>This file was saved {0} minutes ago by another device.</value>
+  </data>
+  <data name="Conflict_SavedHourAgo" xml:space="preserve">
+    <value>This file was saved 1 hour ago by another device.</value>
+  </data>
+  <data name="Conflict_SavedHoursAgo" xml:space="preserve">
+    <value>This file was saved {0} hours ago by another device.</value>
+  </data>
+  <data name="Conflict_SavedDayAgo" xml:space="preserve">
+    <value>This file was saved 1 day ago by another device.</value>
+  </data>
+  <data name="Conflict_SavedDaysAgo" xml:space="preserve">
+    <value>This file was saved {0} days ago by another device.</value>
+  </data>
+  <data name="Conflict_PendingOne" xml:space="preserve">
+    <value>Your change hasn't been saved yet:</value>
+  </data>
+  <data name="Conflict_PendingMany" xml:space="preserve">
+    <value>Your {0} changes haven't been saved yet:</value>
+  </data>
+  <data name="Conflict_ChangePassword" xml:space="preserve">
+    <value>password changed</value>
+  </data>
+  <data name="Conflict_ChangeUser" xml:space="preserve">
+    <value>username changed</value>
+  </data>
+  <data name="Conflict_ChangeName" xml:space="preserve">
+    <value>name changed</value>
+  </data>
+  <data name="Conflict_ChangeUrl" xml:space="preserve">
+    <value>website changed</value>
+  </data>
+  <data name="Conflict_ChangeNotes" xml:space="preserve">
+    <value>notes changed</value>
+  </data>
+  <data name="Conflict_ChangeFavorite" xml:space="preserve">
+    <value>favorite changed</value>
+  </data>
+  <data name="Conflict_ChangeNewItem" xml:space="preserve">
+    <value>new item</value>
+  </data>
+  <data name="Conflict_UnnamedItem" xml:space="preserve">
+    <value>Unnamed item</value>
+  </data>
+  <data name="Conflict_MergeButton" xml:space="preserve">
+    <value>Merge both versions</value>
+  </data>
+  <data name="Conflict_MergeSubtitleOne" xml:space="preserve">
+    <value>Keeps what the other device saved, plus your change.</value>
+  </data>
+  <data name="Conflict_MergeSubtitleMany" xml:space="preserve">
+    <value>Keeps what the other device saved, plus your {0} changes.</value>
+  </data>
+  <data name="Conflict_SaveElsewhereButton" xml:space="preserve">
+    <value>Keep mine in another file</value>
+  </data>
+  <data name="Conflict_SaveElsewhereSubtitle" xml:space="preserve">
+    <value>You end up with two vaults to compare.</value>
+  </data>
+  <data name="Conflict_DiscardButtonOne" xml:space="preserve">
+    <value>Discard my change</value>
+  </data>
+  <data name="Conflict_DiscardButtonMany" xml:space="preserve">
+    <value>Discard my {0} changes</value>
+  </data>
+  <data name="Conflict_DiscardHint" xml:space="preserve">
+    <value>Asks for confirmation first.</value>
+  </data>
+  <data name="Conflict_Footer" xml:space="preserve">
+    <value>This notice appears when the file has changed and you have an unsaved change.</value>
+  </data>
+  <data name="Conflict_DiscardConfirmTitle" xml:space="preserve">
+    <value>Discard?</value>
+  </data>
+  <data name="Conflict_DiscardConfirmOne" xml:space="preserve">
+    <value>Your change will be lost. This can't be undone.</value>
+  </data>
+  <data name="Conflict_DiscardConfirmMany" xml:space="preserve">
+    <value>Your {0} changes will be lost. This can't be undone.</value>
+  </data>
+  <data name="Conflict_DiscardUnopenableOne" xml:space="preserve">
+    <value>The outside file doesn't open, so the app goes back to the password screen. Your change will be lost. The vault as it was before it stays under "Recover from a backup".</value>
+  </data>
+  <data name="Conflict_DiscardUnopenableMany" xml:space="preserve">
+    <value>The outside file doesn't open, so the app goes back to the password screen. Your {0} changes will be lost. The vault as it was before them stays under "Recover from a backup".</value>
+  </data>
+  <data name="Conflict_DiscardConfirmAccept" xml:space="preserve">
+    <value>Discard</value>
+  </data>
+  <data name="Conflict_DiscardConfirmStay" xml:space="preserve">
+    <value>Go back</value>
+  </data>
+  <data name="Conflict_LeaveIncompleteTitle" xml:space="preserve">
+    <value>Leave without fixing the file?</value>
+  </data>
+  <data name="Conflict_LeaveIncompleteMessage" xml:space="preserve">
+    <value>The vault can't be read right now, and it may have been left incomplete. Your changes are in the other file. If something is missing from the vault, look for the previous version under "Recover from a backup".</value>
+  </data>
+  <data name="Conflict_LeaveIncompleteAccept" xml:space="preserve">
+    <value>Leave</value>
+  </data>
+  <data name="Conflict_LeaveIncompleteStay" xml:space="preserve">
+    <value>Stay here</value>
+  </data>
+  <data name="Conflict_MergeUnavailableText" xml:space="preserve">
+    <value>The outside file doesn't open with your password. If it's still syncing, wait a bit and try merging again. If the password was changed on another device, keep yours in another file.</value>
+  </data>
+  <data name="Conflict_ReadFailedMessage" xml:space="preserve">
+    <value>Couldn't read the file right now. Try again in a moment.</value>
+  </data>
+  <data name="Conflict_StillChangingMessage" xml:space="preserve">
+    <value>The file is changing right now. Wait a bit and try again.</value>
+  </data>
+  <data name="Conflict_WriteInterruptedMessage" xml:space="preserve">
+    <value>Saving stopped halfway and the file was left incomplete. Both versions are still here: try merging again.</value>
+  </data>
+  <data name="Conflict_WriteUncertainMessage" xml:space="preserve">
+    <value>Saving failed and the file can't be read right now. Your changes are still here: try again in a moment.</value>
+  </data>
+  <data name="Conflict_SameFileMessage" xml:space="preserve">
+    <value>That's the vault you have open. Choose another file.</value>
+  </data>
+  <data name="Conflict_ThisDeviceSuffix" xml:space="preserve">
+    <value> (this device)</value>
+  </data>
+  <data name="Conflict_MergedToast" xml:space="preserve">
+    <value>The two versions were merged.</value>
+  </data>
+  <data name="Conflict_MergedKeptToast" xml:space="preserve">
+    <value>The two versions were merged. The vault as it was here was kept in "Recover from a backup".</value>
+  </data>
+  <data name="Conflict_SavedElsewhereToast" xml:space="preserve">
+    <value>Your changes were saved to the other file.</value>
+  </data>
+  <data name="Conflict_DiscardedKeptToast" xml:space="preserve">
+    <value>The changes were discarded. The vault as it was before them was kept in "Recover from a backup".</value>
+  </data>
+  <data name="Conflict_NotesTitle" xml:space="preserve">
+    <value>Check your vault</value>
+  </data>
+  <data name="Conflict_NoteEditedOnBothSides" xml:space="preserve">
+    <value>{0}: different in the other version. Both were kept; the one from this device is named "{0}{1}".</value>
+  </data>
+  <data name="Conflict_NoteEditedItemNotFound" xml:space="preserve">
+    <value>{0}: not found in the other version. The one from this device was added as "{0}{1}".</value>
+  </data>
+  <data name="Conflict_NoteEditedUnsure" xml:space="preserve">
+    <value>{0}: couldn't tell which one is the same item in the other version. This device's was added as "{0}{1}".</value>
+  </data>
+  <data name="Conflict_NoteEditedButTrashed" xml:space="preserve">
+    <value>{0}: the one that was there is in the Trash. What you edited here was added as "{0}{1}".</value>
+  </data>
+  <data name="Conflict_NoteRemovalChangedOutside" xml:space="preserve">
+    <value>{0}: not deleted, because it's different in the other version.</value>
+  </data>
+  <data name="Conflict_NoteRemovalNotFound" xml:space="preserve">
+    <value>{0}: not found in the other version; nothing was deleted.</value>
+  </data>
+  <data name="Conflict_NoteRemovalUnsure" xml:space="preserve">
+    <value>{0}: wasn't deleted, because it couldn't tell which one is the same item in the other version.</value>
+  </data>
+  <data name="Conflict_NoteFavoriteNotApplied" xml:space="preserve">
+    <value>{0}: the favorite wasn't applied.</value>
+  </data>
+  <data name="Conflict_ReloadedToast" xml:space="preserve">
+    <value>The vault was updated: it changed on another device.</value>
+  </data>
+  <data name="Conflict_ReloadedKeptToast" xml:space="preserve">
+    <value>The vault was updated: it changed on another device. The version that was here stays under "Recover from a backup".</value>
+  </data>
+  <data name="Conflict_FavoriteNotSavedToast" xml:space="preserve">
+    <value>The favorite wasn't saved: the vault changed on another device.</value>
+  </data>
+  <data name="Conflict_FavoriteNotSavedKeptToast" xml:space="preserve">
+    <value>The favorite wasn't saved: the vault changed on another device. The version that was here was kept in "Recover from a backup".</value>
+  </data>
+  <data name="Conflict_SettingsReloadedMessage" xml:space="preserve">
+    <value>The vault changed on another device and was updated. Check it and save again.</value>
+  </data>
+  <data name="Conflict_SettingsUnopenableMessage" xml:space="preserve">
+    <value>The vault changed on another device and doesn't open with the current password. Nothing was saved.</value>
+  </data>
+  <data name="Conflict_SettingsUnreadableMessage" xml:space="preserve">
+    <value>The vault changed on another device and couldn't be read right now. Nothing was saved.</value>
+  </data>
+  <data name="Help_VaultName_Heading1" xml:space="preserve">
+    <value>On more than one device</value>
+  </data>
+  <data name="Help_VaultName_Text3" xml:space="preserve">
+    <value>If you use the same vault on more than one device, the app checks whether the file changed before saving. If one of your changes is at stake, it asks you what to do. This lowers the risk of losing changes, but doesn't remove it: the cloud may hand this device an old version of the file. Wait for syncing to finish before editing on another device.</value>
+  </data>
+  <data name="Trash_MovedNotice" xml:space="preserve">
+    <value>{0} moved to Trash</value>
+  </data>
+  <data name="Trash_UndoButton" xml:space="preserve">
+    <value>Undo</value>
+  </data>
+  <data name="Trash_ChipFormat" xml:space="preserve">
+    <value>Trash {0}</value>
+  </data>
+  <data name="Trash_Explanation" xml:space="preserve">
+    <value>The password is kept until the item is permanently deleted.</value>
+  </data>
+  <data name="Trash_DaysLeftMany" xml:space="preserve">
+    <value>permanently deleted in {0} days</value>
+  </data>
+  <data name="Trash_DaysLeftOne" xml:space="preserve">
+    <value>permanently deleted in 1 day</value>
+  </data>
+  <data name="Trash_DueOnNextSave" xml:space="preserve">
+    <value>permanently deleted the next time you save an item</value>
+  </data>
+  <data name="Trash_RestoreButton" xml:space="preserve">
+    <value>Restore</value>
+  </data>
+  <data name="Trash_MoreOptions" xml:space="preserve">
+    <value>More options</value>
+  </data>
+  <data name="Trash_DeleteForeverButton" xml:space="preserve">
+    <value>Delete permanently</value>
+  </data>
+  <data name="Trash_DeleteForeverTitle" xml:space="preserve">
+    <value>Delete permanently?</value>
+  </data>
+  <data name="Trash_DeleteForeverMessage" xml:space="preserve">
+    <value>"{0}" will be permanently deleted from the vault, along with its password. This can't be undone.</value>
+  </data>
+  <data name="Trash_EmptyButton" xml:space="preserve">
+    <value>Empty Trash</value>
+  </data>
+  <data name="Trash_EmptyTitle" xml:space="preserve">
+    <value>Empty the Trash?</value>
+  </data>
+  <data name="Trash_EmptyMessageOne" xml:space="preserve">
+    <value>1 item will be permanently deleted, along with its password. This can't be undone.</value>
+  </data>
+  <data name="Trash_EmptyMessageMany" xml:space="preserve">
+    <value>{0} items will be permanently deleted, along with their passwords. This can't be undone.</value>
+  </data>
+  <data name="Trash_ChangeMoved" xml:space="preserve">
+    <value>moved to Trash</value>
+  </data>
+  <data name="Trash_ChangeRestored" xml:space="preserve">
+    <value>restored</value>
+  </data>
+  <data name="Trash_ChangeDeletedForever" xml:space="preserve">
+    <value>permanently deleted</value>
   </data>
 </root>

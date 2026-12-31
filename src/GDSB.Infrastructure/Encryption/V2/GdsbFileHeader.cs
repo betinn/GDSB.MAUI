@@ -21,12 +21,22 @@ namespace GDSB.Infrastructure.Encryption.V2
         public const byte Pbkdf2Sha256KdfId = 0x01;
         public const byte Argon2idKdfId = 0x02;
 
+        // Posições fixas que dá pra inspecionar antes de ler (ou de ter) o cabeçalho inteiro.
+        public const int VersionOffset = 4;
+        public const int KdfIdOffset = 5;
+
         public const int SaltSizeBytes = 16;
         public const int NonceSizeBytes = 12;
         public const int TagSizeBytes = 16;
         public const int SizeBytes = 4 + 1 + 1 + 4 + SaltSizeBytes + NonceSizeBytes + TagSizeBytes;
 
         private static readonly byte[] Magic = { (byte)'G', (byte)'D', (byte)'S', (byte)'B' };
+
+        public static bool HasMagic(ReadOnlySpan<byte> fileBytes) => fileBytes.StartsWith(Magic);
+
+        // Arquivo que acaba no meio do magic: começou a ser um cofre e não chegou a terminar de dizer.
+        public static bool IsPartialMagic(ReadOnlySpan<byte> fileBytes) =>
+            !fileBytes.IsEmpty && fileBytes.Length < Magic.Length && Magic.AsSpan().StartsWith(fileBytes);
 
         public void Write(Stream stream)
         {

@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GDSB.Domain.Entities;
 using GDSB.Domain.Interfaces;
+using GDSB.Domain.Trash;
 using GDSB.MAUI.Interfaces;
 using GDSB.MAUI.Localization;
 using GDSB.MAUI.Services;
@@ -18,7 +19,7 @@ namespace GDSB.MAUI.ViewModels
         // na cultura vigente a cada leitura. Nome de propósito sem "password": a regra S2068 do
         // Sonar ("Hard-coded credentials") flaga qualquer identificador nesses moldes atribuído a
         // um valor literal, mesmo sendo só uma mensagem de UI.
-        private string GenericRestoreErrorMessage => Localization.Get("Unlock_GenericErrorMessage");
+        private string GenericRestoreErrorMessage => Localization.Get("BackupRecovery_GenericErrorMessage");
 
         private string EmptyCodeMessage => Localization.Get("BackupRecovery_EmptyPasswordMessage");
 
@@ -31,21 +32,28 @@ namespace GDSB.MAUI.ViewModels
         private readonly IFilePickerService _filePickerService;
         private readonly INavigationService _navigationService;
         private readonly IVaultSessionService _vaultSessionService;
+        private readonly IIdleLockService _idleLockService;
+        private readonly ExternalCopyTracker _externalCopies;
+        private readonly TimeProvider _clock;
 
         public BackupRecoveryViewModel(
+            VaultAccess vaultAccess,
             IVaultBackupStore backupStore,
-            IProfileFileService profileFileService,
             IFilePickerService filePickerService,
             INavigationService navigationService,
-            IVaultSessionService vaultSessionService,
+            IIdleLockService idleLockService,
+            TimeProvider timeProvider,
             ILocalizationService localizationService)
             : base(localizationService)
         {
             _backupStore = backupStore;
-            _profileFileService = profileFileService;
+            _profileFileService = vaultAccess.ProfileFileService;
             _filePickerService = filePickerService;
             _navigationService = navigationService;
-            _vaultSessionService = vaultSessionService;
+            _vaultSessionService = vaultAccess.VaultSessionService;
+            _idleLockService = idleLockService;
+            _externalCopies = vaultAccess.ExternalCopies;
+            _clock = timeProvider;
 
             // LocalizedObject só reemite OnPropertyChanged("") na troca de idioma - suficiente para
             // propriedades calculadas, mas não para os itens já materializados em Backups: cada
@@ -83,6 +91,10 @@ namespace GDSB.MAUI.ViewModels
 
         [ObservableProperty]
         private bool isBusy;
+
+        /// <summary>Conferindo de quem é cada backup, o que pode levar um minuto.</summary>
+        [ObservableProperty]
+        private bool isCheckingBackups;
 
         [ObservableProperty]
         private string? errorMessage;
@@ -168,6 +180,9 @@ namespace GDSB.MAUI.ViewModels
             var password = RestorePassword;
 
             IsBusy = true;
+
+            // O backup é aberto antes do seletor: com a tela apagada nesse meio, ele não vira cofre aberto.
+            using var opening = _idleLockService.TrackOpening();
             try
             {
                 ProfileOpenResult result;
@@ -186,7 +201,7 @@ namespace GDSB.MAUI.ViewModels
                 string? location;
                 try
                 {
-                    location = await _filePickerService.PickSaveLocationAsync($"{item.VaultName}.GDSBX");
+                    location = await _filePickerService.PickSaveLocationAsync(VaultFileNaming.For(item.VaultName));
                 }
                 catch (Exception)
                 {
@@ -197,17 +212,37 @@ namespace GDSB.MAUI.ViewModels
                 if (string.IsNullOrEmpty(location))
                     return;
 
-                await Task.Run(() => _profileFileService.Save(location, result.Profile, password));
-                _vaultSessionService.Start(result.Profile.Settings);
+                if (opening.ExpiredReason is not null)
+                {
+                    RestorePassword = string.Empty;
+                    RestoreErrorMessage = Localization.Get("Unlock_SaveAsInterruptedMessage");
+                    return;
+                }
+
+                RenewExpired(result.Profile);
+                var isOverItself = item.Info.OriginLocation == location && !item.Info.IsForeign;
+                var signature = await RestoreToAsync(location, result.Profile, password, isOverItself);
 
                 PendingRestoreItem = null;
                 RestorePassword = string.Empty;
+
+                // O arquivo está restaurado, mas não abre sozinho: a tela de senha diz por quê.
+                var file = new PickedFile(location, result.Profile.Nome);
+                if (opening.ExpiredReason is not null)
+                {
+                    opening.Discard(file);
+                    await _navigationService.GoHomeAsync();
+                    return;
+                }
+
+                _vaultSessionService.Start(result.Profile.Settings, file);
 
                 await _navigationService.NavigateToRootAsync("VaultPage", new Dictionary<string, object>
                 {
                     ["Profile"] = result.Profile,
                     ["Location"] = location,
                     ["Password"] = password,
+                    ["Signature"] = signature,
                 });
             }
             catch (Exception)
@@ -218,6 +253,101 @@ namespace GDSB.MAUI.ViewModels
             {
                 IsBusy = false;
             }
+        }
+
+        // Devolve a assinatura do que foi gravado.
+        private async Task<string> RestoreToAsync(string location, Profile profile, string password, bool isOverItself)
+        {
+            // Antes de tudo: depois da gravação já não há o que comparar.
+            var keepsCopyState = isOverItself
+                && await Task.Run(() => MayReplaceVersionOf(profile, location, password));
+
+            // A lista de uma versão anterior do app pode misturar dois cofres, e os backups do outro
+            // ocupariam as vagas da retenção deste. Se a prova lançar, nada é gravado nem apagado.
+            if (isOverItself)
+                await ProveBackupsAsync(location, profile, password);
+
+            return await Task.Run(() =>
+            {
+                var signature = _profileFileService.Save(
+                    location, profile, password, isOverItself ? SaveOptions.RestoreOverItself : SaveOptions.NewFile);
+
+                RecordRestore(location, keepsCopyState);
+                return signature;
+            });
+        }
+
+        private async Task ProveBackupsAsync(string location, Profile profile, string password)
+        {
+            IsCheckingBackups = true;
+            try
+            {
+                await Task.Run(() => _profileFileService.ProveBackups(location, profile, password));
+            }
+            finally
+            {
+                IsCheckingBackups = false;
+            }
+        }
+
+        // Se o que se sabe das cópias deste endereço vale para o cofre restaurado. Um arquivo ausente ou
+        // danificado é o motivo comum de restaurar o próprio cofre. Um cofre que não abre, ou que não tem
+        // nada deste, pode ser outro: a cópia dele não pode aparecer como deste, e pedir uma cópia nova
+        // custa pouco. Um corte depois do cabeçalho cai aqui, porque não se distingue de senha errada.
+        private bool MayReplaceVersionOf(Profile restored, string location, string password)
+        {
+            try
+            {
+                return _profileFileService.Inspect(location)
+                        is VaultFileKind.Empty or VaultFileKind.Truncated or VaultFileKind.NotAVault
+                    || IsSameVault(_profileFileService.Peek(location, password).Profile, restored);
+            }
+            catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
+            {
+                // Num content:// do Android, "não encontrado" também é falta de permissão ou de rede.
+                return Path.IsPathFullyQualified(location);
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+        }
+
+        private static bool IsSameVault(Profile current, Profile restored)
+        {
+            static HashSet<(string, string, string)> ItemsOf(Profile profile) =>
+                (profile.Boxes ?? []).Select(b => (b.BoxName ?? "", b.User ?? "", b.Pass ?? "")).ToHashSet();
+
+            var items = ItemsOf(current);
+            var restoredItems = ItemsOf(restored);
+            return items.Count == 0 && restoredItems.Count == 0
+                ? (current.Nome ?? "") == (restored.Nome ?? "")
+                : items.Overlaps(restoredItems);
+        }
+
+        // O prazo venceu com o item parado no backup: sem renovar, a primeira edição apagaria de novo o que
+        // a pessoa acabou de recuperar.
+        private void RenewExpired(Profile profile)
+        {
+            var now = _clock.GetUtcNow().UtcDateTime;
+            foreach (var box in VaultTrash.Expired(profile.Boxes, now))
+                box.ExcluidoEm = now;
+        }
+
+        // Sobre o próprio cofre, a cópia externa dele continua existindo e ficou para trás. A de outro
+        // cofre, que ocupou o lugar depois, não vale para este.
+        private void RecordRestore(string location, bool keepsCopyState)
+        {
+            if (!keepsCopyState)
+            {
+                _externalCopies.Forget(location);
+                return;
+            }
+
+            _externalCopies.RecordChange(location);
+
+            // O endereço pode ser o da cópia de um cofre, e o backup, uma versão anterior dela.
+            _externalCopies.LoseCopyAt(location);
         }
 
         [RelayCommand]

@@ -4,6 +4,7 @@ using Android.Security.Keystore;
 using AndroidX.Biometric;
 using AndroidX.Core.Content;
 using AndroidX.Fragment.App;
+using GDSB.Domain.Entities;
 using GDSB.Domain.Interfaces;
 using GDSB.MAUI.Services;
 using Java.Security;
@@ -56,12 +57,21 @@ namespace GDSB.MAUI.Platforms.Android.Services
 
             try
             {
-                var key = GetOrCreateKey();
-                var cipher = Cipher.GetInstance(Transformation);
-                if (key is null || cipher is null)
-                    return false;
+                Cipher? cipher;
+                try
+                {
+                    cipher = CreateEncryptCipher();
+                }
+                catch (Exception ex) when (IsKeyLost(ex))
+                {
+                    // A chave antiga morreu (cadastro novo) ou estragou: apaga, junto do segredo que
+                    // ela selava, e cria outra.
+                    await DisableAsync();
+                    cipher = CreateEncryptCipher();
+                }
 
-                cipher.Init(CipherMode.EncryptMode, key);
+                if (cipher is null)
+                    return false;
 
                 var authenticatedCipher = await AuthenticateAsync(
                     activity, cipher, _localization.Get("Platform_BiometricActivateSubtitle"), _localization.Get("Platform_BiometricNegativeButton"));
@@ -92,34 +102,38 @@ namespace GDSB.MAUI.Platforms.Android.Services
             }
         }
 
-        public async Task<byte[]?> TryUnlockAsync()
+        public async Task<BiometricUnlockResult> TryUnlockAsync()
         {
             if (GetActivity() is not { } activity)
-                return null;
+                return BiometricUnlockResult.Unavailable;
 
             var prefs = GetPrefs();
             if (prefs is null)
-                return null;
+                return BiometricUnlockResult.Unavailable;
 
             var ivBase64 = prefs.GetString(IvPrefKey, null);
             var ciphertextBase64 = prefs.GetString(CiphertextPrefKey, null);
             if (ivBase64 is null || ciphertextBase64 is null)
-                return null;
+                return BiometricUnlockResult.Unavailable;
 
             try
             {
                 var keyStore = KeyStore.GetInstance(KeystoreProvider);
                 if (keyStore is null)
-                    return null;
+                    return BiometricUnlockResult.Unavailable;
 
                 keyStore.Load(null);
 
+                // Há segredo guardado, mas a chave que o abre sumiu: nunca mais vai abrir.
                 if (keyStore.GetKey(KeyAlias, null) is not { } key)
-                    return null;
+                {
+                    await DisableAsync();
+                    return BiometricUnlockResult.Invalidated;
+                }
 
                 var cipher = Cipher.GetInstance(Transformation);
                 if (cipher is null)
-                    return null;
+                    return BiometricUnlockResult.Unavailable;
 
                 var iv = Convert.FromBase64String(ivBase64);
                 cipher.Init(CipherMode.DecryptMode, key, new GCMParameterSpec(GcmTagLengthBits, iv));
@@ -127,35 +141,29 @@ namespace GDSB.MAUI.Platforms.Android.Services
                 var authenticatedCipher = await AuthenticateAsync(
                     activity, cipher, _localization.Get("Platform_BiometricUnlockSubtitle"), _localization.Get("Platform_BiometricNegativeButton"));
                 if (authenticatedCipher is null)
-                    return null;
+                    return BiometricUnlockResult.Unavailable;
 
                 var ciphertext = Convert.FromBase64String(ciphertextBase64);
-                return authenticatedCipher.DoFinal(ciphertext);
+                return authenticatedCipher.DoFinal(ciphertext) is { } secret
+                    ? BiometricUnlockResult.Success(secret)
+                    : BiometricUnlockResult.Unavailable;
             }
-            catch (KeyPermanentlyInvalidatedException)
+            catch (Exception ex) when (IsKeyLost(ex))
             {
-                // Chave invalidada (ex.: nova digital cadastrada) - o segredo selado já ficou
-                // inútil pra sempre; limpa e cai de volta pro campo de senha sem tratamento
-                // especial.
+                // Chave invalidada (ex.: nova digital cadastrada) ou estragada - o segredo selado já
+                // ficou inútil pra sempre; limpa e a tela inicial explica.
                 await DisableAsync();
-                return null;
+                return BiometricUnlockResult.Invalidated;
             }
             catch (Exception)
             {
-                return null;
+                return BiometricUnlockResult.Unavailable;
             }
         }
 
         public Task DisableAsync()
         {
-            // Mesmo padrão do StoreKeyAsync: uma guarda só no editor. Encadear ?. depois do
-            // Clear() seria checagem redundante - ele devolve o próprio editor.
-            var editor = GetPrefs()?.Edit();
-            if (editor is not null)
-            {
-                editor.Clear();
-                editor.Apply();
-            }
+            ClearSealedSecret();
 
             try
             {
@@ -176,6 +184,29 @@ namespace GDSB.MAUI.Platforms.Android.Services
             return Task.CompletedTask;
         }
 
+        // Só o que não tem volta. O Keystore também usa UnrecoverableKeyException para falha
+        // passageira do serviço dele, e do Android 13 em diante diz qual é o caso.
+        private static bool IsKeyLost(Exception exception) => exception switch
+        {
+            KeyPermanentlyInvalidatedException => true,
+            UnrecoverableKeyException unrecoverable =>
+                !(OperatingSystem.IsAndroidVersionAtLeast(33)
+                    && unrecoverable.Cause is global::Android.Security.KeyStoreException { IsTransientFailure: true }),
+            _ => false,
+        };
+
+        private static void ClearSealedSecret()
+        {
+            // Mesmo padrão do StoreKeyAsync: uma guarda só no editor. Encadear ?. depois do
+            // Clear() seria checagem redundante - ele devolve o próprio editor.
+            var editor = GetPrefs()?.Edit();
+            if (editor is null)
+                return;
+
+            editor.Clear();
+            editor.Apply();
+        }
+
         private static FragmentActivity? GetActivity() => Platform.CurrentActivity as FragmentActivity;
 
         // Devolve null quando a plataforma não entrega as preferências (ou o Keystore não abre):
@@ -183,6 +214,17 @@ namespace GDSB.MAUI.Platforms.Android.Services
         // mesmo caminho de um cancelamento no prompt.
         private static global::Android.Content.ISharedPreferences? GetPrefs() =>
             global::Android.App.Application.Context.GetSharedPreferences(PrefsName, FileCreationMode.Private);
+
+        private static Cipher? CreateEncryptCipher()
+        {
+            var key = GetOrCreateKey();
+            var cipher = Cipher.GetInstance(Transformation);
+            if (key is null || cipher is null)
+                return null;
+
+            cipher.Init(CipherMode.EncryptMode, key);
+            return cipher;
+        }
 
         private static IKey? GetOrCreateKey()
         {
@@ -199,13 +241,21 @@ namespace GDSB.MAUI.Platforms.Android.Services
             if (keyGenerator is null)
                 return null;
 
-            var spec = new KeyGenParameterSpec.Builder(KeyAlias, KeyStorePurpose.Encrypt | KeyStorePurpose.Decrypt)
+            // O que a chave que sumiu selava não abre com a nova: se a pessoa cancelar o prompt, não
+            // pode sobrar um atalho que falha sempre.
+            ClearSealedSecret();
+
+            var builder = new KeyGenParameterSpec.Builder(KeyAlias, KeyStorePurpose.Encrypt | KeyStorePurpose.Decrypt)
                 .SetBlockModes(KeyProperties.BlockModeGcm)
                 .SetEncryptionPaddings(KeyProperties.EncryptionPaddingNone)
-                .SetUserAuthenticationRequired(true)
-                .Build();
+                .SetUserAuthenticationRequired(true);
 
-            keyGenerator.Init(spec);
+            // Já é o padrão de chave que exige autenticação (as criadas antes também morrem com
+            // digital nova); explícito porque a tela promete isso.
+            if (OperatingSystem.IsAndroidVersionAtLeast(24))
+                builder.SetInvalidatedByBiometricEnrollment(true);
+
+            keyGenerator.Init(builder.Build());
             return keyGenerator.GenerateKey();
         }
 
@@ -220,7 +270,7 @@ namespace GDSB.MAUI.Platforms.Android.Services
             // falha silenciosamente ou nunca chega a aparecer - só funcionava de verdade quando o
             // usuário tocava no botão manualmente, porque a essa altura a janela já tinha foco há
             // tempo. Esperar aqui cobre os dois casos com o mesmo código.
-            await WaitForWindowFocusAsync(activity);
+            await WindowFocus.WaitAsync(activity, WindowFocusTimeout);
 
             var tcs = new TaskCompletionSource<Cipher?>();
 
@@ -252,31 +302,6 @@ namespace GDSB.MAUI.Platforms.Android.Services
         }
 
         private static readonly TimeSpan WindowFocusTimeout = TimeSpan.FromSeconds(5);
-
-        // Se a janela já está em foco (o caso comum: usuário tocou no botão), retorna na hora.
-        // Senão, espera o próximo MainActivity.WindowFocusChanged(true) - com um teto de 5s pra
-        // nunca travar pra sempre num cenário inesperado (nesse caso o prompt tenta aparecer sem
-        // foco garantido mesmo, o mesmo comportamento de antes dessa correção).
-        private static Task WaitForWindowFocusAsync(FragmentActivity activity)
-        {
-            if (activity.HasWindowFocus)
-                return Task.CompletedTask;
-
-            var tcs = new TaskCompletionSource();
-            Action<bool>? handler = null;
-            handler = hasFocus =>
-            {
-                if (!hasFocus)
-                    return;
-
-                MainActivity.WindowFocusChanged -= handler;
-                tcs.TrySetResult();
-            };
-            MainActivity.WindowFocusChanged += handler;
-
-            return Task.WhenAny(tcs.Task, Task.Delay(WindowFocusTimeout))
-                .ContinueWith(_ => MainActivity.WindowFocusChanged -= handler, TaskScheduler.Default);
-        }
 
         private sealed class AuthCallback : BiometricPrompt.AuthenticationCallback
         {

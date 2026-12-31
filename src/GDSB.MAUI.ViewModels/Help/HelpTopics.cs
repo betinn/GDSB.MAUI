@@ -86,6 +86,8 @@ namespace GDSB.MAUI.Help
                     HelpBlock.OfText(Tr("Help_VaultName_Text1")),
                     HelpBlock.OfText(Tr("Help_VaultName_Text2")),
                     HelpBlock.OfVisual(HelpVisuals.Ids.SaveAsNewFileCard, Tr("Help_VaultName_VisualCaption")),
+                    HelpBlock.OfHeading(Tr("Help_VaultName_Heading1")),
+                    HelpBlock.OfText(Tr("Help_VaultName_Text3")),
                 ]),
 
             new HelpTopic(
@@ -97,6 +99,10 @@ namespace GDSB.MAUI.Help
                     HelpBlock.OfHeading(Tr("Help_VaultProtections_Heading2")),
                     HelpBlock.OfText(Tr("Help_VaultProtections_Text2")),
                     HelpBlock.OfVisual(HelpVisuals.Ids.ProtectionTimeChips, Tr("Help_VaultProtections_VisualCaption")),
+                    HelpBlock.OfHeading(Tr("Help_VaultProtections_Heading3")),
+                    HelpBlock.OfText(Tr("Help_VaultProtections_Text3")),
+                    HelpBlock.OfHeading(Tr("Help_VaultProtections_Heading4")),
+                    HelpBlock.OfText(Tr("Help_VaultProtections_Text4")),
                 ]),
 
             new HelpTopic(
@@ -106,6 +112,7 @@ namespace GDSB.MAUI.Help
                     HelpBlock.OfText(Tr("Help_VaultBackups_Text1")),
                     HelpBlock.OfText(Tr("Help_VaultBackups_Text2")),
                     HelpBlock.OfVisual(HelpVisuals.Ids.BackupModeChips, Tr("Help_VaultBackups_VisualCaption")),
+                    HelpBlock.OfText(Tr("Help_VaultBackups_Text3")),
                 ]),
 
             new HelpTopic(
@@ -143,6 +150,7 @@ namespace GDSB.MAUI.Help
                     HelpBlock.OfText(Tr("Help_SecretFavorite_Text1")),
                     HelpBlock.OfText(Tr("Help_SecretFavorite_Text2")),
                     HelpBlock.OfVisual(HelpVisuals.Ids.FavoriteStar, Tr("Help_SecretFavorite_VisualCaption")),
+                    HelpBlock.OfText(Tr("Help_SecretFavorite_Text3")),
                 ]),
 
             new HelpTopic(

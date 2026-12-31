@@ -6,9 +6,19 @@ namespace GDSB.MAUI.Tests.Fakes
     {
         public List<string> Calls { get; } = new();
 
-        public Task SetTextAsync(string text)
+        public Exception? SetException { get; set; }
+
+        public List<bool> SensitiveCalls { get; } = new();
+
+        public Task OnResumeAsync() => Task.CompletedTask;
+
+        public Task SetTextAsync(string text, bool sensitive = false)
         {
+            if (SetException is not null)
+                throw SetException;
+
             Calls.Add(text);
+            SensitiveCalls.Add(sensitive);
             return Task.CompletedTask;
         }
     }

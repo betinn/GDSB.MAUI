@@ -30,25 +30,28 @@
         <ScrollView x:Name="RootScroll" Padding="32">
             <Grid x:Name="UnlockContent" RowDefinitions="Auto,*" RowSpacing="20">
 
-                <!-- Idioma à esquerda, "Como funciona?" à direita, com uma coluna "*" vazia entre
-                     as duas - antes a pílula de ajuda era a única coisa na linha, centralizada. -->
-                <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto">
+                <!-- Idioma à esquerda, "Como funciona?" à direita. A ajuda tem a largura que pede e o
+                     idioma fica com o resto: quando os dois não cabem (tela estreita, fonte grande) é
+                     o nome do idioma que encurta, e um nunca cobre o outro. -->
+                <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="8">
 
                     <!-- Aplica e grava a troca no próprio evento de mudança (LanguageSelectorViewModel),
                          sem botão de confirmar. O ajuste de handler que tira o sublinhado/borda
                          nativos do Picker (MauiProgram.ConfigurePickerHandler) é o que permite ele
                          caber dentro da pílula. -->
-                    <Border Grid.Column="0" VerticalOptions="Center"
+                    <Border Grid.Column="0" HorizontalOptions="Start" VerticalOptions="Center"
                             BackgroundColor="{StaticResource SurfaceCardDark}" Stroke="{StaticResource BorderStrongDarkBrush}"
                             StrokeThickness="1" StrokeShape="RoundRectangle 17" Padding="12,0"
                             SemanticProperties.Description="{loc:Tr Unlock_LanguagePickerDescription}">
-                        <HorizontalStackLayout Spacing="4" VerticalOptions="Center">
+                        <!-- Grid, e não pilha horizontal: a pilha não limita a largura do Picker. -->
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="4"
+                              HorizontalOptions="Start" VerticalOptions="Center">
                             <!-- Glifo do globo: puramente decorativo (o Picker ao lado já carrega a
                                  descrição semântica da pílula inteira), por isso não entra no
                                  catálogo - mesmo tratamento dos outros glifos do app (?, *, ←). -->
                             <Label Text="&#127760;" FontSize="12" TextColor="{StaticResource TextSecondaryDark}"
                                    VerticalOptions="Center" InputTransparent="True" />
-                            <Picker ItemsSource="{Binding Language.Options}"
+                            <Picker Grid.Column="1" ItemsSource="{Binding Language.Options}"
                                     SelectedItem="{Binding Language.Selected}"
                                     TextColor="{StaticResource TextSecondaryDark}"
                                     BackgroundColor="Transparent"
@@ -64,14 +67,14 @@
                                     <Binding Path="DisplayName" x:DataType="vmloc:AppLanguage" />
                                 </Picker.ItemDisplayBinding>
                             </Picker>
-                        </HorizontalStackLayout>
+                        </Grid>
                     </Border>
 
                     <!-- Porta de entrada do tutorial, não junto dos links de rodapé: quem não
                          entendeu a tela precisa achar isto ANTES de tentar mexer no bloco de
                          desbloqueio. Vem em forma de pílula com o mesmo "?" dos campos, pra ser
                          reconhecida como ajuda à primeira vista. -->
-                    <Border Grid.Column="2"
+                    <Border Grid.Column="1"
                             BackgroundColor="{StaticResource SurfaceCardDark}" Stroke="{StaticResource BorderStrongDarkBrush}"
                             StrokeThickness="1" StrokeShape="RoundRectangle 17" Padding="13,7"
                             behaviors:HoverCursor.IsHand="True"
@@ -95,7 +98,8 @@
 
                 <VerticalStackLayout Grid.Row="1" Spacing="32" VerticalOptions="Center">
 
-                    <VerticalStackLayout Spacing="14" HorizontalOptions="Center">
+                    <!-- Some em tela baixa quando há aviso de rascunho (FitBrand no code-behind). -->
+                    <VerticalStackLayout x:Name="BrandBlock" Spacing="14" HorizontalOptions="Center">
                         <!-- A marca de verdade, desenhada pelo BrandMarkDrawable a partir da mesma
                              geometria das animações e do ícone do app. Antes era o emoji 🔒, que muda
                              de desenho a cada plataforma e não aceita a cor da marca. -->
@@ -110,6 +114,40 @@
                     <Border Style="{StaticResource CardBorderStyle}" Padding="22" StrokeShape="RoundRectangle 20">
                         <VerticalStackLayout Spacing="16">
 
+                            <Border IsVisible="{Binding HasLockNotice}"
+                                    BackgroundColor="{StaticResource SurfaceElevatedDark}" StrokeThickness="0"
+                                    StrokeShape="RoundRectangle 12" Padding="14,10">
+                                <Label Text="{Binding LockNoticeText}" FontSize="13"
+                                       TextColor="{StaticResource TextPrimaryDark}" />
+                            </Border>
+
+                            <Border IsVisible="{Binding HasScreenLockNotice}"
+                                    BackgroundColor="{StaticResource SurfaceElevatedDark}" StrokeThickness="0"
+                                    StrokeShape="RoundRectangle 12" Padding="14,10">
+                                <VerticalStackLayout>
+                                    <Label Text="{loc:Tr Unlock_LockedByScreenOffMessage}" FontSize="13"
+                                           IsVisible="{OnPlatform Android=True, Default=False}"
+                                           TextColor="{StaticResource TextPrimaryDark}" />
+                                    <Label Text="{loc:Tr Unlock_LockedBySessionLockMessage}" FontSize="13"
+                                           IsVisible="{OnPlatform Android=False, Default=True}"
+                                           TextColor="{StaticResource TextPrimaryDark}" />
+                                </VerticalStackLayout>
+                            </Border>
+
+                            <Border IsVisible="{Binding HasPendingDraft}"
+                                    BackgroundColor="{StaticResource SurfaceElevatedDark}" StrokeThickness="0"
+                                    StrokeShape="RoundRectangle 12" Padding="14,10">
+                                <Label Text="{Binding PendingDraftText}" FontSize="13"
+                                       TextColor="{StaticResource TextPrimaryDark}" />
+                            </Border>
+
+                            <Border IsVisible="{Binding HasPasswordRequiredMessage}"
+                                    BackgroundColor="{StaticResource SurfaceElevatedDark}" StrokeThickness="0"
+                                    StrokeShape="RoundRectangle 12" Padding="14,10">
+                                <Label Text="{Binding PasswordRequiredMessage}" FontSize="13"
+                                       TextColor="{StaticResource TextPrimaryDark}" />
+                            </Border>
+
                             <!-- Com biometria ativa (CanUseBiometric) o campo de senha some por completo:
                                  o único jeito de abrir um cofre é aquele que a biometria mira, ou trocar
                                  de cofre (o que a desativa) - ver ChangeVaultCommand. Sem essa exclusão
@@ -122,7 +160,7 @@
                                      selecionado é que faz sentido digitar a senha dele. -->
                                 <VerticalStackLayout Spacing="8">
                                     <Label Text="{loc:Tr Unlock_VaultFileLabel}" Style="{StaticResource FieldLabelStyle}" />
-                                    <Button Text="{loc:Tr Unlock_ChooseFileButton}"
+                                    <Button Text="{Binding PickVaultText}"
                                             Style="{StaticResource SecondaryActionButtonStyle}"
                                             Command="{Binding PickVaultCommand}"
                                             IsVisible="{Binding HasSelectedVault, Converter={StaticResource InvertedBoolConverter}}"
@@ -153,7 +191,7 @@
                                 <VerticalStackLayout Spacing="8">
                                     <Label Text="{loc:Tr Unlock_MasterPasswordLabel}" Style="{StaticResource FieldLabelStyle}" />
                                     <Border BackgroundColor="{StaticResource SurfaceDark}" Stroke="{StaticResource BorderDarkBrush}"
-                                            StrokeShape="RoundRectangle 12" Padding="14,0" HeightRequest="48"
+                                            StrokeShape="RoundRectangle 12" Padding="14,0" MinimumHeightRequest="48"
                                             IsEnabled="{Binding HasSelectedVault}"
                                             Opacity="{Binding HasSelectedVault, Converter={StaticResource BoolToDimOpacityConverter}}">
                                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
@@ -198,7 +236,7 @@
                                  está mirando e as duas únicas opções nesse estado: usá-la (opção
                                  principal - também serve de retry manual se o usuário cancelar o prompt
                                  do sistema sem querer) ou trocar de cofre. -->
-                            <VerticalStackLayout Spacing="10" IsVisible="{Binding CanUseBiometric}">
+                            <VerticalStackLayout Spacing="10" IsVisible="{Binding ShowBiometricUnlock}">
                                 <Border BackgroundColor="{StaticResource SurfaceDark}" Stroke="{StaticResource BorderDarkBrush}"
                                         StrokeShape="RoundRectangle 12" Padding="14,10">
                                     <VerticalStackLayout Spacing="2">
@@ -220,16 +258,17 @@
                                             Command="{Binding UnlockWithBiometricCommand}"
                                             IsEnabled="{Binding CanInteract}"
                                             SemanticProperties.Description="{loc:Tr Unlock_UnlockWithBiometricButton}" />
-                                    <HorizontalStackLayout HorizontalOptions="Center" VerticalOptions="Center"
-                                                           Spacing="9" InputTransparent="True">
+                                    <!-- Com fonte grande o rótulo quebra linha, e a folga daqui faz o botão crescer junto. -->
+                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="9" Padding="8"
+                                          HorizontalOptions="Center" VerticalOptions="Center" InputTransparent="True">
                                         <GraphicsView x:Name="BiometricButtonIcon"
                                                       WidthRequest="18" HeightRequest="18"
                                                       VerticalOptions="Center" />
-                                        <Label Text="{loc:Tr Unlock_UnlockWithBiometricButton}"
+                                        <Label Grid.Column="1" Text="{loc:Tr Unlock_UnlockWithBiometricButton}"
                                                TextColor="{StaticResource White}"
                                                FontFamily="OpenSansSemibold" FontSize="15"
                                                VerticalOptions="Center" />
-                                    </HorizontalStackLayout>
+                                    </Grid>
                                 </Grid>
 
                                 <Button Text="{loc:Tr Unlock_ChangeVaultButton}"

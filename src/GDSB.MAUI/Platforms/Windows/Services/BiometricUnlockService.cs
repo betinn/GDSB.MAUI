@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using GDSB.Domain.Entities;
 using GDSB.Domain.Interfaces;
 using GDSB.MAUI.Services;
 using Microsoft.Maui.Storage;
@@ -59,24 +60,25 @@ namespace GDSB.MAUI.Platforms.Windows.Services
             }
         }
 
-        public async Task<byte[]?> TryUnlockAsync()
+        public async Task<BiometricUnlockResult> TryUnlockAsync()
         {
             var path = GetFilePath();
             if (!File.Exists(path))
-                return null;
+                return BiometricUnlockResult.Unavailable;
 
             try
             {
                 var result = await UserConsentVerifier.RequestVerificationAsync(UnlockMessage);
                 if (result != UserConsentVerificationResult.Verified)
-                    return null;
+                    return BiometricUnlockResult.Unavailable;
 
                 var protectedBytes = await File.ReadAllBytesAsync(path);
-                return ProtectedData.Unprotect(protectedBytes, optionalEntropy: null, DataProtectionScope.CurrentUser);
+                return BiometricUnlockResult.Success(
+                    ProtectedData.Unprotect(protectedBytes, optionalEntropy: null, DataProtectionScope.CurrentUser));
             }
             catch (Exception)
             {
-                return null;
+                return BiometricUnlockResult.Unavailable;
             }
         }
 

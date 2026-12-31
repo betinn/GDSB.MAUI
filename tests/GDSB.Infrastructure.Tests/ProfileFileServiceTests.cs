@@ -263,7 +263,7 @@ namespace GDSB.Infrastructure.Tests
             {
                 File.WriteAllBytes(path, Array.Empty<byte>());
 
-                _sut.Save(path, CreateSampleProfile(), Password);
+                _sut.Save(path, CreateSampleProfile(), Password, SaveOptions.NewFile);
 
                 Assert.DoesNotContain(_backupStore.List(), b => b.OriginLocation == path);
 

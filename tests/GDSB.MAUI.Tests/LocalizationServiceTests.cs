@@ -18,6 +18,19 @@ namespace GDSB.MAUI.Tests
             Assert.Equal(AppLanguage.PtBr, service.Current);
         }
 
+        [Theory]
+        [InlineData(false, "Senha de Itaú copiada · sai da área de transferência em 20 s")]
+        [InlineData(true, "Password for Itaú copied · clears from clipboard in 20 s")]
+        public void TheCopyNoticeReadsAsAWholeSentence(bool inEnglish, string expected)
+        {
+            var service = new LocalizationService(new FakePreferencesService());
+            service.SetLanguage(inEnglish ? AppLanguage.En : AppLanguage.PtBr);
+
+            var notice = service.Format("Vault_CopiedClearSuffix", service.Format("Vault_PasswordCopiedToast", "Itaú"), 20);
+
+            Assert.Equal(expected, notice);
+        }
+
         [Fact]
         public void SetLanguage_PersistsAcrossANewInstanceOverTheSamePreferences()
         {

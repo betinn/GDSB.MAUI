@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+  "Salvar antes de sair?", por cima da página inteira. O fundo é um irmão do cartão, e não o pai:
+  um gesto no contêiner também receberia o toque dado dentro do cartão.
+-->
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:loc="clr-namespace:GDSB.MAUI.Localization"
+             xmlns:vm="clr-namespace:GDSB.MAUI.ViewModels;assembly=GDSB.MAUI.ViewModels"
+             x:Class="GDSB.MAUI.Views.UnsavedChangesView"
+             x:DataType="vm:VaultViewModel">
+
+    <Grid>
+        <Grid BackgroundColor="#CC03061A">
+            <Grid.GestureRecognizers>
+                <TapGestureRecognizer Command="{Binding KeepEditingCommand}" />
+            </Grid.GestureRecognizers>
+        </Grid>
+
+        <!-- O respiro é do Grid, e não margem do cartão: no Windows o ScrollView desconta a margem do
+             conteúdo duas vezes e corta o cartão à direita. -->
+        <ScrollView VerticalOptions="Center">
+            <Grid Padding="24">
+                <Border Style="{StaticResource CardBorderStyle}" StrokeShape="RoundRectangle 20" Padding="20"
+                        MaximumWidthRequest="360">
+                    <VerticalStackLayout Spacing="10">
+                        <Label Text="{loc:Tr UnsavedChanges_Title}" FontSize="18" FontFamily="OpenSansSemibold"
+                               TextColor="{StaticResource TextPrimaryDark}" SemanticProperties.HeadingLevel="Level1" />
+                        <Label Text="{loc:Tr UnsavedChanges_Message}" FontSize="14"
+                               TextColor="{StaticResource Secondary}" Margin="0,0,0,8" />
+                        <Button Text="{loc:Tr UnsavedChanges_SaveButton}" Style="{StaticResource PrimaryActionButtonStyle}"
+                                Command="{Binding SaveAndCloseCommand}" IsEnabled="{Binding CanInteract}" />
+                        <Button x:Name="KeepButton" Text="{loc:Tr UnsavedChanges_KeepButton}"
+                                Style="{StaticResource SecondaryActionButtonStyle}"
+                                TextColor="{StaticResource TextPrimaryDark}"
+                                Command="{Binding KeepEditingCommand}" />
+                        <Button Text="{loc:Tr UnsavedChanges_DiscardButton}" Style="{StaticResource SecondaryActionButtonStyle}"
+                                TextColor="{StaticResource Danger}" BorderWidth="0"
+                                Command="{Binding DiscardAndCloseCommand}" />
+                    </VerticalStackLayout>
+                </Border>
+            </Grid>
+        </ScrollView>
+    </Grid>
+</ContentView>

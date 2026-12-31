@@ -36,6 +36,10 @@ public partial class BackupRecoveryPage : ContentPage
         HelpSheet.StopListening();
     }
 
+    // O voltar do aparelho no Android: sem isto a restauração seguiria sem a tela, e abriria o cofre sozinha
+    // no fim.
+    protected override bool OnBackButtonPressed() => _viewModel.IsBusy || base.OnBackButtonPressed();
+
     // S2325 ("make static") é falso positivo: SealOverlay é um elemento nomeado do XAML (campo de
     // instância gerado por InitializeComponent), mas o Sonar não resolve esse tipo de campo
     // gerado - mesmo caso de VaultPage.OnSecretDeleted.

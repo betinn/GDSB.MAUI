@@ -78,10 +78,16 @@ namespace GDSB.MAUI
             services.AddSingleton<IFilePickerService, Platforms.Android.Services.FilePickerService>();
             services.AddSingleton<IVaultFileSystem, Platforms.Android.Services.AndroidSafFileSystem>();
             services.AddSingleton<IBiometricUnlockService, Platforms.Android.Services.BiometricUnlockService>();
+            services.AddSingleton<IPlatformClipboard, Platforms.Android.Services.PlatformClipboard>();
+            services.AddSingleton<IScreenCaptureBlocker, Platforms.Android.Services.ScreenCaptureBlocker>();
+            services.AddSingleton<ICopyDestinationDescriber, Platforms.Android.Services.CopyDestinationDescriber>();
 #elif WINDOWS
             services.AddSingleton<IFilePickerService, Platforms.Windows.Services.FilePickerService>();
             services.AddSingleton<IVaultFileSystem, LocalFileSystem>();
             services.AddSingleton<IBiometricUnlockService, Platforms.Windows.Services.BiometricUnlockService>();
+            services.AddSingleton<IPlatformClipboard, Platforms.Windows.Services.PlatformClipboard>();
+            services.AddSingleton<IScreenCaptureBlocker, Platforms.Windows.Services.ScreenCaptureBlocker>();
+            services.AddSingleton<ICopyDestinationDescriber, Platforms.Windows.Services.CopyDestinationDescriber>();
 #endif
 
 #pragma warning disable CS0618 // leitor legado obsoleto, usado só por trás de IProfileFileService
@@ -94,8 +100,15 @@ namespace GDSB.MAUI
             services.AddSingleton<IVaultBackupStore>(_ =>
                 new FileSystemVaultBackupStore(Path.Combine(FileSystem.AppDataDirectory, "vault-backups")));
             services.AddSingleton<IProfileFileService, ProfileFileService>();
+            services.AddSingleton<IVaultCopyService, VaultCopyService>();
+            services.AddSingleton<ExternalCopyTracker>();
 
+            services.AddSingleton(TimeProvider.System);
+            services.AddSingleton<IUiDispatcher, UiDispatcher>();
             services.AddSingleton<IClipboardService, ClipboardService>();
+            services.AddSingleton<IScreenProtectionService, ScreenProtectionService>();
+            services.AddSingleton<MasterPromptSchedule>();
+            services.AddSingleton<EditorDraftStore>();
             services.AddSingleton<IAlertService, AlertService>();
             services.AddSingleton<INavigationService, NavigationService>();
             services.AddSingleton<IIdleLockService, IdleLockService>();
@@ -103,7 +116,11 @@ namespace GDSB.MAUI
             services.AddSingleton<ILocalizationService, LocalizationService>();
             services.AddSingleton<IAppLauncherService, AppLauncherService>();
             services.AddSingleton<IVaultSessionService, VaultSessionService>();
+            // Todas as plataformas: a UnlockPage depende dele, mas só o Android publica nele.
+            services.AddSingleton<IIncomingVaultFileService, IncomingVaultFileService>();
             services.AddSingleton<VaultAccess>();
+            services.AddSingleton<VaultInteractions>();
+            services.AddSingleton<VaultLifecycle>();
         }
 
         private static void RegisterViewModels(IServiceCollection services)
@@ -111,13 +128,20 @@ namespace GDSB.MAUI
             // Transient (não Singleton): cada tela que oferece o opt-in (Unlock, CreateVault)
             // precisa da sua própria instância, com seu próprio TaskCompletionSource pendente.
             services.AddTransient<BiometricOptInCoordinator>();
+            services.AddTransient<UnlockProtections>();
+            services.AddTransient<VaultProtectionServices>();
 
             services.AddTransient<LanguageSelectorViewModel>();
             services.AddTransient<OnboardingViewModel>();
             services.AddTransient<UnlockOverlays>();
             services.AddTransient<UnlockViewModel>();
+            services.AddTransient<PasswordGeneratorViewModel>();
+            services.AddTransient<ItemEditorViewModel>();
+            services.AddTransient<VaultConflictViewModel>();
             services.AddTransient<VaultViewModel>();
             services.AddTransient<CreateVaultViewModel>();
+            services.AddTransient<VaultCopyViewModel>();
+            services.AddTransient<VaultBackups>();
             services.AddTransient<VaultSettingsViewModel>();
             services.AddTransient<BackupRecoveryViewModel>();
         }

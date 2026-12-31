@@ -54,6 +54,8 @@ namespace GDSB.MAUI.ViewModels.Resources
 
         public static string Unlock_ChooseFileButton => ResourceManager.GetString("Unlock_ChooseFileButton", resourceCulture);
 
+        public static string Unlock_OpenExistingVaultButton => ResourceManager.GetString("Unlock_OpenExistingVaultButton", resourceCulture);
+
         public static string Unlock_ChangeFileButton => ResourceManager.GetString("Unlock_ChangeFileButton", resourceCulture);
 
         public static string Unlock_MasterPasswordLabel => ResourceManager.GetString("Unlock_MasterPasswordLabel", resourceCulture);
@@ -80,6 +82,8 @@ namespace GDSB.MAUI.ViewModels.Resources
 
         public static string Common_Delete => ResourceManager.GetString("Common_Delete", resourceCulture);
 
+        public static string Common_Close => ResourceManager.GetString("Common_Close", resourceCulture);
+
         public static string Common_RequiredFieldsLegend => ResourceManager.GetString("Common_RequiredFieldsLegend", resourceCulture);
 
         public static string Vault_NameFieldLabel => ResourceManager.GetString("Vault_NameFieldLabel", resourceCulture);
@@ -94,11 +98,39 @@ namespace GDSB.MAUI.ViewModels.Resources
 
         public static string Vault_SearchPlaceholder => ResourceManager.GetString("Vault_SearchPlaceholder", resourceCulture);
 
+        public static string Vault_ClearSearchDescription => ResourceManager.GetString("Vault_ClearSearchDescription", resourceCulture);
+
+        public static string Vault_FavoriteDescription => ResourceManager.GetString("Vault_FavoriteDescription", resourceCulture);
+
+        public static string Vault_UnfavoriteDescription => ResourceManager.GetString("Vault_UnfavoriteDescription", resourceCulture);
+
+        public static string Vault_NoUserLine => ResourceManager.GetString("Vault_NoUserLine", resourceCulture);
+
+        public static string Vault_FoundInNotesBadge => ResourceManager.GetString("Vault_FoundInNotesBadge", resourceCulture);
+
+        public static string Vault_SearchResultCountOne => ResourceManager.GetString("Vault_SearchResultCountOne", resourceCulture);
+
+        public static string Vault_SearchResultCountMany => ResourceManager.GetString("Vault_SearchResultCountMany", resourceCulture);
+
         public static string Vault_FilterAllChip => ResourceManager.GetString("Vault_FilterAllChip", resourceCulture);
 
         public static string Vault_FilterFavoritesChip => ResourceManager.GetString("Vault_FilterFavoritesChip", resourceCulture);
 
         public static string Vault_EmptyEditorState => ResourceManager.GetString("Vault_EmptyEditorState", resourceCulture);
+
+        public static string Vault_EmptyVaultTitle => ResourceManager.GetString("Vault_EmptyVaultTitle", resourceCulture);
+
+        public static string Vault_EmptyVaultMessage => ResourceManager.GetString("Vault_EmptyVaultMessage", resourceCulture);
+
+        public static string Vault_EmptySearchTitle => ResourceManager.GetString("Vault_EmptySearchTitle", resourceCulture);
+
+        public static string Vault_EmptySearchMessage => ResourceManager.GetString("Vault_EmptySearchMessage", resourceCulture);
+
+        public static string Vault_EmptySearchInFavoritesMessage => ResourceManager.GetString("Vault_EmptySearchInFavoritesMessage", resourceCulture);
+
+        public static string Vault_EmptyFavoritesTitle => ResourceManager.GetString("Vault_EmptyFavoritesTitle", resourceCulture);
+
+        public static string Vault_EmptyFavoritesMessage => ResourceManager.GetString("Vault_EmptyFavoritesMessage", resourceCulture);
 
         public static string SaveAsNewFile_Title => ResourceManager.GetString("SaveAsNewFile_Title", resourceCulture);
 
@@ -126,6 +158,10 @@ namespace GDSB.MAUI.ViewModels.Resources
 
         public static string VaultSettings_DeleteOldBackupsLabel => ResourceManager.GetString("VaultSettings_DeleteOldBackupsLabel", resourceCulture);
 
+        public static string VaultSettings_DeleteOldBackupsHint => ResourceManager.GetString("VaultSettings_DeleteOldBackupsHint", resourceCulture);
+
+        public static string VaultSettings_ExternalCopiesNote => ResourceManager.GetString("VaultSettings_ExternalCopiesNote", resourceCulture);
+
         public static string VaultSettings_ChangePasswordButton => ResourceManager.GetString("VaultSettings_ChangePasswordButton", resourceCulture);
 
         public static string Protections_SectionLabel => ResourceManager.GetString("Protections_SectionLabel", resourceCulture);
@@ -150,6 +186,38 @@ namespace GDSB.MAUI.ViewModels.Resources
 
         public static string Protections_AutoLockChip15min => ResourceManager.GetString("Protections_AutoLockChip15min", resourceCulture);
 
+        public static string Protections_IdleLockHint => ResourceManager.GetString("Protections_IdleLockHint", resourceCulture);
+
+        public static string Protections_ScreenOffLabel => ResourceManager.GetString("Protections_ScreenOffLabel", resourceCulture);
+
+        public static string Protections_SessionLockLabel => ResourceManager.GetString("Protections_SessionLockLabel", resourceCulture);
+
+        public static string Protections_ScreenOffHint => ResourceManager.GetString("Protections_ScreenOffHint", resourceCulture);
+
+        public static string Protections_AlwaysOn => ResourceManager.GetString("Protections_AlwaysOn", resourceCulture);
+
+        public static string Protections_BlockCaptureLabel => ResourceManager.GetString("Protections_BlockCaptureLabel", resourceCulture);
+
+        public static string Protections_BlockCaptureHint => ResourceManager.GetString("Protections_BlockCaptureHint", resourceCulture);
+
+        public static string Protections_AndroidOnly => ResourceManager.GetString("Protections_AndroidOnly", resourceCulture);
+
+        public static string Protections_SensitiveCopyLabel => ResourceManager.GetString("Protections_SensitiveCopyLabel", resourceCulture);
+
+        public static string Protections_ClipboardHistoryLabel => ResourceManager.GetString("Protections_ClipboardHistoryLabel", resourceCulture);
+
+        public static string Protections_MasterPromptLabel => ResourceManager.GetString("Protections_MasterPromptLabel", resourceCulture);
+
+        public static string Protections_MasterPromptChipNever => ResourceManager.GetString("Protections_MasterPromptChipNever", resourceCulture);
+
+        public static string Protections_MasterPromptChip7 => ResourceManager.GetString("Protections_MasterPromptChip7", resourceCulture);
+
+        public static string Protections_MasterPromptChip15 => ResourceManager.GetString("Protections_MasterPromptChip15", resourceCulture);
+
+        public static string Protections_MasterPromptChip30 => ResourceManager.GetString("Protections_MasterPromptChip30", resourceCulture);
+
+        public static string Protections_MasterPromptChip90 => ResourceManager.GetString("Protections_MasterPromptChip90", resourceCulture);
+
         public static string Backups_SectionLabel => ResourceManager.GetString("Backups_SectionLabel", resourceCulture);
 
         public static string Backups_RetentionQuestion => ResourceManager.GetString("Backups_RetentionQuestion", resourceCulture);
@@ -169,6 +237,8 @@ namespace GDSB.MAUI.ViewModels.Resources
         public static string Backups_RetentionByCountNote => ResourceManager.GetString("Backups_RetentionByCountNote", resourceCulture);
 
         public static string Backups_RetentionByDaysNote => ResourceManager.GetString("Backups_RetentionByDaysNote", resourceCulture);
+
+        public static string Backups_Checking => ResourceManager.GetString("Backups_Checking", resourceCulture);
 
         public static string CreateVault_Title => ResourceManager.GetString("CreateVault_Title", resourceCulture);
 
@@ -210,11 +280,31 @@ namespace GDSB.MAUI.ViewModels.Resources
 
         public static string BackupRecovery_DeleteAllConfirmButton => ResourceManager.GetString("BackupRecovery_DeleteAllConfirmButton", resourceCulture);
 
+        public static string BackupRecovery_ForeignLabel => ResourceManager.GetString("BackupRecovery_ForeignLabel", resourceCulture);
+
+        public static string BackupRecovery_ReplacedLabel => ResourceManager.GetString("BackupRecovery_ReplacedLabel", resourceCulture);
+
         public static string ItemEditor_UserLabel => ResourceManager.GetString("ItemEditor_UserLabel", resourceCulture);
 
         public static string ItemEditor_PasswordLabel => ResourceManager.GetString("ItemEditor_PasswordLabel", resourceCulture);
 
+        public static string ItemEditor_NoPassword => ResourceManager.GetString("ItemEditor_NoPassword", resourceCulture);
+
         public static string ItemEditor_ObsLabel => ResourceManager.GetString("ItemEditor_ObsLabel", resourceCulture);
+
+        public static string ItemEditor_SiteLabel => ResourceManager.GetString("ItemEditor_SiteLabel", resourceCulture);
+
+        public static string ItemEditor_OpenSiteButton => ResourceManager.GetString("ItemEditor_OpenSiteButton", resourceCulture);
+
+        public static string ItemEditor_ShowLargeTitle => ResourceManager.GetString("ItemEditor_ShowLargeTitle", resourceCulture);
+
+        public static string ItemEditor_ShowLargeButton => ResourceManager.GetString("ItemEditor_ShowLargeButton", resourceCulture);
+
+        public static string ItemEditor_ShowLargeLegend => ResourceManager.GetString("ItemEditor_ShowLargeLegend", resourceCulture);
+
+        public static string ItemEditor_ShowLargeSpaceLegend => ResourceManager.GetString("ItemEditor_ShowLargeSpaceLegend", resourceCulture);
+
+        public static string ItemEditor_ReadingHint => ResourceManager.GetString("ItemEditor_ReadingHint", resourceCulture);
 
         public static string ItemEditor_EditButton => ResourceManager.GetString("ItemEditor_EditButton", resourceCulture);
 
@@ -229,6 +319,78 @@ namespace GDSB.MAUI.ViewModels.Resources
         public static string ItemEditor_FavoriteCheckboxLabel => ResourceManager.GetString("ItemEditor_FavoriteCheckboxLabel", resourceCulture);
 
         public static string ItemEditor_SaveButton => ResourceManager.GetString("ItemEditor_SaveButton", resourceCulture);
+
+        public static string ItemEditor_SaveAndCopyButton => ResourceManager.GetString("ItemEditor_SaveAndCopyButton", resourceCulture);
+
+        public static string ItemEditor_GenerateButton => ResourceManager.GetString("ItemEditor_GenerateButton", resourceCulture);
+
+        public static string ItemEditor_ShowPassword => ResourceManager.GetString("ItemEditor_ShowPassword", resourceCulture);
+
+        public static string ItemEditor_HidePassword => ResourceManager.GetString("ItemEditor_HidePassword", resourceCulture);
+
+        public static string Generator_Title => ResourceManager.GetString("Generator_Title", resourceCulture);
+
+        public static string Generator_RegenerateButton => ResourceManager.GetString("Generator_RegenerateButton", resourceCulture);
+
+        public static string Generator_LengthLabel => ResourceManager.GetString("Generator_LengthLabel", resourceCulture);
+
+        public static string Generator_DecreaseLength => ResourceManager.GetString("Generator_DecreaseLength", resourceCulture);
+
+        public static string Generator_IncreaseLength => ResourceManager.GetString("Generator_IncreaseLength", resourceCulture);
+
+        public static string Generator_LettersChip => ResourceManager.GetString("Generator_LettersChip", resourceCulture);
+
+        public static string Generator_DigitsChip => ResourceManager.GetString("Generator_DigitsChip", resourceCulture);
+
+        public static string Generator_SymbolsChip => ResourceManager.GetString("Generator_SymbolsChip", resourceCulture);
+
+        public static string Generator_AvoidLookalikesChip => ResourceManager.GetString("Generator_AvoidLookalikesChip", resourceCulture);
+
+        public static string Generator_LowercaseOnlyChip => ResourceManager.GetString("Generator_LowercaseOnlyChip", resourceCulture);
+
+        public static string Generator_BankShortcut => ResourceManager.GetString("Generator_BankShortcut", resourceCulture);
+
+        public static string Generator_BankNote => ResourceManager.GetString("Generator_BankNote", resourceCulture);
+
+        public static string Generator_UseButton => ResourceManager.GetString("Generator_UseButton", resourceCulture);
+
+        public static string Generator_UseHint => ResourceManager.GetString("Generator_UseHint", resourceCulture);
+
+        public static string Generator_UndoButton => ResourceManager.GetString("Generator_UndoButton", resourceCulture);
+
+        public static string Strength_WeakShortPredictable => ResourceManager.GetString("Strength_WeakShortPredictable", resourceCulture);
+
+        public static string Strength_WeakShort => ResourceManager.GetString("Strength_WeakShort", resourceCulture);
+
+        public static string Strength_WeakPredictable => ResourceManager.GetString("Strength_WeakPredictable", resourceCulture);
+
+        public static string Strength_WeakSimple => ResourceManager.GetString("Strength_WeakSimple", resourceCulture);
+
+        public static string Strength_FairLonger => ResourceManager.GetString("Strength_FairLonger", resourceCulture);
+
+        public static string Strength_FairVaried => ResourceManager.GetString("Strength_FairVaried", resourceCulture);
+
+        public static string Strength_StrongLongVaried => ResourceManager.GetString("Strength_StrongLongVaried", resourceCulture);
+
+        public static string Strength_StrongLong => ResourceManager.GetString("Strength_StrongLong", resourceCulture);
+
+        public static string UnsavedChanges_Title => ResourceManager.GetString("UnsavedChanges_Title", resourceCulture);
+
+        public static string UnsavedChanges_Message => ResourceManager.GetString("UnsavedChanges_Message", resourceCulture);
+
+        public static string UnsavedChanges_SaveButton => ResourceManager.GetString("UnsavedChanges_SaveButton", resourceCulture);
+
+        public static string UnsavedChanges_KeepButton => ResourceManager.GetString("UnsavedChanges_KeepButton", resourceCulture);
+
+        public static string UnsavedChanges_DiscardButton => ResourceManager.GetString("UnsavedChanges_DiscardButton", resourceCulture);
+
+        public static string WeakMaster_Title => ResourceManager.GetString("WeakMaster_Title", resourceCulture);
+
+        public static string WeakMaster_Message => ResourceManager.GetString("WeakMaster_Message", resourceCulture);
+
+        public static string WeakMaster_UseAnywayButton => ResourceManager.GetString("WeakMaster_UseAnywayButton", resourceCulture);
+
+        public static string WeakMaster_ChooseAnotherButton => ResourceManager.GetString("WeakMaster_ChooseAnotherButton", resourceCulture);
 
         public static string Onboarding_Slide1SampleFileName => ResourceManager.GetString("Onboarding_Slide1SampleFileName", resourceCulture);
 
@@ -248,6 +410,12 @@ namespace GDSB.MAUI.ViewModels.Resources
 
         public static string BiometricOptIn_DeclineButton => ResourceManager.GetString("BiometricOptIn_DeclineButton", resourceCulture);
 
+        public static string BiometricOptIn_IntervalTitle => ResourceManager.GetString("BiometricOptIn_IntervalTitle", resourceCulture);
+
+        public static string BiometricOptIn_IntervalBody => ResourceManager.GetString("BiometricOptIn_IntervalBody", resourceCulture);
+
+        public static string BiometricOptIn_IntervalConfirmButton => ResourceManager.GetString("BiometricOptIn_IntervalConfirmButton", resourceCulture);
+
         public static string HelpSheet_DismissButton => ResourceManager.GetString("HelpSheet_DismissButton", resourceCulture);
 
         public static string HelpVisual_SaveAsNewFileShortButton => ResourceManager.GetString("HelpVisual_SaveAsNewFileShortButton", resourceCulture);
@@ -257,6 +425,8 @@ namespace GDSB.MAUI.ViewModels.Resources
         public static string HelpVisual_SampleItemName => ResourceManager.GetString("HelpVisual_SampleItemName", resourceCulture);
 
         public static string HelpVisual_SampleItemUrl => ResourceManager.GetString("HelpVisual_SampleItemUrl", resourceCulture);
+
+        public static string HelpVisual_SampleItemUser => ResourceManager.GetString("HelpVisual_SampleItemUser", resourceCulture);
 
         public static string HelpVisual_SampleItemInitial => ResourceManager.GetString("HelpVisual_SampleItemInitial", resourceCulture);
 
@@ -280,9 +450,53 @@ namespace GDSB.MAUI.ViewModels.Resources
 
         public static string Unlock_BackupFileAlertMessage => ResourceManager.GetString("Unlock_BackupFileAlertMessage", resourceCulture);
 
+        public static string Unlock_FileNotAVaultMessage => ResourceManager.GetString("Unlock_FileNotAVaultMessage", resourceCulture);
+
+        public static string Unlock_FileTruncatedMessage => ResourceManager.GetString("Unlock_FileTruncatedMessage", resourceCulture);
+
+        public static string Unlock_FileEmptyMessage => ResourceManager.GetString("Unlock_FileEmptyMessage", resourceCulture);
+
+        public static string Unlock_FileNewerVersionMessage => ResourceManager.GetString("Unlock_FileNewerVersionMessage", resourceCulture);
+
+        public static string Unlock_FileReadErrorMessage => ResourceManager.GetString("Unlock_FileReadErrorMessage", resourceCulture);
+
+        public static string Unlock_BiometricOpenFailedMessage => ResourceManager.GetString("Unlock_BiometricOpenFailedMessage", resourceCulture);
+
+        public static string Unlock_MigrationFailedMessage => ResourceManager.GetString("Unlock_MigrationFailedMessage", resourceCulture);
+
+        public static string Unlock_ReadOnlyFileTitle => ResourceManager.GetString("Unlock_ReadOnlyFileTitle", resourceCulture);
+
+        public static string Unlock_ReadOnlyFileMessage => ResourceManager.GetString("Unlock_ReadOnlyFileMessage", resourceCulture);
+
+        public static string Unlock_IncomingWhileOpenTitle => ResourceManager.GetString("Unlock_IncomingWhileOpenTitle", resourceCulture);
+
+        public static string Unlock_IncomingWhileOpenMessage => ResourceManager.GetString("Unlock_IncomingWhileOpenMessage", resourceCulture);
+
         public static string Unlock_ButtonIdleText => ResourceManager.GetString("Unlock_ButtonIdleText", resourceCulture);
 
         public static string Unlock_ButtonBusyText => ResourceManager.GetString("Unlock_ButtonBusyText", resourceCulture);
+
+        public static string Unlock_LockedAfterIdleMessage => ResourceManager.GetString("Unlock_LockedAfterIdleMessage", resourceCulture);
+
+        public static string Unlock_MasterPromptDueMessage => ResourceManager.GetString("Unlock_MasterPromptDueMessage", resourceCulture);
+
+        public static string Unlock_BiometricInvalidatedMessage => ResourceManager.GetString("Unlock_BiometricInvalidatedMessage", resourceCulture);
+
+        public static string Unlock_LockedByScreenOffMessage => ResourceManager.GetString("Unlock_LockedByScreenOffMessage", resourceCulture);
+
+        public static string Unlock_LockedBySessionLockMessage => ResourceManager.GetString("Unlock_LockedBySessionLockMessage", resourceCulture);
+
+        public static string Unlock_PendingDraftMessage => ResourceManager.GetString("Unlock_PendingDraftMessage", resourceCulture);
+
+        public static string Unlock_SaveAsInterruptedMessage => ResourceManager.GetString("Unlock_SaveAsInterruptedMessage", resourceCulture);
+
+        public static string Unlock_CloseWithDraftTitle => ResourceManager.GetString("Unlock_CloseWithDraftTitle", resourceCulture);
+
+        public static string Unlock_CloseWithDraftMessage => ResourceManager.GetString("Unlock_CloseWithDraftMessage", resourceCulture);
+
+        public static string Unlock_CloseWithDraftDiscard => ResourceManager.GetString("Unlock_CloseWithDraftDiscard", resourceCulture);
+
+        public static string Unlock_CloseWithDraftKeep => ResourceManager.GetString("Unlock_CloseWithDraftKeep", resourceCulture);
 
         public static string Common_Ok => ResourceManager.GetString("Common_Ok", resourceCulture);
 
@@ -296,13 +510,15 @@ namespace GDSB.MAUI.ViewModels.Resources
 
         public static string Vault_SaveToLocationErrorMessage => ResourceManager.GetString("Vault_SaveToLocationErrorMessage", resourceCulture);
 
-        public static string Vault_ConfirmDeleteMessage => ResourceManager.GetString("Vault_ConfirmDeleteMessage", resourceCulture);
-
         public static string Vault_NewItemTitle => ResourceManager.GetString("Vault_NewItemTitle", resourceCulture);
 
         public static string Vault_UserCopiedToast => ResourceManager.GetString("Vault_UserCopiedToast", resourceCulture);
 
         public static string Vault_PasswordCopiedToast => ResourceManager.GetString("Vault_PasswordCopiedToast", resourceCulture);
+
+        public static string Vault_CopyFailedToast => ResourceManager.GetString("Vault_CopyFailedToast", resourceCulture);
+
+        public static string Vault_CopiedClearSuffix => ResourceManager.GetString("Vault_CopiedClearSuffix", resourceCulture);
 
         public static string Vault_NameValidationMessage => ResourceManager.GetString("Vault_NameValidationMessage", resourceCulture);
 
@@ -316,6 +532,44 @@ namespace GDSB.MAUI.ViewModels.Resources
 
         public static string VaultSettings_MinNewPasswordLengthMessage => ResourceManager.GetString("VaultSettings_MinNewPasswordLengthMessage", resourceCulture);
 
+        public static string VaultSettings_PasswordChangedFollowUpFailedMessage => ResourceManager.GetString("VaultSettings_PasswordChangedFollowUpFailedMessage", resourceCulture);
+
+        public static string VaultSettings_OldBackupsKeptMessage => ResourceManager.GetString("VaultSettings_OldBackupsKeptMessage", resourceCulture);
+
+        public static string VaultSettings_SomeBackupsKeptOne => ResourceManager.GetString("VaultSettings_SomeBackupsKeptOne", resourceCulture);
+
+        public static string VaultSettings_SomeBackupsKeptMany => ResourceManager.GetString("VaultSettings_SomeBackupsKeptMany", resourceCulture);
+
+        public static string VaultSettings_BackupsNotChecked => ResourceManager.GetString("VaultSettings_BackupsNotChecked", resourceCulture);
+
+        public static string VaultSettings_BiometricLabel => ResourceManager.GetString("VaultSettings_BiometricLabel", resourceCulture);
+
+        public static string VaultSettings_BiometricUnavailableText => ResourceManager.GetString("VaultSettings_BiometricUnavailableText", resourceCulture);
+
+        public static string VaultSettings_BiometricNotPersistentText => ResourceManager.GetString("VaultSettings_BiometricNotPersistentText", resourceCulture);
+
+        public static string VaultSettings_BiometricOtherVaultText => ResourceManager.GetString("VaultSettings_BiometricOtherVaultText", resourceCulture);
+
+        public static string VaultSettings_BiometricOnText => ResourceManager.GetString("VaultSettings_BiometricOnText", resourceCulture);
+
+        public static string VaultSettings_BiometricPromptNextUnlockText => ResourceManager.GetString("VaultSettings_BiometricPromptNextUnlockText", resourceCulture);
+
+        public static string VaultSettings_BiometricPromptInOneDayText => ResourceManager.GetString("VaultSettings_BiometricPromptInOneDayText", resourceCulture);
+
+        public static string VaultSettings_BiometricPromptInDaysText => ResourceManager.GetString("VaultSettings_BiometricPromptInDaysText", resourceCulture);
+
+        public static string VaultSettings_BiometricNewFingerprintHint => ResourceManager.GetString("VaultSettings_BiometricNewFingerprintHint", resourceCulture);
+
+        public static string VaultSettings_BiometricTurnOffFailedMessage => ResourceManager.GetString("VaultSettings_BiometricTurnOffFailedMessage", resourceCulture);
+
+        public static string VaultSettings_BiometricNewFingerprintWindowsHint => ResourceManager.GetString("VaultSettings_BiometricNewFingerprintWindowsHint", resourceCulture);
+
+        public static string VaultSettings_BiometricPasswordLabel => ResourceManager.GetString("VaultSettings_BiometricPasswordLabel", resourceCulture);
+
+        public static string VaultSettings_BiometricConfirmButton => ResourceManager.GetString("VaultSettings_BiometricConfirmButton", resourceCulture);
+
+        public static string Vault_DraftRecoveredMessage => ResourceManager.GetString("Vault_DraftRecoveredMessage", resourceCulture);
+
         public static string CreateVault_MinPasswordLengthMessage => ResourceManager.GetString("CreateVault_MinPasswordLengthMessage", resourceCulture);
 
         public static string CreateVault_SaveErrorMessage => ResourceManager.GetString("CreateVault_SaveErrorMessage", resourceCulture);
@@ -327,6 +581,8 @@ namespace GDSB.MAUI.ViewModels.Resources
         public static string CreateVault_DefaultVaultName => ResourceManager.GetString("CreateVault_DefaultVaultName", resourceCulture);
 
         public static string BackupRecovery_EmptyPasswordMessage => ResourceManager.GetString("BackupRecovery_EmptyPasswordMessage", resourceCulture);
+
+        public static string BackupRecovery_GenericErrorMessage => ResourceManager.GetString("BackupRecovery_GenericErrorMessage", resourceCulture);
 
         public static string BiometricOptIn_UnavailableMessage => ResourceManager.GetString("BiometricOptIn_UnavailableMessage", resourceCulture);
 
@@ -394,11 +650,21 @@ namespace GDSB.MAUI.ViewModels.Resources
 
         public static string Help_VaultProtections_VisualCaption => ResourceManager.GetString("Help_VaultProtections_VisualCaption", resourceCulture);
 
+        public static string Help_VaultProtections_Heading3 => ResourceManager.GetString("Help_VaultProtections_Heading3", resourceCulture);
+
+        public static string Help_VaultProtections_Text3 => ResourceManager.GetString("Help_VaultProtections_Text3", resourceCulture);
+
+        public static string Help_VaultProtections_Heading4 => ResourceManager.GetString("Help_VaultProtections_Heading4", resourceCulture);
+
+        public static string Help_VaultProtections_Text4 => ResourceManager.GetString("Help_VaultProtections_Text4", resourceCulture);
+
         public static string Help_VaultBackups_Title => ResourceManager.GetString("Help_VaultBackups_Title", resourceCulture);
 
         public static string Help_VaultBackups_Text1 => ResourceManager.GetString("Help_VaultBackups_Text1", resourceCulture);
 
         public static string Help_VaultBackups_Text2 => ResourceManager.GetString("Help_VaultBackups_Text2", resourceCulture);
+
+        public static string Help_VaultBackups_Text3 => ResourceManager.GetString("Help_VaultBackups_Text3", resourceCulture);
 
         public static string Help_VaultBackups_VisualCaption => ResourceManager.GetString("Help_VaultBackups_VisualCaption", resourceCulture);
 
@@ -433,6 +699,8 @@ namespace GDSB.MAUI.ViewModels.Resources
         public static string Help_SecretFavorite_Text1 => ResourceManager.GetString("Help_SecretFavorite_Text1", resourceCulture);
 
         public static string Help_SecretFavorite_Text2 => ResourceManager.GetString("Help_SecretFavorite_Text2", resourceCulture);
+
+        public static string Help_SecretFavorite_Text3 => ResourceManager.GetString("Help_SecretFavorite_Text3", resourceCulture);
 
         public static string Help_SecretFavorite_VisualCaption => ResourceManager.GetString("Help_SecretFavorite_VisualCaption", resourceCulture);
 
@@ -477,5 +745,267 @@ namespace GDSB.MAUI.ViewModels.Resources
         public static string Onboarding_AdvanceButtonNext => ResourceManager.GetString("Onboarding_AdvanceButtonNext", resourceCulture);
 
         public static string Onboarding_AdvanceButtonFinish => ResourceManager.GetString("Onboarding_AdvanceButtonFinish", resourceCulture);
+
+        public static string VaultSettings_BiometricReadOnlyText => ResourceManager.GetString("VaultSettings_BiometricReadOnlyText", resourceCulture);
+
+        public static string Copy_SectionTitle => ResourceManager.GetString("Copy_SectionTitle", resourceCulture);
+
+        public static string Copy_SaveButton => ResourceManager.GetString("Copy_SaveButton", resourceCulture);
+
+        public static string Copy_SaveHint => ResourceManager.GetString("Copy_SaveHint", resourceCulture);
+
+        public static string Copy_TestButton => ResourceManager.GetString("Copy_TestButton", resourceCulture);
+
+        public static string Copy_None => ResourceManager.GetString("Copy_None", resourceCulture);
+
+        public static string Copy_WhenFormat => ResourceManager.GetString("Copy_WhenFormat", resourceCulture);
+
+        public static string Copy_WhereFormat => ResourceManager.GetString("Copy_WhereFormat", resourceCulture);
+
+        public static string Copy_Checked => ResourceManager.GetString("Copy_Checked", resourceCulture);
+
+        public static string Copy_CloudNote => ResourceManager.GetString("Copy_CloudNote", resourceCulture);
+
+        public static string Copy_OnThisDevice => ResourceManager.GetString("Copy_OnThisDevice", resourceCulture);
+
+        public static string Copy_UnknownPlaceNote => ResourceManager.GetString("Copy_UnknownPlaceNote", resourceCulture);
+
+        public static string Copy_OldPasswordNote => ResourceManager.GetString("Copy_OldPasswordNote", resourceCulture);
+
+        public static string Copy_LostTitle => ResourceManager.GetString("Copy_LostTitle", resourceCulture);
+
+        public static string Copy_LostHint => ResourceManager.GetString("Copy_LostHint", resourceCulture);
+
+        public static string Copy_OutdatedOne => ResourceManager.GetString("Copy_OutdatedOne", resourceCulture);
+
+        public static string Copy_OutdatedFormat => ResourceManager.GetString("Copy_OutdatedFormat", resourceCulture);
+
+        public static string Copy_PendingOne => ResourceManager.GetString("Copy_PendingOne", resourceCulture);
+
+        public static string Copy_PendingFormat => ResourceManager.GetString("Copy_PendingFormat", resourceCulture);
+
+        public static string Copy_PendingHint => ResourceManager.GetString("Copy_PendingHint", resourceCulture);
+
+        public static string Copy_PendingHintOne => ResourceManager.GetString("Copy_PendingHintOne", resourceCulture);
+
+        public static string Copy_Progress => ResourceManager.GetString("Copy_Progress", resourceCulture);
+
+        public static string Copy_DoneTitle => ResourceManager.GetString("Copy_DoneTitle", resourceCulture);
+
+        public static string Copy_AlreadyUpToDate => ResourceManager.GetString("Copy_AlreadyUpToDate", resourceCulture);
+
+        public static string Copy_SameAsSource => ResourceManager.GetString("Copy_SameAsSource", resourceCulture);
+
+        public static string Copy_MayBeTheVaultItself => ResourceManager.GetString("Copy_MayBeTheVaultItself", resourceCulture);
+
+        public static string Copy_SourceFailed => ResourceManager.GetString("Copy_SourceFailed", resourceCulture);
+
+        public static string Copy_SourceChanged => ResourceManager.GetString("Copy_SourceChanged", resourceCulture);
+
+        public static string Copy_DestinationUnreadable => ResourceManager.GetString("Copy_DestinationUnreadable", resourceCulture);
+
+        public static string Copy_BackupFailed => ResourceManager.GetString("Copy_BackupFailed", resourceCulture);
+
+        public static string Copy_WriteFailed => ResourceManager.GetString("Copy_WriteFailed", resourceCulture);
+
+        public static string Copy_VerificationFailed => ResourceManager.GetString("Copy_VerificationFailed", resourceCulture);
+
+        public static string Copy_DestinationIncomplete => ResourceManager.GetString("Copy_DestinationIncomplete", resourceCulture);
+
+        public static string Copy_TestHint => ResourceManager.GetString("Copy_TestHint", resourceCulture);
+
+        public static string Copy_TestPrompt => ResourceManager.GetString("Copy_TestPrompt", resourceCulture);
+
+        public static string Copy_TestRunButton => ResourceManager.GetString("Copy_TestRunButton", resourceCulture);
+
+        public static string Copy_TestOpenedFormat => ResourceManager.GetString("Copy_TestOpenedFormat", resourceCulture);
+
+        public static string Copy_TestOpenedOneFormat => ResourceManager.GetString("Copy_TestOpenedOneFormat", resourceCulture);
+
+        public static string Copy_TestFewerItemsFormat => ResourceManager.GetString("Copy_TestFewerItemsFormat", resourceCulture);
+
+        public static string Copy_TestFewerItemsOneFormat => ResourceManager.GetString("Copy_TestFewerItemsOneFormat", resourceCulture);
+
+        public static string Copy_TestWrongPassword => ResourceManager.GetString("Copy_TestWrongPassword", resourceCulture);
+
+        public static string Copy_TestUnreadable => ResourceManager.GetString("Copy_TestUnreadable", resourceCulture);
+
+        public static string Copy_TestIsTheVault => ResourceManager.GetString("Copy_TestIsTheVault", resourceCulture);
+
+        public static string Copy_TestMayBeTheVault => ResourceManager.GetString("Copy_TestMayBeTheVault", resourceCulture);
+
+        public static string Conflict_Title => ResourceManager.GetString("Conflict_Title", resourceCulture);
+
+        public static string Conflict_SavedUnknownTime => ResourceManager.GetString("Conflict_SavedUnknownTime", resourceCulture);
+
+        public static string Conflict_SavedJustNow => ResourceManager.GetString("Conflict_SavedJustNow", resourceCulture);
+
+        public static string Conflict_SavedMinuteAgo => ResourceManager.GetString("Conflict_SavedMinuteAgo", resourceCulture);
+
+        public static string Conflict_SavedMinutesAgo => ResourceManager.GetString("Conflict_SavedMinutesAgo", resourceCulture);
+
+        public static string Conflict_SavedHourAgo => ResourceManager.GetString("Conflict_SavedHourAgo", resourceCulture);
+
+        public static string Conflict_SavedHoursAgo => ResourceManager.GetString("Conflict_SavedHoursAgo", resourceCulture);
+
+        public static string Conflict_SavedDayAgo => ResourceManager.GetString("Conflict_SavedDayAgo", resourceCulture);
+
+        public static string Conflict_SavedDaysAgo => ResourceManager.GetString("Conflict_SavedDaysAgo", resourceCulture);
+
+        public static string Conflict_PendingOne => ResourceManager.GetString("Conflict_PendingOne", resourceCulture);
+
+        public static string Conflict_PendingMany => ResourceManager.GetString("Conflict_PendingMany", resourceCulture);
+
+        public static string Conflict_ChangePassword => ResourceManager.GetString("Conflict_ChangePassword", resourceCulture);
+
+        public static string Conflict_ChangeUser => ResourceManager.GetString("Conflict_ChangeUser", resourceCulture);
+
+        public static string Conflict_ChangeName => ResourceManager.GetString("Conflict_ChangeName", resourceCulture);
+
+        public static string Conflict_ChangeUrl => ResourceManager.GetString("Conflict_ChangeUrl", resourceCulture);
+
+        public static string Conflict_ChangeNotes => ResourceManager.GetString("Conflict_ChangeNotes", resourceCulture);
+
+        public static string Conflict_ChangeFavorite => ResourceManager.GetString("Conflict_ChangeFavorite", resourceCulture);
+
+        public static string Conflict_ChangeNewItem => ResourceManager.GetString("Conflict_ChangeNewItem", resourceCulture);
+
+        public static string Conflict_UnnamedItem => ResourceManager.GetString("Conflict_UnnamedItem", resourceCulture);
+
+        public static string Conflict_MergeButton => ResourceManager.GetString("Conflict_MergeButton", resourceCulture);
+
+        public static string Conflict_MergeSubtitleOne => ResourceManager.GetString("Conflict_MergeSubtitleOne", resourceCulture);
+
+        public static string Conflict_MergeSubtitleMany => ResourceManager.GetString("Conflict_MergeSubtitleMany", resourceCulture);
+
+        public static string Conflict_SaveElsewhereButton => ResourceManager.GetString("Conflict_SaveElsewhereButton", resourceCulture);
+
+        public static string Conflict_SaveElsewhereSubtitle => ResourceManager.GetString("Conflict_SaveElsewhereSubtitle", resourceCulture);
+
+        public static string Conflict_DiscardButtonOne => ResourceManager.GetString("Conflict_DiscardButtonOne", resourceCulture);
+
+        public static string Conflict_DiscardButtonMany => ResourceManager.GetString("Conflict_DiscardButtonMany", resourceCulture);
+
+        public static string Conflict_DiscardHint => ResourceManager.GetString("Conflict_DiscardHint", resourceCulture);
+
+        public static string Conflict_Footer => ResourceManager.GetString("Conflict_Footer", resourceCulture);
+
+        public static string Conflict_DiscardConfirmTitle => ResourceManager.GetString("Conflict_DiscardConfirmTitle", resourceCulture);
+
+        public static string Conflict_DiscardConfirmOne => ResourceManager.GetString("Conflict_DiscardConfirmOne", resourceCulture);
+
+        public static string Conflict_DiscardConfirmMany => ResourceManager.GetString("Conflict_DiscardConfirmMany", resourceCulture);
+
+        public static string Conflict_DiscardUnopenableOne => ResourceManager.GetString("Conflict_DiscardUnopenableOne", resourceCulture);
+
+        public static string Conflict_DiscardUnopenableMany => ResourceManager.GetString("Conflict_DiscardUnopenableMany", resourceCulture);
+
+        public static string Conflict_DiscardConfirmAccept => ResourceManager.GetString("Conflict_DiscardConfirmAccept", resourceCulture);
+
+        public static string Conflict_DiscardConfirmStay => ResourceManager.GetString("Conflict_DiscardConfirmStay", resourceCulture);
+
+        public static string Conflict_LeaveIncompleteTitle => ResourceManager.GetString("Conflict_LeaveIncompleteTitle", resourceCulture);
+
+        public static string Conflict_LeaveIncompleteMessage => ResourceManager.GetString("Conflict_LeaveIncompleteMessage", resourceCulture);
+
+        public static string Conflict_LeaveIncompleteAccept => ResourceManager.GetString("Conflict_LeaveIncompleteAccept", resourceCulture);
+
+        public static string Conflict_LeaveIncompleteStay => ResourceManager.GetString("Conflict_LeaveIncompleteStay", resourceCulture);
+
+        public static string Conflict_MergeUnavailableText => ResourceManager.GetString("Conflict_MergeUnavailableText", resourceCulture);
+
+        public static string Conflict_ReadFailedMessage => ResourceManager.GetString("Conflict_ReadFailedMessage", resourceCulture);
+
+        public static string Conflict_StillChangingMessage => ResourceManager.GetString("Conflict_StillChangingMessage", resourceCulture);
+
+        public static string Conflict_WriteInterruptedMessage => ResourceManager.GetString("Conflict_WriteInterruptedMessage", resourceCulture);
+
+        public static string Conflict_WriteUncertainMessage => ResourceManager.GetString("Conflict_WriteUncertainMessage", resourceCulture);
+
+        public static string Conflict_SameFileMessage => ResourceManager.GetString("Conflict_SameFileMessage", resourceCulture);
+
+        public static string Conflict_ThisDeviceSuffix => ResourceManager.GetString("Conflict_ThisDeviceSuffix", resourceCulture);
+
+        public static string Conflict_MergedToast => ResourceManager.GetString("Conflict_MergedToast", resourceCulture);
+
+        public static string Conflict_MergedKeptToast => ResourceManager.GetString("Conflict_MergedKeptToast", resourceCulture);
+
+        public static string Conflict_SavedElsewhereToast => ResourceManager.GetString("Conflict_SavedElsewhereToast", resourceCulture);
+
+        public static string Conflict_DiscardedKeptToast => ResourceManager.GetString("Conflict_DiscardedKeptToast", resourceCulture);
+
+        public static string Conflict_NotesTitle => ResourceManager.GetString("Conflict_NotesTitle", resourceCulture);
+
+        public static string Conflict_NoteEditedOnBothSides => ResourceManager.GetString("Conflict_NoteEditedOnBothSides", resourceCulture);
+
+        public static string Conflict_NoteEditedItemNotFound => ResourceManager.GetString("Conflict_NoteEditedItemNotFound", resourceCulture);
+
+        public static string Conflict_NoteEditedUnsure => ResourceManager.GetString("Conflict_NoteEditedUnsure", resourceCulture);
+
+        public static string Conflict_NoteEditedButTrashed => ResourceManager.GetString("Conflict_NoteEditedButTrashed", resourceCulture);
+
+        public static string Conflict_NoteRemovalChangedOutside => ResourceManager.GetString("Conflict_NoteRemovalChangedOutside", resourceCulture);
+
+        public static string Conflict_NoteRemovalNotFound => ResourceManager.GetString("Conflict_NoteRemovalNotFound", resourceCulture);
+
+        public static string Conflict_NoteRemovalUnsure => ResourceManager.GetString("Conflict_NoteRemovalUnsure", resourceCulture);
+
+        public static string Conflict_NoteFavoriteNotApplied => ResourceManager.GetString("Conflict_NoteFavoriteNotApplied", resourceCulture);
+
+        public static string Conflict_ReloadedToast => ResourceManager.GetString("Conflict_ReloadedToast", resourceCulture);
+
+        public static string Conflict_ReloadedKeptToast => ResourceManager.GetString("Conflict_ReloadedKeptToast", resourceCulture);
+
+        public static string Conflict_FavoriteNotSavedToast => ResourceManager.GetString("Conflict_FavoriteNotSavedToast", resourceCulture);
+
+        public static string Conflict_FavoriteNotSavedKeptToast => ResourceManager.GetString("Conflict_FavoriteNotSavedKeptToast", resourceCulture);
+
+        public static string Conflict_SettingsReloadedMessage => ResourceManager.GetString("Conflict_SettingsReloadedMessage", resourceCulture);
+
+        public static string Conflict_SettingsUnopenableMessage => ResourceManager.GetString("Conflict_SettingsUnopenableMessage", resourceCulture);
+
+        public static string Conflict_SettingsUnreadableMessage => ResourceManager.GetString("Conflict_SettingsUnreadableMessage", resourceCulture);
+
+        public static string Help_VaultName_Heading1 => ResourceManager.GetString("Help_VaultName_Heading1", resourceCulture);
+
+        public static string Help_VaultName_Text3 => ResourceManager.GetString("Help_VaultName_Text3", resourceCulture);
+
+        public static string Trash_MovedNotice => ResourceManager.GetString("Trash_MovedNotice", resourceCulture);
+
+        public static string Trash_UndoButton => ResourceManager.GetString("Trash_UndoButton", resourceCulture);
+
+        public static string Trash_ChipFormat => ResourceManager.GetString("Trash_ChipFormat", resourceCulture);
+
+        public static string Trash_Explanation => ResourceManager.GetString("Trash_Explanation", resourceCulture);
+
+        public static string Trash_DaysLeftMany => ResourceManager.GetString("Trash_DaysLeftMany", resourceCulture);
+
+        public static string Trash_DaysLeftOne => ResourceManager.GetString("Trash_DaysLeftOne", resourceCulture);
+
+        public static string Trash_DueOnNextSave => ResourceManager.GetString("Trash_DueOnNextSave", resourceCulture);
+
+        public static string Trash_RestoreButton => ResourceManager.GetString("Trash_RestoreButton", resourceCulture);
+
+        public static string Trash_MoreOptions => ResourceManager.GetString("Trash_MoreOptions", resourceCulture);
+
+        public static string Trash_DeleteForeverButton => ResourceManager.GetString("Trash_DeleteForeverButton", resourceCulture);
+
+        public static string Trash_DeleteForeverTitle => ResourceManager.GetString("Trash_DeleteForeverTitle", resourceCulture);
+
+        public static string Trash_DeleteForeverMessage => ResourceManager.GetString("Trash_DeleteForeverMessage", resourceCulture);
+
+        public static string Trash_EmptyButton => ResourceManager.GetString("Trash_EmptyButton", resourceCulture);
+
+        public static string Trash_EmptyTitle => ResourceManager.GetString("Trash_EmptyTitle", resourceCulture);
+
+        public static string Trash_EmptyMessageOne => ResourceManager.GetString("Trash_EmptyMessageOne", resourceCulture);
+
+        public static string Trash_EmptyMessageMany => ResourceManager.GetString("Trash_EmptyMessageMany", resourceCulture);
+
+        public static string Trash_ChangeMoved => ResourceManager.GetString("Trash_ChangeMoved", resourceCulture);
+
+        public static string Trash_ChangeRestored => ResourceManager.GetString("Trash_ChangeRestored", resourceCulture);
+
+        public static string Trash_ChangeDeletedForever => ResourceManager.GetString("Trash_ChangeDeletedForever", resourceCulture);
     }
 }

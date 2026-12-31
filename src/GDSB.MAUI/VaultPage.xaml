@@ -3,7 +3,6 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:views="clr-namespace:GDSB.MAUI.Views"
              xmlns:behaviors="clr-namespace:GDSB.MAUI.Behaviors"
-             xmlns:controls="clr-namespace:GDSB.MAUI.Controls"
              xmlns:loc="clr-namespace:GDSB.MAUI.Localization"
              xmlns:vm="clr-namespace:GDSB.MAUI.ViewModels;assembly=GDSB.MAUI.ViewModels"
              x:Class="GDSB.MAUI.VaultPage"
@@ -35,91 +34,141 @@
       Sobrescreve o botão de voltar padrão do Shell (a seta no canto superior esquerdo): o pop
       relativo padrão ("..") não é confiável aqui - depois de criar/abrir um cofre com
       NavigateToRootAsync (que reseta a pilha até o Unlock), a seta do Shell ainda conseguia cair
-      de volta numa tela intermediária já concluída (ex.: criar cofre). Forçar sempre GoHomeAsync
-      (volta pro Unlock do zero) cobre tanto a seta quanto o botão físico/gesto de voltar do
-      Android, então os dois se comportam igual.
+      de volta numa tela intermediária já concluída (ex.: criar cofre). O GoBackCommand sai da
+      edição ou fecha o painel primeiro (perguntando se há algo não salvo) e, sem nada aberto,
+      volta pro Unlock do zero. No Android isto cobre só a seta: o botão e o gesto de voltar do
+      aparelho não consultam o BackButtonBehavior e chegam por OnBackButtonPressed, no code-behind.
     -->
     <Shell.BackButtonBehavior>
-        <BackButtonBehavior x:DataType="vm:VaultViewModel" Command="{Binding GoHomeCommand}" />
+        <BackButtonBehavior x:DataType="vm:VaultViewModel" Command="{Binding GoBackCommand}" />
     </Shell.BackButtonBehavior>
 
     <ContentPage.Resources>
+        <!--
+          Card e linha abrem o item por uma camada de toque IRMÃ do conteúdo, e não por um gesto no
+          contêiner: como ancestral, o gesto também receberia o toque da estrela e dos botões de
+          copiar. O conteúdo por cima é InputTransparent (sem cascata onde há botão), então o que
+          não é botão cai na camada de baixo.
+          O bloco de textos tem gesto próprio: no Windows, InputTransparent dentro de um contêiner
+          sem cascata não deixa o clique passar, e o nome do item ficava sem resposta.
+        -->
         <DataTemplate x:Key="SecretBoxCardTemplate" x:DataType="vm:SecretBoxItemViewModel">
-            <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,10">
-                <VerticalStackLayout Spacing="10">
-                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
-                        <Border Grid.Column="0" WidthRequest="40" HeightRequest="40" StrokeShape="RoundRectangle 12"
-                                BackgroundColor="{StaticResource Tertiary}" StrokeThickness="0">
-                            <Label Text="{Binding Initial}" TextColor="{StaticResource White}"
-                                   FontFamily="OpenSansSemibold" FontSize="15"
-                                   HorizontalOptions="Center" VerticalOptions="Center" />
-                        </Border>
-                        <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="1">
-                            <Label Text="{Binding BoxName}" FontFamily="OpenSansSemibold" FontSize="15"
-                                   TextColor="{StaticResource TextPrimaryDark}" LineBreakMode="TailTruncation" />
-                            <Label Text="{Binding Url}" FontSize="12.5" TextColor="{StaticResource PrimaryDark}"
-                                   IsVisible="{Binding HasUrl}" LineBreakMode="TailTruncation"
-                                   behaviors:HoverCursor.IsHand="True">
-                                <Label.GestureRecognizers>
-                                    <TapGestureRecognizer Command="{Binding OpenUrlCommand}" />
-                                </Label.GestureRecognizers>
-                            </Label>
-                        </VerticalStackLayout>
-                        <Button Grid.Column="2" Text="&#9733;" FontSize="18" Padding="0"
-                                BackgroundColor="Transparent" TextColor="{StaticResource TextMutedDark}"
-                                WidthRequest="40" HeightRequest="40"
-                                Command="{Binding ToggleFavoriteCommand}">
-                            <Button.Triggers>
-                                <DataTrigger TargetType="Button" Binding="{Binding Favorito}" Value="True">
-                                    <Setter Property="TextColor" Value="{StaticResource FavoriteGold}" />
-                                </DataTrigger>
-                            </Button.Triggers>
-                        </Button>
+            <Border Style="{StaticResource CardBorderStyle}" Padding="0" Margin="0,0,0,10">
+                <Grid>
+                    <Grid BackgroundColor="Transparent" behaviors:HoverCursor.IsHand="True"
+                          SemanticProperties.Description="{Binding BoxName}"
+                          behaviors:KeyboardActivation.Command="{Binding OpenEditorCommand}">
+                        <Grid.GestureRecognizers>
+                            <TapGestureRecognizer Command="{Binding OpenEditorCommand}" />
+                        </Grid.GestureRecognizers>
                     </Grid>
-                    <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="8">
-                        <Button Grid.Column="0" Text="{loc:Tr Vault_CopyUserButton}" FontSize="12.5" HeightRequest="36"
-                                BackgroundColor="{StaticResource SurfaceDark}" TextColor="{StaticResource TextPrimaryDark}"
-                                IsVisible="{Binding HasUser}"
-                                Command="{Binding CopyUserCommand}" />
-                        <Button Grid.Column="1" Text="{loc:Tr Vault_CopyPasswordButton}" FontSize="12.5" HeightRequest="36"
-                                BackgroundColor="{StaticResource SurfaceDark}" TextColor="{StaticResource TextPrimaryDark}"
-                                Command="{Binding CopyPasswordCommand}" />
-                        <Button Grid.Column="2" Text="&#9998;" FontSize="14" WidthRequest="38" HeightRequest="36" Padding="0"
-                                BackgroundColor="{StaticResource SurfaceDark}" TextColor="{StaticResource TextSecondaryDark}"
-                                Command="{Binding OpenEditorCommand}" />
-                    </Grid>
-                </VerticalStackLayout>
+                    <VerticalStackLayout Padding="14" Spacing="10"
+                                         InputTransparent="True" CascadeInputTransparent="False">
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12"
+                              InputTransparent="True" CascadeInputTransparent="False">
+                            <Border Grid.Column="0" WidthRequest="40" HeightRequest="40" StrokeShape="RoundRectangle 12"
+                                    BackgroundColor="{StaticResource Tertiary}" StrokeThickness="0"
+                                    VerticalOptions="Center" InputTransparent="True">
+                                <Label Text="{Binding Initial}" TextColor="{StaticResource White}"
+                                       FontFamily="OpenSansSemibold" FontSize="15"
+                                       HorizontalOptions="Center" VerticalOptions="Center" />
+                            </Border>
+                            <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="1"
+                                                 BackgroundColor="Transparent" behaviors:HoverCursor.IsHand="True">
+                                <VerticalStackLayout.GestureRecognizers>
+                                    <TapGestureRecognizer Command="{Binding OpenEditorCommand}" />
+                                </VerticalStackLayout.GestureRecognizers>
+                                <Label Text="{Binding BoxName}" FontFamily="OpenSansSemibold" FontSize="15"
+                                       TextColor="{StaticResource TextPrimaryDark}" LineBreakMode="TailTruncation" />
+                                <Label Text="{Binding UserLine}" FontSize="12.5" TextColor="{StaticResource Secondary}"
+                                       LineBreakMode="TailTruncation" />
+                                <Label Text="{Binding Url}" FontSize="12.5" TextColor="{StaticResource PrimaryDark}"
+                                       IsVisible="{Binding HasUrl}" LineBreakMode="TailTruncation" />
+                                <Border Style="{StaticResource ListBadgeBorderStyle}" IsVisible="{Binding IsFoundInNotes}">
+                                    <Label Text="{loc:Tr Vault_FoundInNotesBadge}" Style="{StaticResource ListBadgeTextStyle}" />
+                                </Border>
+                            </VerticalStackLayout>
+                            <Button Grid.Column="2" Text="&#9733;" FontSize="18" Padding="0"
+                                    BackgroundColor="Transparent" TextColor="{StaticResource TextMutedDark}"
+                                    WidthRequest="40" HeightRequest="40" VerticalOptions="Center"
+                                    Command="{Binding ToggleFavoriteCommand}"
+                                    SemanticProperties.Description="{Binding FavoriteDescription}">
+                                <Button.Triggers>
+                                    <DataTrigger TargetType="Button" Binding="{Binding Favorito}" Value="True">
+                                        <Setter Property="TextColor" Value="{StaticResource FavoriteGold}" />
+                                    </DataTrigger>
+                                </Button.Triggers>
+                            </Button>
+                        </Grid>
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="8"
+                              InputTransparent="True" CascadeInputTransparent="False">
+                            <Button Grid.Column="0" Text="{loc:Tr Vault_CopyUserButton}" FontSize="12.5" LineBreakMode="WordWrap"
+                                    BackgroundColor="{StaticResource SurfaceDark}" TextColor="{StaticResource TextPrimaryDark}"
+                                    IsVisible="{Binding HasUser}"
+                                    Command="{Binding CopyUserCommand}" />
+                            <Button Grid.Column="1" Text="{loc:Tr Vault_CopyPasswordButton}" FontSize="12.5" LineBreakMode="WordWrap"
+                                    BackgroundColor="{StaticResource SurfaceDark}" TextColor="{StaticResource TextPrimaryDark}"
+                                    IsVisible="{Binding HasPass}"
+                                    Command="{Binding CopyPasswordCommand}">
+                                <Button.Triggers>
+                                    <!-- Sem usuário, o botão de senha ocupa a largura toda. -->
+                                    <DataTrigger TargetType="Button" Binding="{Binding HasUser}" Value="False">
+                                        <Setter Property="Grid.Column" Value="0" />
+                                        <Setter Property="Grid.ColumnSpan" Value="2" />
+                                    </DataTrigger>
+                                </Button.Triggers>
+                            </Button>
+                        </Grid>
+                    </VerticalStackLayout>
+                </Grid>
             </Border>
         </DataTemplate>
 
         <DataTemplate x:Key="SecretBoxRowTemplate" x:DataType="vm:SecretBoxItemViewModel">
-            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10" Padding="12" Margin="0,0,0,8"
-                  behaviors:HoverCursor.IsHand="True">
-                <Grid.GestureRecognizers>
-                    <TapGestureRecognizer Command="{Binding OpenEditorCommand}" />
-                </Grid.GestureRecognizers>
-                <Border Grid.Column="0" WidthRequest="36" HeightRequest="36" StrokeShape="RoundRectangle 11"
-                        BackgroundColor="{StaticResource Tertiary}" StrokeThickness="0">
-                    <Label Text="{Binding Initial}" TextColor="{StaticResource White}"
-                           FontFamily="OpenSansSemibold" FontSize="14"
-                           HorizontalOptions="Center" VerticalOptions="Center" />
-                </Border>
-                <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="1">
-                    <Label Text="{Binding BoxName}" FontFamily="OpenSansSemibold" FontSize="14.5"
-                           TextColor="{StaticResource TextPrimaryDark}" LineBreakMode="TailTruncation" />
-                    <Label Text="{Binding Url}" FontSize="12" TextColor="{StaticResource TextSecondaryDark}"
-                           IsVisible="{Binding HasUrl}" LineBreakMode="TailTruncation" />
-                </VerticalStackLayout>
-                <Button Grid.Column="2" Text="&#9733;" FontSize="17" Padding="0"
-                        BackgroundColor="Transparent" TextColor="{StaticResource TextMutedDark}"
-                        WidthRequest="36" HeightRequest="36"
-                        Command="{Binding ToggleFavoriteCommand}">
-                    <Button.Triggers>
-                        <DataTrigger TargetType="Button" Binding="{Binding Favorito}" Value="True">
-                            <Setter Property="TextColor" Value="{StaticResource FavoriteGold}" />
-                        </DataTrigger>
-                    </Button.Triggers>
-                </Button>
+            <Grid Margin="0,0,0,8">
+                <Grid BackgroundColor="Transparent" behaviors:HoverCursor.IsHand="True"
+                      SemanticProperties.Description="{Binding BoxName}"
+                      behaviors:KeyboardActivation.Command="{Binding OpenEditorCommand}">
+                    <Grid.GestureRecognizers>
+                        <TapGestureRecognizer Command="{Binding OpenEditorCommand}" />
+                    </Grid.GestureRecognizers>
+                </Grid>
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10" Padding="12"
+                      InputTransparent="True" CascadeInputTransparent="False">
+                    <Border Grid.Column="0" WidthRequest="36" HeightRequest="36" StrokeShape="RoundRectangle 11"
+                            BackgroundColor="{StaticResource Tertiary}" StrokeThickness="0"
+                            VerticalOptions="Center" InputTransparent="True">
+                        <Label Text="{Binding Initial}" TextColor="{StaticResource White}"
+                               FontFamily="OpenSansSemibold" FontSize="14"
+                               HorizontalOptions="Center" VerticalOptions="Center" />
+                    </Border>
+                    <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="1"
+                                         BackgroundColor="Transparent" behaviors:HoverCursor.IsHand="True">
+                        <VerticalStackLayout.GestureRecognizers>
+                            <TapGestureRecognizer Command="{Binding OpenEditorCommand}" />
+                        </VerticalStackLayout.GestureRecognizers>
+                        <Label Text="{Binding BoxName}" FontFamily="OpenSansSemibold" FontSize="14.5"
+                               TextColor="{StaticResource TextPrimaryDark}" LineBreakMode="TailTruncation" />
+                        <Label Text="{Binding UserLine}" FontSize="12" TextColor="{StaticResource Secondary}"
+                               LineBreakMode="TailTruncation" />
+                        <Label Text="{Binding Url}" FontSize="12" TextColor="{StaticResource TextSecondaryDark}"
+                               IsVisible="{Binding HasUrl}" LineBreakMode="TailTruncation" />
+                        <Border Style="{StaticResource ListBadgeBorderStyle}" IsVisible="{Binding IsFoundInNotes}">
+                            <Label Text="{loc:Tr Vault_FoundInNotesBadge}" Style="{StaticResource ListBadgeTextStyle}" />
+                        </Border>
+                    </VerticalStackLayout>
+                    <Button Grid.Column="2" Text="&#9733;" FontSize="17" Padding="0"
+                            BackgroundColor="Transparent" TextColor="{StaticResource TextMutedDark}"
+                            WidthRequest="36" HeightRequest="36" VerticalOptions="Center"
+                            Command="{Binding ToggleFavoriteCommand}"
+                            SemanticProperties.Description="{Binding FavoriteDescription}">
+                        <Button.Triggers>
+                            <DataTrigger TargetType="Button" Binding="{Binding Favorito}" Value="True">
+                                <Setter Property="TextColor" Value="{StaticResource FavoriteGold}" />
+                            </DataTrigger>
+                        </Button.Triggers>
+                    </Button>
+                </Grid>
             </Grid>
         </DataTemplate>
     </ContentPage.Resources>
@@ -139,38 +188,46 @@
                     <Button Grid.Column="1" Text="&#9881;" FontSize="18" Padding="0"
                             BackgroundColor="Transparent" TextColor="{StaticResource TextSecondaryDark}"
                             WidthRequest="38" HeightRequest="38"
-                            Command="{Binding OpenVaultSettingsCommand}" />
+                            Command="{Binding OpenVaultSettingsCommand}"
+                            SemanticProperties.Description="{loc:Tr VaultSettings_Title}" />
                 </Grid>
-                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" IsVisible="{Binding IsVaultListVisible}">
                     <Border Grid.Column="0" BackgroundColor="{StaticResource SurfaceCardDark}" Stroke="{StaticResource BorderDarkBrush}"
-                            StrokeShape="RoundRectangle 12" Padding="14,0" HeightRequest="44">
+                            StrokeShape="RoundRectangle 12" Padding="14,0" MinimumHeightRequest="44">
                         <Grid ColumnDefinitions="*,Auto">
-                            <Entry Grid.Column="0" Placeholder="{loc:Tr Vault_SearchPlaceholder}" Text="{Binding SearchText}"
+                            <!-- Mínimos menores que os 44 dos estilos: com a borda, 44 de conteúdo passaria da altura do campo. -->
+                            <Entry x:Name="CompactSearchEntry" Grid.Column="0" Placeholder="{loc:Tr Vault_SearchPlaceholder}" Text="{Binding SearchText}"
                                    TextColor="{StaticResource TextPrimaryDark}" PlaceholderColor="{StaticResource TextMutedDark}"
-                                   BackgroundColor="Transparent" VerticalOptions="Center" />
+                                   BackgroundColor="Transparent" VerticalOptions="Center" MinimumHeightRequest="42" />
                             <!-- Só aparece com texto digitado: sem isto era preciso apagar letra por letra
                                  pelo teclado pra limpar a busca. -->
                             <Button Grid.Column="1" Text="&#10005;" IsVisible="{Binding HasSearchText}"
                                     Command="{Binding ClearSearchCommand}"
+                                    SemanticProperties.Description="{loc:Tr Vault_ClearSearchDescription}"
                                     BackgroundColor="Transparent" TextColor="{StaticResource TextSecondaryDark}"
-                                    WidthRequest="30" HeightRequest="30" Padding="0" FontSize="12"
+                                    WidthRequest="30" MinimumHeightRequest="42" Padding="0" FontSize="12"
                                     VerticalOptions="Center" />
                         </Grid>
                     </Border>
-                    <Button Grid.Column="1" Text="&#43;" FontSize="20" WidthRequest="44" HeightRequest="44" Padding="0"
+                    <Button Grid.Column="1" Text="&#43;" FontSize="20" WidthRequest="44" HeightRequest="44" MinimumHeightRequest="44" Padding="0"
                             Style="{StaticResource PrimaryActionButtonStyle}"
-                            Command="{Binding AddNewItemCommand}" />
+                            Command="{Binding AddNewItemCommand}"
+                            SemanticProperties.Description="{loc:Tr Vault_NewItemTitle}" />
                 </Grid>
-                <HorizontalStackLayout Spacing="8">
-                    <controls:SelectableChip Text="{loc:Tr Vault_FilterAllChip}" Style="{StaticResource FilterChipStyle}"
-                            Command="{Binding SetFilterAllCommand}" IsSelected="{Binding IsAllFilterSelected}" />
-                    <controls:SelectableChip Text="{loc:Tr Vault_FilterFavoritesChip}" Style="{StaticResource FilterChipStyle}"
-                            Command="{Binding SetFilterFavoritesCommand}" IsSelected="{Binding FilterFavoritesOnly}" />
-                </HorizontalStackLayout>
+                <views:VaultFilterBar />
             </VerticalStackLayout>
 
-            <CollectionView Grid.Row="1" Margin="16,10" ItemsSource="{Binding Items}"
-                             ItemTemplate="{StaticResource SecretBoxCardTemplate}" />
+            <Grid x:Name="CompactListHost" Grid.Row="1">
+                <CollectionView Margin="16,10" ItemsSource="{Binding Items}" IsVisible="{Binding IsVaultListVisible}"
+                                ItemTemplate="{StaticResource SecretBoxCardTemplate}" />
+                <views:TrashListView Padding="16,10,16,0" IsVisible="{Binding IsTrashSelected}" />
+                <ScrollView IsVisible="{Binding IsListEmpty}">
+                    <VerticalStackLayout Padding="28,32" Spacing="8">
+                        <Label Text="{Binding EmptyListTitle}" Style="{StaticResource EmptyStateTitleStyle}" />
+                        <Label Text="{Binding EmptyListMessage}" Style="{StaticResource EmptyStateTextStyle}" />
+                    </VerticalStackLayout>
+                </ScrollView>
+            </Grid>
 
         </Grid>
 
@@ -178,9 +235,13 @@
              aparece no painel lateral; sem o IsCompactLayout aqui, isso vazava por cima do painel
              lateral esticado até o fim da janela quando IsEditorOpen ficava true no modo tablet). -->
         <Grid x:Name="EditorSheetOverlay" IsVisible="{Binding IsCompactEditorOpen}" BackgroundColor="#99000000">
-            <Grid.GestureRecognizers>
-                <TapGestureRecognizer Command="{Binding CloseEditorCommand}" />
-            </Grid.GestureRecognizers>
+            <!-- O toque fora fica num irmão da folha: no contêiner, o gesto também receberia o toque
+                 dado num vão dentro dela. -->
+            <Grid BackgroundColor="Transparent">
+                <Grid.GestureRecognizers>
+                    <TapGestureRecognizer Command="{Binding RequestCloseEditorCommand}" />
+                </Grid.GestureRecognizers>
+            </Grid>
             <Border x:Name="EditorSheet" VerticalOptions="End" BackgroundColor="{StaticResource SurfaceCardDark}"
                     StrokeShape="RoundRectangle 22,22,0,0" StrokeThickness="0" Padding="20,6,20,20" MaximumHeightRequest="620">
                 <Grid RowDefinitions="Auto,*">
@@ -218,59 +279,74 @@
                         <Button Grid.Column="1" Text="&#9881;" FontSize="18" Padding="0"
                                 BackgroundColor="Transparent" TextColor="{StaticResource TextSecondaryDark}"
                                 WidthRequest="38" HeightRequest="38"
-                                Command="{Binding OpenVaultSettingsCommand}" />
+                                Command="{Binding OpenVaultSettingsCommand}"
+                                SemanticProperties.Description="{loc:Tr VaultSettings_Title}" />
                     </Grid>
-                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" IsVisible="{Binding IsVaultListVisible}">
                         <Border Grid.Column="0" BackgroundColor="{StaticResource SurfaceCardDark}" Stroke="{StaticResource BorderDarkBrush}"
-                                StrokeShape="RoundRectangle 12" Padding="14,0" HeightRequest="42">
+                                StrokeShape="RoundRectangle 12" Padding="14,0" MinimumHeightRequest="42" VerticalOptions="Center">
                             <Grid ColumnDefinitions="*,Auto">
-                                <Entry Grid.Column="0" Placeholder="{loc:Tr Vault_SearchPlaceholder}" Text="{Binding SearchText}"
+                                <Entry x:Name="WideSearchEntry" Grid.Column="0" Placeholder="{loc:Tr Vault_SearchPlaceholder}" Text="{Binding SearchText}"
                                        TextColor="{StaticResource TextPrimaryDark}" PlaceholderColor="{StaticResource TextMutedDark}"
-                                       BackgroundColor="Transparent" VerticalOptions="Center" />
+                                       BackgroundColor="Transparent" VerticalOptions="Center" MinimumHeightRequest="40" />
                                 <Button Grid.Column="1" Text="&#10005;" IsVisible="{Binding HasSearchText}"
                                         Command="{Binding ClearSearchCommand}"
+                                        SemanticProperties.Description="{loc:Tr Vault_ClearSearchDescription}"
                                         BackgroundColor="Transparent" TextColor="{StaticResource TextSecondaryDark}"
-                                        WidthRequest="28" HeightRequest="28" Padding="0" FontSize="11"
+                                        WidthRequest="28" MinimumHeightRequest="40" Padding="0" FontSize="11"
                                         VerticalOptions="Center" />
                             </Grid>
                         </Border>
-                        <Button Grid.Column="1" Text="&#43;" FontSize="18" WidthRequest="42" HeightRequest="42" Padding="0"
+                        <Button Grid.Column="1" Text="&#43;" FontSize="18" WidthRequest="42" HeightRequest="42" MinimumHeightRequest="44" Padding="0"
                                 Style="{StaticResource PrimaryActionButtonStyle}"
-                                Command="{Binding AddNewItemCommand}" />
+                                Command="{Binding AddNewItemCommand}"
+                                SemanticProperties.Description="{loc:Tr Vault_NewItemTitle}" />
                     </Grid>
-                    <HorizontalStackLayout Spacing="8">
-                        <controls:SelectableChip Text="{loc:Tr Vault_FilterAllChip}" Style="{StaticResource FilterChipStyle}"
-                                Command="{Binding SetFilterAllCommand}" IsSelected="{Binding IsAllFilterSelected}" />
-                        <controls:SelectableChip Text="{loc:Tr Vault_FilterFavoritesChip}" Style="{StaticResource FilterChipStyle}"
-                                Command="{Binding SetFilterFavoritesCommand}" IsSelected="{Binding FilterFavoritesOnly}" />
-                    </HorizontalStackLayout>
+                    <views:VaultFilterBar />
                 </VerticalStackLayout>
-                <CollectionView Grid.Row="1" Margin="12,10" ItemsSource="{Binding Items}"
-                                 ItemTemplate="{StaticResource SecretBoxRowTemplate}" />
+                <Grid x:Name="WideListHost" Grid.Row="1">
+                    <CollectionView Margin="12,10" ItemsSource="{Binding Items}" IsVisible="{Binding IsVaultListVisible}"
+                                    ItemTemplate="{StaticResource SecretBoxRowTemplate}" />
+                    <views:TrashListView Padding="12,10,12,0" IsVisible="{Binding IsTrashSelected}" />
+                    <ScrollView IsVisible="{Binding IsListEmpty}">
+                        <VerticalStackLayout Padding="28,32" Spacing="8">
+                            <Label Text="{Binding EmptyListTitle}" Style="{StaticResource EmptyStateTitleStyle}" />
+                            <Label Text="{Binding EmptyListMessage}" Style="{StaticResource EmptyStateTextStyle}" />
+                        </VerticalStackLayout>
+                    </ScrollView>
+                </Grid>
             </Grid>
 
             <BoxView Grid.Column="0" HorizontalOptions="End" WidthRequest="1"
                      Color="{StaticResource BorderDark}" />
 
-            <Grid Grid.Column="1" Padding="44">
+            <Grid x:Name="WideDetailHost" Grid.Column="1" Padding="44">
                 <ScrollView IsVisible="{Binding ShowItemEditor}">
-                    <views:ItemEditorView MaximumWidthRequest="560" HorizontalOptions="Start" />
+                    <!-- Fill, e não Start: com Start o formulário era medido pelo conteúdo e saía espremido. -->
+                    <views:ItemEditorView MaximumWidthRequest="560" HorizontalOptions="Fill" />
                 </ScrollView>
-                <Label Text="{loc:Tr Vault_EmptyEditorState}" IsVisible="{Binding ShowEmptyState}"
-                       TextColor="{StaticResource TextSecondaryDark}" FontSize="14"
-                       HorizontalOptions="Center" VerticalOptions="Center" />
+                <!-- Na Lixeira não há item para selecionar nem "novo item" para criar. InputTransparent porque,
+                     no Windows, um Grid vazio segura o clique que iria para o editor atrás dele. -->
+                <Grid IsVisible="{Binding IsVaultListVisible}" InputTransparent="True">
+                    <Label Text="{loc:Tr Vault_EmptyEditorState}" IsVisible="{Binding ShowEmptyState}"
+                           TextColor="{StaticResource TextSecondaryDark}" FontSize="14"
+                           HorizontalOptions="Center" VerticalOptions="Center" />
+                </Grid>
             </Grid>
 
         </Grid>
 
+        <!-- Antes das perguntas, que cobrem a página inteira. O code-behind reserva o espaço dele nas
+             listas e no editor, para nada ficar embaixo sem dar para rolar. -->
+        <views:UndoNoticeView x:Name="TrashNoticeView" BindingContext="{Binding TrashNotice}" />
+
+        <!-- Depois dos dois layouts: cobre também a lista e a engrenagem do layout largo. -->
+        <views:UnsavedChangesView IsVisible="{Binding IsConfirmingClose}" />
+
+        <views:VaultConflictView BindingContext="{Binding Conflict}" />
+
         <!-- Toast de feedback (copiar usuário/senha etc.) - controlado via ToastRequested no code-behind. -->
-        <Border x:Name="ToastBorder" BackgroundColor="{StaticResource SurfaceCardDark}"
-                Stroke="{StaticResource BorderDarkBrush}" StrokeShape="RoundRectangle 12"
-                Padding="18,12" HorizontalOptions="Center" VerticalOptions="End" Margin="0,0,0,28"
-                Opacity="0" InputTransparent="True">
-            <Label x:Name="ToastLabel" TextColor="{StaticResource TextPrimaryDark}" FontSize="14"
-                   FontFamily="OpenSansSemibold" />
-        </Border>
+        <views:ToastView x:Name="Toast" />
 
         <!-- Disparado por SecretCreated / SecretUpdated / SecretDeleted, que só ocorrem quando a
              gravação no arquivo deu certo - ver SealOverlayView/LockSealDrawable. -->

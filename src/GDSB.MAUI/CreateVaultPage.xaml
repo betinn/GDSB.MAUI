@@ -56,7 +56,7 @@
                             <VerticalStackLayout Spacing="8">
                                 <views:FieldLabelView Text="{loc:Tr Vault_NameFieldLabel}" IsRequired="True" />
                                 <Border BackgroundColor="{StaticResource SurfaceDark}" Stroke="{StaticResource BorderDarkBrush}"
-                                        StrokeShape="RoundRectangle 12" Padding="14,0" HeightRequest="48">
+                                        StrokeShape="RoundRectangle 12" Padding="14,0" MinimumHeightRequest="48">
                                     <Entry Text="{Binding VaultName}" TextColor="{StaticResource TextPrimaryDark}"
                                            PlaceholderColor="{StaticResource TextMutedDark}" BackgroundColor="Transparent"
                                            VerticalOptions="Center" />
@@ -67,18 +67,20 @@
                                 <views:FieldLabelView Text="{loc:Tr Vault_MasterPasswordFieldLabel}" IsRequired="True"
                                                       HelpTopicId="vault.masterUnlockCode" />
                                 <Border BackgroundColor="{StaticResource SurfaceDark}" Stroke="{StaticResource BorderDarkBrush}"
-                                        StrokeShape="RoundRectangle 12" Padding="14,0" HeightRequest="48">
+                                        StrokeShape="RoundRectangle 12" Padding="14,0" MinimumHeightRequest="48">
                                     <Entry Text="{Binding Password}" IsPassword="True"
                                            Placeholder="{loc:Tr Vault_MinPasswordPlaceholder}"
                                            TextColor="{StaticResource TextPrimaryDark}" PlaceholderColor="{StaticResource TextMutedDark}"
                                            BackgroundColor="Transparent" VerticalOptions="Center" />
                                 </Border>
+                                <controls:StrengthMeter Level="{Binding MasterStrengthLevel}" Text="{Binding MasterStrengthText}"
+                                                        IsVisible="{Binding HasMasterStrength}" />
                             </VerticalStackLayout>
 
                             <VerticalStackLayout Spacing="8">
                                 <views:FieldLabelView Text="{loc:Tr CreateVault_ConfirmPasswordFieldLabel}" IsRequired="True" />
                                 <Border BackgroundColor="{StaticResource SurfaceDark}" Stroke="{StaticResource BorderDarkBrush}"
-                                        StrokeShape="RoundRectangle 12" Padding="14,0" HeightRequest="48">
+                                        StrokeShape="RoundRectangle 12" Padding="14,0" MinimumHeightRequest="48">
                                     <Entry Text="{Binding ConfirmPassword}" IsPassword="True"
                                            Placeholder="{loc:Tr CreateVault_ConfirmPasswordPlaceholder}"
                                            TextColor="{StaticResource TextPrimaryDark}" PlaceholderColor="{StaticResource TextMutedDark}"
@@ -112,7 +114,7 @@
                                 </Grid>
                                 <Label Text="{loc:Tr CreateVault_ClipboardClearHelperText}"
                                        TextColor="{StaticResource TextSecondaryDark}" FontSize="12" />
-                                <HorizontalStackLayout Spacing="8" IsVisible="{Binding ClipboardClearEnabled}">
+                                <controls:WrapLayout IsVisible="{Binding ClipboardClearEnabled}">
                                     <controls:SelectableChip Text="{loc:Tr Protections_ClipboardChip20s}" Style="{StaticResource FilterChipStyle}"
                                             Command="{Binding SelectClipboardClearSecondsCommand}" CommandParameter="20"
                                             IsSelected="{Binding ClipboardClearSeconds, Converter={StaticResource EqualsConverter}, ConverterParameter=20}" />
@@ -122,7 +124,7 @@
                                     <controls:SelectableChip Text="{loc:Tr Protections_ClipboardChip90s}" Style="{StaticResource FilterChipStyle}"
                                             Command="{Binding SelectClipboardClearSecondsCommand}" CommandParameter="90"
                                             IsSelected="{Binding ClipboardClearSeconds, Converter={StaticResource EqualsConverter}, ConverterParameter=90}" />
-                                </HorizontalStackLayout>
+                                </controls:WrapLayout>
                             </VerticalStackLayout>
 
                             <BoxView HeightRequest="1" Color="{StaticResource BorderDark}" />
@@ -139,7 +141,7 @@
                                 <Label Text="{loc:Tr Protections_AutoLockWarning}"
                                        TextColor="{StaticResource Danger}" FontSize="12"
                                        IsVisible="{Binding AutoLockEnabled, Converter={StaticResource InvertedBoolConverter}}" />
-                                <HorizontalStackLayout Spacing="8" IsVisible="{Binding AutoLockEnabled}">
+                                <controls:WrapLayout IsVisible="{Binding AutoLockEnabled}">
                                     <controls:SelectableChip Text="{loc:Tr Protections_AutoLockChip1min}" Style="{StaticResource FilterChipStyle}"
                                             Command="{Binding SelectAutoLockMinutesCommand}" CommandParameter="1"
                                             IsSelected="{Binding AutoLockMinutes, Converter={StaticResource EqualsConverter}, ConverterParameter=1}" />
@@ -152,7 +154,7 @@
                                     <controls:SelectableChip Text="{loc:Tr Protections_AutoLockChip15min}" Style="{StaticResource FilterChipStyle}"
                                             Command="{Binding SelectAutoLockMinutesCommand}" CommandParameter="15"
                                             IsSelected="{Binding AutoLockMinutes, Converter={StaticResource EqualsConverter}, ConverterParameter=15}" />
-                                </HorizontalStackLayout>
+                                </controls:WrapLayout>
                             </VerticalStackLayout>
 
                             <BoxView HeightRequest="1" Color="{StaticResource BorderDark}" />
@@ -161,16 +163,16 @@
                                 <views:FieldLabelView Text="{loc:Tr Backups_SectionLabel}" HelpTopicId="vault.backups" />
                                 <Label Text="{loc:Tr Backups_RetentionQuestion}"
                                        TextColor="{StaticResource TextPrimaryDark}" FontSize="14" />
-                                <HorizontalStackLayout Spacing="8">
+                                <controls:WrapLayout>
                                     <controls:SelectableChip Text="{loc:Tr Backups_ModeByCountChip}" Style="{StaticResource FilterChipStyle}"
                                             Command="{Binding SelectBackupRetentionModeCountCommand}"
                                             IsSelected="{Binding IsBackupRetentionByCount}" />
                                     <controls:SelectableChip Text="{loc:Tr Backups_ModeByDaysChip}" Style="{StaticResource FilterChipStyle}"
                                             Command="{Binding SelectBackupRetentionModeDaysCommand}"
                                             IsSelected="{Binding IsBackupRetentionByDays}" />
-                                </HorizontalStackLayout>
+                                </controls:WrapLayout>
 
-                                <HorizontalStackLayout Spacing="8" IsVisible="{Binding IsBackupRetentionByCount}">
+                                <controls:WrapLayout IsVisible="{Binding IsBackupRetentionByCount}">
                                     <controls:SelectableChip Text="5" Style="{StaticResource FilterChipStyle}"
                                             Command="{Binding SelectBackupRetentionCountCommand}" CommandParameter="5"
                                             IsSelected="{Binding BackupRetentionCount, Converter={StaticResource EqualsConverter}, ConverterParameter=5}" />
@@ -183,9 +185,9 @@
                                     <controls:SelectableChip Text="50" Style="{StaticResource FilterChipStyle}"
                                             Command="{Binding SelectBackupRetentionCountCommand}" CommandParameter="50"
                                             IsSelected="{Binding BackupRetentionCount, Converter={StaticResource EqualsConverter}, ConverterParameter=50}" />
-                                </HorizontalStackLayout>
+                                </controls:WrapLayout>
 
-                                <HorizontalStackLayout Spacing="8" IsVisible="{Binding IsBackupRetentionByDays}">
+                                <controls:WrapLayout IsVisible="{Binding IsBackupRetentionByDays}">
                                     <controls:SelectableChip Text="{loc:Tr Backups_DaysChip3}" Style="{StaticResource FilterChipStyle}"
                                             Command="{Binding SelectBackupRetentionDaysCommand}" CommandParameter="3"
                                             IsSelected="{Binding BackupRetentionDays, Converter={StaticResource EqualsConverter}, ConverterParameter=3}" />
@@ -198,7 +200,7 @@
                                     <controls:SelectableChip Text="{loc:Tr Backups_DaysChip30}" Style="{StaticResource FilterChipStyle}"
                                             Command="{Binding SelectBackupRetentionDaysCommand}" CommandParameter="30"
                                             IsSelected="{Binding BackupRetentionDays, Converter={StaticResource EqualsConverter}, ConverterParameter=30}" />
-                                </HorizontalStackLayout>
+                                </controls:WrapLayout>
 
                                 <Label Text="{loc:Tr Backups_RetentionByCountNote}"
                                        TextColor="{StaticResource TextSecondaryDark}" FontSize="12"

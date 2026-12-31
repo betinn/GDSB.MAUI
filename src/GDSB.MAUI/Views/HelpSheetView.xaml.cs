@@ -34,6 +34,8 @@ public partial class HelpSheetView : ContentView
     // resolve esse tipo de campo e conclui que o método não usa estado nenhum. Mesmo caso de
     // BackupRecoveryPage.OnBackupDeleted e VaultPage.OnSecretDeleted.
 #pragma warning disable S2325
+    public bool IsOpen => Overlay.IsVisible;
+
     public void Show(string topicId)
     {
         if (!HelpTopics.TryGet(topicId, out var topic))

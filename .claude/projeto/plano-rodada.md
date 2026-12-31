@@ -19,6 +19,235 @@ guiado e backups versionados) ·
 https://claude.ai/code/artifact/00e12b9d-b9d9-4c72-9a4e-e111477c329d (rodada 2 — desbloqueio,
 backups fora da pasta do cofre, edição de cofre).
 
+## Rodada 6 — seis propostas aprovadas e abertura de cofre — **em andamento**
+
+Prefixo de branch: **`seis-propostas`**. PRs **empilhados**: cada branch nasce da anterior e o PR
+aponta para ela (o primeiro, para a `main`). O dono faz o merge na ordem; `build.yml` roda também
+para PR cuja base é `seis-propostas/**`.
+
+| # | Fase | Proposta | Status | PR |
+|---|------|----------|--------|-----|
+| 1 | Abrir cofre com qualquer MIME, por seletor e por "Abrir com" | correção | ✅ no #46 | [betinn/GDSB.MAUI#39](https://github.com/betinn/GDSB.MAUI/pull/39) (fechado) |
+| 2 | Lista que abre, mostra e acha | M1 | ✅ no #46 | [betinn/GDSB.MAUI#40](https://github.com/betinn/GDSB.MAUI/pull/40) (fechado) |
+| 3 | Editor que ajuda e não perde trabalho | M2 | ✅ no #46 | [betinn/GDSB.MAUI#41](https://github.com/betinn/GDSB.MAUI/pull/41) (fechado) |
+| 4 | Bloqueio de verdade | M4 | ✅ no #46 | [betinn/GDSB.MAUI#42](https://github.com/betinn/GDSB.MAUI/pull/42) (fechado) |
+| 5 | Cópia que sobrevive ao aparelho | M5 | ✅ no #46 | [betinn/GDSB.MAUI#43](https://github.com/betinn/GDSB.MAUI/pull/43) (fechado) |
+| 6 | Avisar antes de sobrescrever | N4 | ✅ no #46 | [betinn/GDSB.MAUI#44](https://github.com/betinn/GDSB.MAUI/pull/44) (fechado) |
+| 7 | Excluir com volta (lixeira) | M3 | ✅ no #46 | [betinn/GDSB.MAUI#45](https://github.com/betinn/GDSB.MAUI/pull/45) (fechado) |
+
+Tudo sai na mesma versão, então o dono pediu um PR só:
+[betinn/GDSB.MAUI#46](https://github.com/betinn/GDSB.MAUI/pull/46), contra a `main`. Os sete ficaram fechados sem merge, com o
+detalhe e as revisões de cada parte.
+
+### Regra acima de todas
+
+Nenhum usuário perde dado. Nada grava por cima de um cofre sem backup do que estava lá, nem depois
+de leitura que falhou ou veio parcial. v1 e v2 continuam abrindo. Retenção nova não apaga backup
+antigo. **Nunca abrir, mover ou gravar um cofre real do dono**: teste usa cofre descartável.
+
+### Decisões desta rodada
+
+**Fase 1 — abertura**
+- Quem decide se o arquivo serve é o **conteúdo**: `VaultFileInspector` (Infrastructure) classifica
+  em v2, v1, versão mais nova, incompleto, vazio ou "não é cofre". Seletor e intent VIEW passam pelo
+  mesmo ponto. Senha errada × arquivo adulterado continuam indistinguíveis.
+- O `VIEW` do manifesto escrito à mão **nunca funcionou**: `.MainActivity` vira
+  `gdsb.app.MainActivity`, classe que não existe (o nome real é `crc64….MainActivity`), e o app nem
+  lia `Intent.Data`. Os filtros passam a ser `[IntentFilter]` na classe.
+- Dois filtros. (a) extensão visível no caminho, qualquer MIME; (b) `content://` opaco (Drive não
+  põe o nome no URI, logo `pathPattern` não casa) só para `application/octet-stream` e `video/mp2t`.
+  Custo de (b): o GDSB aparece no "Abrir com" de binário genérico e de vídeo `.ts`. `*/*` sem
+  caminho foi recusado: apareceria para qualquer arquivo. Se o Drive rotular com um terceiro tipo,
+  o "Abrir com" não lista o app, mas o seletor dentro do app abre.
+- Hipótese (não confirmada) do `video/mp2t`: detectores de MPEG-TS olham 0x47 no byte 0 e de novo no
+  188. O byte 0 de cada v2 é `G` = 0x47; o 188 é ciphertext, 1 chance em 256 por gravação. Explica
+  por que só alguns cofres são rotulados assim; a caixa da extensão seria coincidência.
+- Arquivo que chega por VIEW nunca mexe no atalho de biometria de outro cofre.
+- Limite dos filtros: o Android compara o caminho com caixa exata, e `mimeType` + `pathPattern` não
+  aceitam expressão. Só `.gdsbx`, `.GDSBX` e `.Gdsbx` casam pelo caminho. Outra mistura com MIME fora
+  do filtro (b) não lista o app no "Abrir com"; o seletor abre.
+- Windows, conferido: `Package.appxmanifest` não declara associação de arquivo (nada a corrigir ali) e
+  o filtro `.GDSBX` do seletor não distingue caixa.
+- `IVaultFileSystem.Exists` só responde `false` com prova de que o arquivo não existe ou é recém-criado
+  e vazio. "Não deu para saber" lança e aborta a gravação: antes virava gravação sem backup.
+- Pendência para a fase 5: "recém-criado e vazio" no Android é o provedor informando tamanho 0, e um
+  provedor pode informar 0 indevidamente num cofre já aberto. Com as opções de gravação da fase 5, só
+  criar ou salvar em local novo aceita destino vazio; regravar cofre aberto sempre exige a leitura.
+- Risco que já existia, também para a fase 5: a poda roda **antes** de gravar o cofre. Com retenção de
+  1 versão e duas gravações interrompidas seguidas, o arquivo estragado expulsa o backup bom; e cada nova tentativa que falha guarda mais uma cópia e expulsa outra antiga. Poda e
+  substituição passam a rodar só depois de a gravação dar certo.
+- Arquivo recebido durante o prompt de digital impede abrir o cofre do atalho. No MAUI o
+  `Window.Resumed` pode disparar antes do `onNewIntent`, então a ordem não protege.
+
+**Fase 2 — lista e leitura**
+- O link do site no card deixou de ser tocável; o site abre dentro do item. O destaque do termo no
+  nome só existe no protótipo e ficou de fora.
+- Toque no card é uma camada irmã **atrás** do conteúdo `InputTransparent`. Gesto no contêiner
+  receberia também o toque da estrela e dos botões.
+- A busca nunca olha a senha. "Mostrar grande" fecha em `Window.Stopped`, não em `Deactivated`: no
+  Windows, desativar é justamente clicar na janela onde se vai digitar a senha.
+- Defeitos da 1.1.0 corrigidos aqui: a limpeza da área de transferência nunca rodava no Windows
+  (chamada fora da thread de tela, erro engolido) e desistia no Android em segundo plano.
+
+**Fase 3 — editor**
+- Defeito da 1.1.0 corrigido aqui: depois de trocar a senha mestra e voltar ao cofre, a próxima
+  gravação usava a senha **antiga**. Local e senha do cofre aberto moram num objeto só, `OpenVault`,
+  passado por referência na navegação.
+- Qualquer saída do editor passa por um portão único (`VaultViewModel.LeaveEditorAsync`), que guarda
+  a ação pendente e só a executa depois de salvar com sucesso ou descartar.
+- Gravação que falha desfaz a mudança na memória e mantém o editor aberto com o que foi digitado.
+- O atalho "Senha de banco" (só números, 6 dígitos) não é lembrado como última configuração: senão o
+  próximo site ganharia 6 dígitos sem ninguém pedir.
+- "Salvar e sair" ao fechar o app não copia a senha: a limpeza automática não chegaria a rodar.
+- Medidor de força é estimativa local (tamanho, variedade, sequências e palavras comuns). Senha
+  mestra fraca pede confirmação, nunca impede.
+
+**Fase 4 — bloqueio**
+- "Impedir capturas", intervalo da senha mestra e estado da biometria ficam em `Preferences`, não no
+  `.GDSBX`: só a fase 7 muda o que é gravado no arquivo.
+- Pedido periódico da senha mestra: padrão "Nunca"; quem atualiza não vê nada novo.
+- O bloqueio espera a gravação em andamento (`WriteGate`), guarda o rascunho do editor em memória
+  (`EditorDraftStore`) e só então encerra a sessão. No Android nada navega com o app em segundo
+  plano: quem bloqueia é a volta. No Windows o cofre fecha mesmo minimizado, porque a janela pode
+  reaparecer sem ser ativada (Win+D).
+- A contagem de tela apagada começa ao mandar abrir, criar ou restaurar (`TrackOpening`), antes de o
+  arquivo ser lido: nuvem lenta mais tela apagada abriria o cofre sem ninguém na frente.
+- Depois do bloqueio o cofre continua escolhido na tela de senha (`LockNotice.File`): ter de procurar
+  o arquivo a cada 2 minutos faria a pessoa desligar a proteção.
+- Bloqueio sem ninguém por perto não pede biometria sozinho: reconhecimento facial reabriria o cofre.
+- A cópia no Windows não usa `Clipboard.Flush`: ele deixaria a senha colável depois de fechar o app.
+- Seletor do sistema aberto segura a contagem de parado por até 15 minutos (`PauseIdleCount`).
+- Captura de tela no Windows não é oferecida: a miniatura do Alt+Tab continuaria mostrando o cofre.
+
+**Fase 5 — backups**
+- Um por hora: entre gravações da mesma hora, a versão mais recente **substitui** a anterior, mas só
+  se foi criada pela regra nova (marca própria no `meta.json`). Backup antigo nunca é substituído.
+- A limpeza roda no `Commit`, depois de o cofre estar gravado; `Store` só acrescenta. A ordem das
+  versões é a de gravação (`Sequence`), não a data: o relógio do aparelho anda para trás.
+- O que havia num destino escolhido agora é tratado como de **outro cofre**, mesmo que abra com a
+  mesma senha (`BackupStoreMode.Foreign`, marca também no nome, `.ext.bak`): fora da rajada, da
+  retenção e do `DeleteAllFor`. Só a pessoa o apaga, na tela de recuperação. Exceções: a última cópia
+  que este cofre gravou ali e restaurar sobre o próprio cofre (`SaveOptions.RestoreOverItself`).
+- **Backup é guardado por endereço, e o endereço pode trocar de cofre.** `VaultHistoryOwnership` decide de quem é
+  o histórico antes de gravar; sem prova, ele vira `Foreign` (`ProtectHistory`). A confusão existe na 1.1.0.
+- Nada automático (rajada, retenção, `DeleteAllFor`) apaga backup sem `IsProven` no `meta.json`. O que a 1.1.0
+  guardou não tem o campo e é conferido um a um só quando for sair: abre com a senha e tem item em comum.
+  Na dúvida, inclusive erro de leitura, vira `Foreign` e fica.
+- Trocar a senha apagando os antigos exige `IProfileFileService.ProveBackups` **antes** da troca: depois dela os
+  antigos não abrem mais, e nada os provaria.
+- Conferir custa uma derivação de chave por backup: teto de 3 por gravação, rajada incluída. Só backup provado ocupa
+  vaga, e nada sai antes de as vagas se encherem: a lista pode passar do limite por algumas gravações.
+- **Não alargar a prova para ganhar tempo.** Registrar como conhecido o que veio de outro aparelho ao abrir, ou usar
+  um backup já provado como elo entre gravações, foi tentado e desfeito: os dois punham ao alcance de "apagar os
+  backups antigos" uma versão que a pessoa não viu, ou de outro cofre. O custo é um backup próprio a mais como alheio.
+- Limite conhecido: dois cofres com a mesma senha, no mesmo endereço e com um item idêntico contam como um só.
+- `SaveOptions.NewFile` só para destino escolhido agora no seletor: é o único caso em que destino
+  vazio é aceito. `SaveOptions.Keep` para o que nenhuma gravação da mesma hora pode substituir
+  (troca de senha, conteúdo vindo de fora).
+- `ReportedSize` devolve `null` para "não sei". Num destino escolhido agora, leitura menor que o
+  tamanho informado é falha do provedor, e nada é gravado; no cofre aberto, só a leitura vazia impede.
+- Um `.bak` na pasta que não está no `meta.json` é incorporado à lista: pode ser a única versão íntegra.
+- "Apagar os backups antigos" só roda depois de reler o cofre com a senha nova.
+- Estado da cópia externa nas preferências (`ExternalCopyTracker`), por endereço do cofre. Cópia que
+  ficou no aparelho não zera a contagem nem toma o lugar da que está fora; lugar desconhecido zera,
+  com a nota de que o app não sabe. Arquivo de cópia que o app estragou ou deu a outro cofre fica
+  "perdido", e o aviso volta mesmo sem alteração pendente.
+- Apagar a tela com o seletor de destino aberto cancela a cópia.
+- Favoritar não deixa versão, mas grava com cópia de segurança temporária, promovida a backup se a
+  gravação falhar.
+
+**Fase 6 — sobrescrita**
+- Assinatura = SHA-256 dos bytes lidos. Alteração local = diferença entre o último estado
+  sincronizado e o perfil em memória (não uma lista mantida à mão).
+- Leitura que falha na conferência **aborta** a gravação.
+- As telas dividem o mesmo `Profile` e o mesmo `OpenVault`. Toda mudança passa por `BeginChange()` **antes** de
+  tocar no `Profile` (`PersistAsync` recebe a mudança como função), e a recarga só entra por `TryAdopt`,
+  que recusa se algo mudou desde a leitura. Alterar o `Profile` fora disso faz a edição sumir com "salvo" na tela.
+- Três locks no `OpenVault`, nesta ordem: `_file` só em segundo plano (dura a leitura da nuvem); `_keeping` (um
+  backup por versão, sem esperar a nuvem); `_state` é curto e o único que a thread de tela pega.
+- A versão que sai da tela e tem algo que o arquivo de fora não tem vai **sempre** para os backups antes da troca,
+  e o app avisa. Filtrar por "gravada aqui" perde dado: basta o outro aparelho regravar por cima mantendo tudo, e a
+  nuvem devolver depois a versão antiga.
+- Ela ocupa vagas próprias (`BackupStoreMode.Replaced`, 10 por endereço), fora da rajada e da retenção escolhida: não
+  conta nela nem expulsa backup comum. Só sai outra substituída, com a mesma prova de dono da fase 5. A marca vai
+  também no nome do arquivo (`.sub`), para não virar backup comum se o `meta.json` se perder.
+- Limite conhecido: voltar ao app com o tempo de bloqueio já vencido tranca antes de conferir o arquivo. Se a nuvem
+  devolveu uma versão antiga nesse meio-tempo, a última daqui sai da memória sem ir para os backups, como ao fechar o
+  app.
+- Limite conhecido: num cofre de um item só, trocado no outro aparelho, nada liga os backups antigos ao conteúdo novo.
+  Eles viram alheios, fora das 10 vagas, e só saem à mão.
+- Limite conhecido: a 1.1.0 não conhece as vagas próprias. Se alguém voltar para ela, as substituídas disputam lugar com
+  os backups comuns.
+- Arquivo vazio depois de gravação falha só é resto daqui se a releitura logo após a falha o viu vazio.
+- Mescla sem casamento certo mantém os dois. Nota só afirma "mudou no outro aparelho" quando dá para saber.
+
+**Fase 7 — lixeira**
+- Marca por item (`SecretBox.ExcluidoEm`, omitida quando nula), não lista separada: a versão 1.1.0
+  ignora a chave e o item reaparece como normal, em vez de se perder.
+- O leitor da 1.1.0 está congelado em `tests/GDSB.Infrastructure.Tests/Published110`, copiado do commit
+  `fdc8b94`. Não o atualize: ele existe para provar que o aparelho desatualizado continua abrindo.
+- Regra de prazo mora em `VaultTrash` (Domain). Data ilegível, no futuro ou anterior a 26/12/2026 é relógio
+  errado e nunca vence. Fora isso, relógio errado em mais de 30 dias, para qualquer lado, ainda pode fazer o prazo
+  vencer cedo; resta o backup.
+- O vencido só sai quando a pessoa **salva um item** no editor, como o card diz. Excluir, restaurar, desfazer, excluir
+  de vez, favorito, "Editar cofre" e junção de versões não o apagam: quem restaura um vencido pode querer os outros.
+- Primeira marca no arquivo e exclusão definitiva pedem `SaveBackup.Keep`, salvo se um `Keep` da última hora
+  já tem tudo o que sai (`VaultTrash.NeedsOwnBackup`): um por exclusão expulsaria os backups de outros dias.
+- Restaurar um backup renova a marca do que já venceu.
+- Limites conhecidos, nenhum com perda de item gravado:
+  - `AnnounceMergedTrashAsync`: com um gêmeo idêntico já na Lixeira, juntar versões pode anunciar o gêmeo no lugar do
+    item cuja exclusão foi recusada, e o que se digitava nele some com o aviso. Correção: exigir que a data do achado
+    não seja anterior à daqui.
+  - Um conflito ao restaurar um item esconde o aviso de "Desfazer" de outro, com o que se digitava nele.
+  - Se a nuvem devolve uma marca mais antiga do mesmo item, ele pode voltar já vencido sem o aviso de versão guardada.
+    O card avisa, e há backup antes de apagar.
+  - Salvar no editor sem mudar nada, ou só a estrela, não leva os vencidos.
+
+### Armadilhas desta rodada
+
+- No Windows, filho `InputTransparent="True"` de contêiner com `CascadeInputTransparent="False"` não
+  deixa o clique passar: a área fica morta. Build e teste não acusam; ponha o gesto no próprio filho.
+- Na primeira vez que o Shell mostra a página, `OnAppearing` roda **antes** de `Window` ser preenchida.
+  Assinar evento da janela só ali não assina nada: use também `OnPropertyChanged(nameof(Window))`.
+- No Android, o botão e o gesto de voltar **não** consultam o `BackButtonBehavior` do Shell: chegam por
+  `Page.OnBackButtonPressed`. Só a seta da barra usa o comando. Teste que chama o comando não pega isso.
+- No Windows, conteúdo com `Margin` dentro de `ScrollView` sai cortado à direita: ponha o respiro como
+  `Padding` de um `Grid` interno.
+- `HorizontalOptions="Start"` com `MaximumWidthRequest` mede pelo conteúdo e espreme formulário.
+- `Clipboard` só funciona na thread de tela no Windows. Fora dela falha, e em tarefa sem espera o
+  erro some.
+- Nesta máquina (Windows do dono) `net10.0-android` **compila**; o emulador não sobe (falta driver de
+  hipervisor). Runtime de Android só com aparelho por USB, com `-p:ApplicationId=gdsb.app.teste` para não tocar no
+  app do dono; sem aparelho, vai para o roteiro manual, dito como não testado.
+- `[RelayCommand]` com parâmetro vindo do XAML recebe `string`.
+- Com fases sobrepostas no mesmo diretório, contar teste do PR ali mente: monte a árvore só com os
+  arquivos do PR num worktree e rode lá.
+- `tests/GDSB.MAUI.Tests` só enxerga `Domain` e `ViewModels`: lógica nova mora em `ViewModels`.
+- `App` e páginas são criadas uma vez por janela, mas os ViewModels são transient: assinar evento de
+  singleton em ViewModel vaza. Quem assina é a página, em `OnAppearing`/`OnDisappearing`.
+- O teclado virtual do Android não passa por `OnUserInteraction` nem `DispatchKeyEvent`.
+- App em segundo plano no Android 10+ **não lê** a área de transferência, mas escreve.
+- No Android, o mesmo arquivo tem dois endereços: Downloads devolve `raw:/storage/...` ao criar e `msf:<id>` ao
+  escolher. Comparar endereço não prova nada; use `IVaultFileSystem.IsSameFile` (true, false ou `null` = não se
+  sabe). O `false` só vale entre provedores locais, porque a nuvem pode abrir dois caches do mesmo documento.
+- **O Google Drive no Android serve a última versão baixada** e só busca a nova uns 2 s depois de alguém ler, sem
+  avisar. Conferir "mudou lá fora?" com uma leitura só dá falso "não mudou" e grava por cima do outro aparelho. Quem
+  decide antes de gravar usa `ReadLatestSignature` / `LatestContentReader`, que relê por até 3 s. Limites que ficam:
+  - mudança que chega nos 10 s seguintes a uma conferência, ou que o Drive leva mais de 3 s para buscar;
+  - os dois lados editados com o tablet sem conexão: o Drive sobe a versão do tablet, e a outra só fica no histórico
+    de versões do Drive;
+  - `VaultCopyService.PutBack` pode devolver o conteúdo anterior por cima de uma gravação simultânea de outro aparelho.
+- O teclado da Samsung ignora `IS_SENSITIVE` e continua sugerindo a senha depois de `ClearPrimaryClip` ou de um texto
+  vazio. A limpeza grava antes um espaço; não remova por parecer redundante.
+- Botão, chip e campo com texto usam `MinimumHeightRequest`, nunca `HeightRequest`: com a fonte do sistema grande o
+  texto era cortado. O mínimo do estilo vence um `HeightRequest` menor.
+- Limite conhecido: os backups são guardados por endereço, então o mesmo arquivo aberto por `raw:` e por `msf:`
+  aparece com duas listas em "Recuperar de um backup".
+- No Android, `Dispose` de objeto Java não chama `close()`: descritor de arquivo se fecha com `Close()`.
+- No Android, `ScrollView` preenchendo um cartão centralizado estica o cartão até o fim da tela.
+- Digitar no seletor de salvar o nome de um arquivo que já existe cria "nome (1)"; tocar no arquivo e confirmar
+  "Substituir" entrega o próprio arquivo ao app.
+
 ## Rodada 4 — app multilíngue (pt-BR padrão + inglês) — **concluída**
 
 | # | Fase | Depende de | Status | PR |
